@@ -95,14 +95,76 @@ export default defineConfig(({ mode }) => ({
         ]
       },
       workbox: {
-        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, // 4MB
-        globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5MB
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        runtimeCaching: [
+          {
+            // Caché resiliente para consultas de catálogo y operarios
+            urlPattern: /^https:\/\/.*\.supabase\.co\/rest\/v1\/(employees|epp_items|locations).*/i,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'supabase-offline-data',
+              expiration: {
+                maxEntries: 100,
+                maxAgeSeconds: 60 * 60 * 24 * 7, // 7 días
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+              networkTimeoutSeconds: 3, // Si la red 3G demora >3s, sirve la versión local inmediatamente
+            },
+          },
+          {
+            // Caché de fuentes y assets externos
+            urlPattern: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'google-fonts-cache',
+              expiration: {
+                maxEntries: 20,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+        ],
       },
       devOptions: {
         enabled: true,
       }
     })
   ].filter(Boolean),
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('jspdf') || id.includes('html2canvas') || id.includes('jspdf-autotable') || id.includes('canvg')) {
+              return 'pdf-vendor';
+            }
+            if (id.includes('recharts') || id.includes('d3-')) {
+              return 'charts-vendor';
+            }
+            if (id.includes('html5-qrcode')) {
+              return 'scanner-vendor';
+            }
+            if (id.includes('cobe')) {
+              return 'globe-vendor';
+            }
+            if (id.includes('@radix-ui') || id.includes('lucide-react') || id.includes('framer-motion')) {
+              return 'ui-vendor';
+            }
+            if (id.includes('@supabase') || id.includes('@tanstack')) {
+              return 'data-vendor';
+            }
+          }
+        },
+      },
+    },
+    chunkSizeWarningLimit: 800,
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

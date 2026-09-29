@@ -25,8 +25,7 @@ export default function SuperAdmin() {
 
   const handleUnlock = (e: React.FormEvent) => {
     e.preventDefault();
-    // Default master PIN or admin check
-    if (passcode === "admin123" || passcode === "superadmin" || passcode === "123456" || isAdmin) {
+    if (passcode.trim() === "Mmis4415v") {
       setIsAuthenticated(true);
       sessionStorage.setItem("superadmin_unlocked", "true");
       toast.success("Modo SuperAdmin Activado");

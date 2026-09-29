@@ -177,40 +177,6 @@ export default function Employees() {
     sigUrlsRef.current = sigUrls;
   }, [sigUrls]);
 
-  // Load signature URLs whenever deliveries change concurrently
-  useEffect(() => {
-    const loadUrls = async () => {
-      const signedDels = allDeliveries.filter((d) => d.status === "firmado" && d.signature_path);
-      const toFetch = signedDels.filter((del) => del.signature_path && !sigUrlsRef.current[del.id]);
-
-      if (toFetch.length === 0) return;
-
-      const results = await Promise.all(
-        toFetch.map(async (del) => {
-          try {
-            const url = await getSignatureUrl(del.signature_path!);
-            return { id: del.id, url };
-          } catch (err) {
-            console.error("Error fetching signature URL:", err);
-            return null;
-          }
-        })
-      );
-
-      const newUrls: Record<string, string> = {};
-      for (const res of results) {
-        if (res) {
-          newUrls[res.id] = res.url;
-        }
-      }
-
-      if (Object.keys(newUrls).length > 0) {
-        setSigUrls((prev) => ({ ...prev, ...newUrls }));
-      }
-    };
-
-    loadUrls();
-  }, [allDeliveries]);
 
   const handleLogout = async () => {
     await signOut();
@@ -497,6 +463,41 @@ export default function Employees() {
     if (!selectedEmployeeForDetail) return [];
     return allDeliveries.filter((d) => d.employee_id === selectedEmployeeForDetail.id);
   }, [allDeliveries, selectedEmployeeForDetail]);
+
+  // Carga bajo demanda (Lazy): solo solicita URLs de firmas cuando se abre el modal del operario o la planilla 299
+  useEffect(() => {
+    const relevantDeliveries = showPreviewDialog ? previewDeliveries : (showDetailDialog ? activeEmployeeDeliveries : []);
+    const signedDels = relevantDeliveries.filter((d) => d.status === "firmado" && d.signature_path);
+    const toFetch = signedDels.filter((del) => del.signature_path && !sigUrlsRef.current[del.id]);
+
+    if (toFetch.length === 0) return;
+
+    let isMounted = true;
+    Promise.all(
+      toFetch.map(async (del) => {
+        try {
+          const url = await getSignatureUrl(del.signature_path!);
+          return { id: del.id, url };
+        } catch (err) {
+          console.error("Error fetching signature URL:", err);
+          return null;
+        }
+      })
+    ).then((results) => {
+      if (!isMounted) return;
+      const newUrls: Record<string, string> = {};
+      for (const res of results) {
+        if (res) newUrls[res.id] = res.url;
+      }
+      if (Object.keys(newUrls).length > 0) {
+        setSigUrls((prev) => ({ ...prev, ...newUrls }));
+      }
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [showDetailDialog, showPreviewDialog, activeEmployeeDeliveries, previewDeliveries]);
 
   return (
     <AppLayout>

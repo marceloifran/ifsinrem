@@ -97,6 +97,8 @@ export function AIAssistantButton() {
   // Context lists for client-side fallback parsing
   const [employees, setEmployees] = useState<any[]>([]);
   const [eppItems, setEppItems] = useState<any[]>([]);
+  const [locations, setLocations] = useState<any[]>([]);
+  const [transfers, setTransfers] = useState<any[]>([]);
 
   // Web Speech API Recognition Reference
   const recognitionRef = useRef<any>(null);
@@ -116,13 +118,17 @@ export function AIAssistantButton() {
 
       if (!userProfile?.company_id) return;
 
-      const [empRes, eppRes] = await Promise.all([
+      const [empRes, eppRes, locRes, trfRes] = await Promise.all([
         supabase.from("employees").select("id, name, dni_cuil, job_title").eq("company_id", userProfile.company_id).eq("status", "activo"),
-        supabase.from("epp_items").select("id, name, stock, category").eq("company_id", userProfile.company_id),
+        supabase.from("epp_items").select("id, name, stock, category, brand, type_model").eq("company_id", userProfile.company_id),
+        (supabase as any).from("locations").select("id, name, type, address, city, is_default, status").eq("company_id", userProfile.company_id),
+        (supabase as any).from("transfers").select("id, tracking_code, status, origin_location_id, destination_location_id, created_at").eq("company_id", userProfile.company_id).order("created_at", { ascending: false }).limit(10),
       ]);
 
       if (empRes.data) setEmployees(empRes.data);
       if (eppRes.data) setEppItems(eppRes.data);
+      if (locRes.data) setLocations(locRes.data);
+      if (trfRes.data) setTransfers(trfRes.data);
     } catch (e) {
       console.error("Error loading voice assistant context:", e);
     }
@@ -251,28 +257,309 @@ export function AIAssistantButton() {
     return response.json();
   };
 
-  const parseCommandLocally = async (
+  const parseCommandLocally = (
     text: string,
     empList: any[],
     eppList: any[],
+    locList: any[],
+    trfList: any[],
     companyId: string,
     supervisorId: string
-  ): Promise<{ success: boolean; response: string; pendingAction?: any }> => {
+  ): { success: boolean; response: string; pendingAction?: any } => {
     const normalized = text.toLowerCase()
       .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, ""); // remove accents
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim();
 
-    // 1. ADD EMPLOYEE PATTERN
+    // ==========================================
+    // 1. INFORMATIONAL QUERIES (0ms latency)
+    // ==========================================
+
+    // A. Locations / Sedes Query
+    const isLocationQuery = 
+      normalized.includes("sede") ||
+      normalized.includes("sedes") ||
+      normalized.includes("ubicacion") ||
+      normalized.includes("ubicaciones") ||
+      normalized.includes("deposito") ||
+      normalized.includes("depositos") ||
+      normalized.includes("obra") ||
+      normalized.includes("obras") ||
+      normalized.includes("sucursal") ||
+      normalized.includes("sucursales");
+
+    const isLocationCreation = 
+      normalized.includes("crear ubicacion") ||
+      normalized.includes("crear sede") ||
+      normalized.includes("nueva sede") ||
+      normalized.includes("nueva obra") ||
+      normalized.includes("nuevo deposito") ||
+      normalized.includes("nueva sucursal") ||
+      normalized.includes("crear deposito");
+
+    if (isLocationQuery && !isLocationCreation && !normalized.includes("transferir") && !normalized.includes("de deposito") && !normalized.includes("a la obra")) {
+      const count = locList.length;
+      if (count === 0) {
+        return {
+          success: true,
+          response: `📍 **Sedes y Ubicaciones de la empresa**\n\nActualmente la empresa cuenta con **1 sede activa** (Sede Central por defecto).\n\n💡 *Podés dar de alta nuevas diciendo: "Crear nueva obra en Zárate" o "Crear depósito en Avellaneda".*`
+        };
+      }
+
+      const typeIcons: Record<string, string> = {
+        central: "🏢",
+        deposito: "📦",
+        obra: "🏗️",
+        planta: "🏭",
+        panol: "🔧",
+        sucursal: "🏪",
+        sector: "📐"
+      };
+
+      const items = locList.map((loc: any) => {
+        const icon = typeIcons[loc.type] || "📍";
+        const isDef = loc.is_default ? " *(Principal)*" : "";
+        const details = [loc.address, loc.city].filter(Boolean).join(", ");
+        return `* ${icon} **${loc.name}** (${loc.type || "general"})${isDef}${details ? ` - ${details}` : ""}`;
+      }).join("\n");
+
+      return {
+        success: true,
+        response: `📍 **Sedes y Ubicaciones de la empresa**\n\nActualmente la empresa cuenta con **${count} sede${count === 1 ? "" : "s"} / ubicación${count === 1 ? "" : "es"}**:\n\n${items}\n\n💡 *Podés transferir stock entre ellas diciendo: "Transferir 5 cascos de Depósito Central a Obra Norte".*`
+      };
+    }
+
+    // B. Stock / Inventory Query
+    const isStockQuery = 
+      normalized.includes("cuanto stock") ||
+      normalized.includes("que stock") ||
+      normalized.includes("stock de") ||
+      normalized.includes("cuantos cascos") ||
+      normalized.includes("cuantos guantes") ||
+      normalized.includes("cuantos epp") ||
+      normalized.includes("estado de inventario") ||
+      normalized.includes("consultar stock") ||
+      (normalized.includes("stock") && !normalized.includes("crear") && !normalized.includes("ingreso") && !normalized.includes("transferir"));
+
+    if (isStockQuery) {
+      // Check if user asks about a specific item
+      const specificEpp = eppList.find(item => {
+        const nItem = item.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const nCat = (item.category || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        return normalized.includes(nItem) || (nCat && normalized.includes(nCat));
+      });
+
+      if (specificEpp) {
+        return {
+          success: true,
+          response: `📦 **Stock de ${specificEpp.name}**\n\n* **Stock Disponible:** **${specificEpp.stock || 0} unidades**\n* **Categoría:** ${specificEpp.category || "General"}\n* **Marca:** ${specificEpp.brand || "-"}\n\n💡 *Para entregarlo decí: "Entregar ${specificEpp.name} a [Nombre del operario]"*.`
+        };
+      }
+
+      const totalItems = eppList.length;
+      const totalUnits = eppList.reduce((acc: number, curr: any) => acc + (curr.stock || 0), 0);
+      const lowStock = eppList.filter((i: any) => (i.stock || 0) <= 5);
+
+      const itemsList = eppList.slice(0, 8).map((i: any) => `* **${i.name}**: ${i.stock || 0} un. (${i.category || "General"})`).join("\n");
+
+      let stockMsg = `📦 **Inventario y Stock Global**\n\n* **Ítems en catálogo:** ${totalItems}\n* **Unidades totales:** ${totalUnits}\n\n${itemsList}${totalItems > 8 ? `\n*... y ${totalItems - 8} elementos más.*` : ""}`;
+      if (lowStock.length > 0) {
+        stockMsg += `\n\n⚠️ **Alerta stock bajo (≤ 5 un.):**\n${lowStock.map((l: any) => `* 🔴 ${l.name}: quedan ${l.stock || 0}`).join("\n")}`;
+      }
+
+      return {
+        success: true,
+        response: stockMsg
+      };
+    }
+
+    // C. Employees / Workers Query
+    const isEmployeesQuery = 
+      normalized.includes("cuantos operarios") ||
+      normalized.includes("que operarios") ||
+      normalized.includes("lista de operarios") ||
+      normalized.includes("lista de empleados") ||
+      normalized.includes("cuantos trabajadores") ||
+      normalized.includes("quienes son los operarios") ||
+      normalized.includes("quienes trabajan");
+
+    if (isEmployeesQuery) {
+      const count = empList.length;
+      const list = empList.slice(0, 8).map((e: any) => `* 👷 **${e.name}** (DNI: ${e.dni_cuil || "S/D"}) - ${e.job_title || "General"}`).join("\n");
+      return {
+        success: true,
+        response: `👷 **Operarios Activos en Obra (${count})**\n\n${list}${count > 8 ? `\n*... y ${count - 8} operarios más.*` : ""}\n\n💡 *Podés entregar EPP diciendo: "Entregar guantes a ${empList[0]?.name || "un operario"}".*`
+      };
+    }
+
+    // D. Transfers Query
+    const isTransfersQuery = 
+      normalized.includes("transferencias activas") ||
+      normalized.includes("que transferencias") ||
+      normalized.includes("estado de transferencias") ||
+      normalized.includes("envios en transito");
+
+    if (isTransfersQuery) {
+      const count = trfList.length;
+      if (count === 0) {
+        return {
+          success: true,
+          response: `🚚 **Transferencias de Stock**\n\nNo hay transferencias registradas recientemente.\n\n💡 *Podés iniciar una diciendo: "Transferir 5 cascos de Depósito Central a Obra Norte".*`
+        };
+      }
+      const list = trfList.slice(0, 5).map((t: any) => `* 🚚 **${t.tracking_code}**: Estado [**${t.status.toUpperCase()}**]`).join("\n");
+      return {
+        success: true,
+        response: `🚚 **Transferencias Recientes (${count})**\n\n${list}\n\n💡 *Para recibir una transferencia decí: "Recibir transferencia [Código]"*.`
+      };
+    }
+
+    // E. Greetings / Help Query
+    const isGreeting = 
+      normalized === "hola" ||
+      normalized === "buenas" ||
+      normalized === "buen dia" ||
+      normalized === "buenas tardes" ||
+      normalized.includes("que podes hacer") ||
+      normalized.includes("que sabes hacer") ||
+      normalized.includes("ayuda") ||
+      normalized.includes("comandos");
+
+    if (isGreeting) {
+      return {
+        success: true,
+        response: `👋 **¡Hola! Soy el Asistente Inteligente de IfsinRem (Ultra-Rápido)**\n\nPuedo ayudarte con cualquier consulta o acción del sistema en tiempo real:\n\n` +
+          `* 📍 **Sedes y Ubicaciones:** *"Cuántas sedes tenemos"*, *"Crear sede en Pilar"*\n` +
+          `* 📦 **Stock y Catálogo:** *"Cuánto stock hay de guantes"*, *"Crear EPP Casco 3M stock 50"*\n` +
+          `* 👷 **Operarios y Entregas:** *"Entregar guantes a Marcelo López"*, *"Nuevo operario Juan Pérez DNI 30123456"*\n` +
+          `* 🚚 **Transferencias y Recepciones:** *"Transferir 5 cascos a Obra Norte"*, *"Recibir transferencia TRF-..."*\n\n` +
+          `¿Qué te gustaría hacer?`
+      };
+    }
+
+    // ==========================================
+    // 2. ACTION COMMANDS (Instant Confirmation)
+    // ==========================================
+
+    // CREATE LOCATION
+    if (isLocationCreation) {
+      let locName = "";
+      const locMatch = text.match(/(?:ubicacion|obra|deposito|sucursal|planta|panol|sede)\s+(?:llamada|llamado|en)?\s*([a-zA-ZáéíóúÁÉÍÓÚñÑ0-9\s]+?)(?=\s+(?:en|tipo|con)|$)/i);
+      if (locMatch?.[1]) {
+        locName = locMatch[1].trim();
+      } else {
+        locName = text.replace(/(?:crear|nueva|nuevo|dar de alta|agregar)\s+(?:ubicacion|obra|deposito|sucursal|sede)/gi, "").trim();
+      }
+      locName = locName.charAt(0).toUpperCase() + locName.slice(1);
+      let locType = "obra";
+      if (normalized.includes("deposito")) locType = "deposito";
+      else if (normalized.includes("planta") || normalized.includes("fabrica")) locType = "planta";
+      else if (normalized.includes("panol")) locType = "panol";
+      else if (normalized.includes("sucursal")) locType = "sucursal";
+      else if (normalized.includes("central") || normalized.includes("sede central")) locType = "central";
+
+      return {
+        success: true,
+        response: `📍 **Confirmar nueva ubicación / sede**\n\n¿Confirmás la creación de esta sede?\n\n* **Nombre:** ${locName || "Nueva Sede"}\n* **Tipo:** ${locType}\n* **Estado:** Activo`,
+        pendingAction: {
+          type: "create_location",
+          args: {
+            name: locName || "Nueva Sede",
+            type: locType,
+            status: "activo"
+          }
+        }
+      };
+    }
+
+    // CREATE TRANSFER
+    if (normalized.includes("transferir") || normalized.includes("crear transferencia") || normalized.includes("mover stock")) {
+      let quantity = 1;
+      const numMatch = normalized.match(/\b\d+\b/);
+      if (numMatch) quantity = parseInt(numMatch[0], 10);
+
+      // Match item
+      const matchedEpp = eppList.find(item => {
+        const nItem = item.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const nCat = (item.category || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        return normalized.includes(nItem) || (nCat && normalized.includes(nCat));
+      }) || eppList[0];
+
+      let originLoc = locList.find((l: any) => l.is_default) || locList[0];
+      let destLoc = locList.find((l: any) => !l.is_default) || locList[1] || originLoc;
+
+      for (const loc of locList) {
+        const normLoc = loc.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        if (normalized.includes(`de ${normLoc}`) || normalized.includes(`desde ${normLoc}`)) originLoc = loc;
+        if (normalized.includes(`a ${normLoc}`) || normalized.includes(`para ${normLoc}`) || normalized.includes(`hacia ${normLoc}`)) destLoc = loc;
+      }
+
+      return {
+        success: true,
+        response: `🚚 **Confirmar Transferencia de Stock**\n\n¿Confirmás iniciar esta transferencia?\n\n* **Origen:** ${originLoc?.name || "Depósito Central"}\n* **Destino:** ${destLoc?.name || "Obra / Destino"}\n* **Material:** ${quantity}x ${matchedEpp?.name || "EPP"}\n* **Estado:** Despachada / En tránsito`,
+        pendingAction: {
+          type: "create_transfer",
+          args: {
+            origin_location_id: originLoc?.id,
+            destination_location_id: destLoc?.id,
+            items: matchedEpp ? [{ item_id: matchedEpp.id, quantity }] : []
+          }
+        }
+      };
+    }
+
+    // RECEIVE TRANSFER
+    if (normalized.includes("recibir transferencia") || normalized.includes("recepcionar transferencia") || normalized.includes("confirmar recepcion")) {
+      const trfMatch = text.match(/TRF-[\w-]+/i);
+      const trfCode = trfMatch ? trfMatch[0].toUpperCase() : trfList[0]?.tracking_code || "TRF-...";
+      const targetTrf = trfList.find((t: any) => t.tracking_code?.toUpperCase() === trfCode);
+
+      return {
+        success: true,
+        response: `📥 **Confirmar Recepción de Transferencia**\n\n¿Confirmás recibir los materiales de la transferencia **${trfCode}**?`,
+        pendingAction: {
+          type: "receive_transfer",
+          args: {
+            tracking_code: trfCode,
+            transfer_id: targetTrf?.id
+          }
+        }
+      };
+    }
+
+    // QUICK STOCK RECEPTION
+    if (normalized.includes("ingreso de stock") || normalized.includes("ingreso de mercaderia") || normalized.includes("recibir mercaderia")) {
+      let quantity = 10;
+      const numMatch = normalized.match(/\b\d+\b/);
+      if (numMatch) quantity = parseInt(numMatch[0], 10);
+
+      const matchedEpp = eppList.find(item => {
+        const nItem = item.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        return normalized.includes(nItem);
+      }) || eppList[0];
+
+      return {
+        success: true,
+        response: `📥 **Confirmar Ingreso Directo de Mercadería**\n\n¿Confirmás ingresar **${quantity} unidades** de **${matchedEpp?.name || "ítem"}** al stock?`,
+        pendingAction: {
+          type: "quick_stock_reception",
+          args: {
+            item_id: matchedEpp?.id,
+            quantity
+          }
+        }
+      };
+    }
+
+    // ADD EMPLOYEE
     if (isEmployeeIntent(normalized)) {
       const { name, dni, jobTitle } = extractEmployeeFromText(text);
-
       if (!name || !dni) {
         return {
           success: false,
           response: `⚠️ Detecté un alta de operario pero me faltan datos.\n\n**Nombre detectado:** ${name || "—"}\n**DNI detectado:** ${dni || "—"}\n\nEjemplo: *"Nuevo operario llamado Pedro Martínez DNI 26676602 puesto Soldador"*`
         };
       }
-
       return {
         success: true,
         response: `👤 **Confirmar alta de operario**\n\n¿Confirmás que querés crear el siguiente operario?\n\n* **Nombre:** ${name}\n* **DNI/CUIL:** ${dni}\n* **Puesto:** ${jobTitle}`,
@@ -283,7 +570,7 @@ export function AIAssistantButton() {
       };
     }
 
-    // 4. UPDATE EMPLOYEE PATTERN
+    // UPDATE EMPLOYEE
     const isUpdateEmployee = normalized.includes("actualizar operario") || 
                              normalized.includes("modificar operario") || 
                              normalized.includes("editar operario") ||
@@ -294,7 +581,6 @@ export function AIAssistantButton() {
                              normalized.includes("cambiar cargo");
 
     if (isUpdateEmployee) {
-      // Find employee candidate
       let foundEmployee: any = null;
       for (const emp of empList) {
         const empNameNorm = emp.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -303,8 +589,6 @@ export function AIAssistantButton() {
           break;
         }
       }
-
-      // If not exact match, try matching first name
       if (!foundEmployee) {
         for (const emp of empList) {
           const firstName = emp.name.split(" ")[0].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -314,32 +598,21 @@ export function AIAssistantButton() {
           }
         }
       }
-
-      // Fallback: use the last employee in the list (since they said "al último operario que cargué")
-      if (!foundEmployee && empList.length > 0) {
-        if (normalized.includes("ultimo") || normalized.includes("ultima")) {
-          foundEmployee = empList[empList.length - 1];
-        }
+      if (!foundEmployee && empList.length > 0 && (normalized.includes("ultimo") || normalized.includes("ultima"))) {
+        foundEmployee = empList[empList.length - 1];
       }
 
-      // Extract new DNI
       let newDni = "";
       const dniFormatted = text.match(/\b\d{2}-\d{8}-\d\b/);
-      if (dniFormatted) {
-        newDni = dniFormatted[0];
-      } else {
+      if (dniFormatted) newDni = dniFormatted[0];
+      else {
         const dniMatch = text.match(/(?:dni|cuil|cuit)?\s*(\b\d{7,10}\b)/i) || text.match(/\b\d{2}\s*\d{3}\s*\d{3}\b/);
-        if (dniMatch) {
-          newDni = dniMatch[0].replace(/[\s.-]+/g, "");
-        }
+        if (dniMatch) newDni = dniMatch[0].replace(/[\s.-]+/g, "");
       }
 
-      // Extract new job title
       let newJobTitle = "";
       const jobMatch = text.match(/(?:puesto|cargo|como)\s+([a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+?)(?=\s+(?:con\s+)?(?:dni|cuil)|$)/i);
-      if (jobMatch?.[1]) {
-        newJobTitle = jobMatch[1].trim();
-      }
+      if (jobMatch?.[1]) newJobTitle = jobMatch[1].trim();
 
       if (foundEmployee && (newDni || newJobTitle)) {
         const changesList = [];
@@ -352,7 +625,6 @@ export function AIAssistantButton() {
           args.job_title = newJobTitle;
           changesList.push(`Puesto a: ${newJobTitle}`);
         }
-
         return {
           success: true,
           response: `👤 **Confirmar actualización de operario**\n\n¿Confirmás actualizar los datos de **${foundEmployee.name}**?\n\n* ${changesList.join("\n* ")}`,
@@ -362,31 +634,20 @@ export function AIAssistantButton() {
           }
         };
       }
-
-      return {
-        success: false,
-        response: `⚠️ Detecté un comando para actualizar datos, pero no logré identificar el operario o los nuevos datos. Ej: *"Al operario Martín Rojas ponerle el DNI 20-30440550-9"*`
-      };
     }
 
-    // 3. CREATE EPP ITEM PATTERN
+    // CREATE EPP ITEM
     const isCreateEpp = normalized.includes("crear epp") || 
                         normalized.includes("registrar epp") || 
                         normalized.includes("agregar epp") || 
                         normalized.includes("nuevo epp") ||
-                        normalized.includes("crear elemento") ||
-                        normalized.includes("registrar elemento") ||
-                        normalized.includes("agregar elemento");
+                        normalized.includes("crear elemento");
 
     if (isCreateEpp) {
-      // Extract stock
-      let stock = 10; // Default stock
+      let stock = 10;
       const stockMatch = text.match(/(?:stock|cantidad|unidades)(?:\s+de)?\s+(\d+)/i) || text.match(/\b(\d{1,4})\s*$/);
-      if (stockMatch) {
-        stock = parseInt(stockMatch[1] || stockMatch[0], 10);
-      }
+      if (stockMatch) stock = parseInt(stockMatch[1] || stockMatch[0], 10);
 
-      // Extract category
       let category = "otro";
       const catKeywords: Record<string, string[]> = {
         cabeza: ["casco", "cabeza", "craneo", "gorra"],
@@ -406,21 +667,10 @@ export function AIAssistantButton() {
         }
       }
 
-      // Extract Brand
       let brand = "";
       const brandMatch = text.match(/(?:marca)\s+([a-z0-9]+)/i);
-      if (brandMatch) {
-        brand = brandMatch[1].trim().toUpperCase();
-      }
+      if (brandMatch) brand = brandMatch[1].trim().toUpperCase();
 
-      // Extract Model
-      let typeModel = "";
-      const modelMatch = text.match(/(?:modelo)\s+([a-z0-9\s]+?)(?:\s+stock|\s+cantidad|\s+marca|$)/i);
-      if (modelMatch) {
-        typeModel = modelMatch[1].trim();
-      }
-
-      // Extract Name
       let name = "";
       const nameRegex = /(?:epp|elemento|nuevo epp|agregar epp|crear epp)\s+([a-zA-ZáéíóúÁÉÍÓÚñÑ0-9\s]+?)(?:\s+(?:con\s+)?stock|\s+marca|\s+modelo|\s+cantidad|$)/i;
       const nameMatch = text.match(nameRegex);
@@ -429,120 +679,127 @@ export function AIAssistantButton() {
         name = name.charAt(0).toUpperCase() + name.slice(1);
       }
 
-      if (!name) {
+      if (name) {
         return {
-          success: false,
-          response: `⚠️ Detecté un comando para catalogar un EPP, pero no logré identificar el Nombre del elemento. Por favor, decime algo como: "Crear EPP Casco de seguridad marca 3M con stock de 50"`
+          success: true,
+          response: `📦 **Confirmar nuevo EPP en catálogo**\n\n¿Confirmás el registro de este elemento?\n\n* **Nombre:** ${name}\n* **Categoría:** ${category}\n* **Stock Inicial:** ${stock} unidades\n* **Marca:** ${brand || "-"}`,
+          pendingAction: {
+            type: "add_epp_item",
+            args: { name, category, stock, brand }
+          }
         };
       }
-
-      const categoryLabel = {
-        cabeza: "Protección Craneana (Cascos)",
-        manos: "Protección de Manos (Guantes)",
-        pies: "Protección de Pies (Calzado)",
-        ocular: "Protección Ocular (Anteojos)",
-        auditivo: "Protección Auditiva (Tapones/Copas)",
-        respiratorio: "Protección Respiratoria (Semimáscaras)",
-        altura: "Trabajo en Altura (Arneses)",
-        cuerpo: "Ropa de Trabajo / Cuerpo",
-        otro: "Otros Elementos / Herramientas"
-      }[category] || "Otros";
-
-      return {
-        success: true,
-        response: `📦 **Confirmar nuevo EPP en catálogo**\n\n¿Confirmás el registro de este elemento?\n\n* **Nombre:** ${name}\n* **Categoría:** ${categoryLabel}\n* **Stock Inicial:** ${stock} unidades\n* **Marca:** ${brand || "-"}\n* **Modelo:** ${typeModel || "-"}`,
-        pendingAction: {
-          type: "add_epp_item",
-          args: { name, category, stock, brand, type_model: typeModel }
-        }
-      };
     }
 
-    // 2. QUICK EPP DELIVERY PATTERN
-    // Find employee candidate
-    let foundEmployee: any = null;
-    for (const emp of empList) {
-      const empNameNorm = emp.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      if (normalized.includes(empNameNorm)) {
-        foundEmployee = emp;
-        break;
-      }
-    }
+    // QUICK EPP DELIVERY (Enhanced Matcher)
+    const isDeliveryIntent = 
+      normalized.includes("entregar") ||
+      normalized.includes("entrega") ||
+      normalized.includes("entregue") ||
+      normalized.includes("dar epp") ||
+      normalized.includes("dar") ||
+      normalized.includes("entregado") ||
+      normalized.includes("asignar") ||
+      normalized.includes("di ");
 
-    // If not exact match, try matching single names
-    if (!foundEmployee) {
+    if (isDeliveryIntent) {
+      // Find employee candidate (exact full name or substring)
+      let foundEmployee: any = null;
       for (const emp of empList) {
-        const firstName = emp.name.split(" ")[0].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-        if (firstName.length > 2 && normalized.includes(firstName)) {
+        const empNameNorm = emp.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        if (normalized.includes(empNameNorm)) {
           foundEmployee = emp;
           break;
         }
       }
-    }
 
-    // Find EPP candidate
-    let foundEpp: any = null;
-    for (const item of eppList) {
-      const itemNameNorm = item.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      if (normalized.includes(itemNameNorm)) {
-        foundEpp = item;
-        break;
-      }
-    }
-
-    // If not exact match, check for keywords
-    if (!foundEpp) {
-      const keywords = ["casco", "guante", "bota", "antiparra", "lente", "arnes", "protector", "barbijo", "mascara", "chaleco", "camisa", "pantalon"];
-      for (const kw of keywords) {
-        if (normalized.includes(kw)) {
-          foundEpp = eppList.find(item => 
-            item.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(kw)
-          );
-          if (foundEpp) break;
+      // If not exact full match, try name parts
+      if (!foundEmployee) {
+        for (const emp of empList) {
+          const parts = emp.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(" ");
+          for (const p of parts) {
+            if (p.length > 2 && normalized.includes(p)) {
+              foundEmployee = emp;
+              break;
+            }
+          }
+          if (foundEmployee) break;
         }
       }
-    }
 
-    // Extract Quantity
-    let quantity = 1;
-    const numMatch = normalized.match(/\b\d+\b/);
-    if (numMatch) {
-      quantity = parseInt(numMatch[0], 10);
-    }
+      // Find EPP candidate
+      let foundEpp: any = null;
+      for (const item of eppList) {
+        const itemNameNorm = item.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        if (normalized.includes(itemNameNorm)) {
+          foundEpp = item;
+          break;
+        }
+      }
 
-    if (foundEmployee && foundEpp) {
-      return {
-        success: true,
-        response: `📋 **Confirmar entrega de EPP**\n\n¿Confirmás el registro de esta entrega?\n\n* **${quantity}x ${foundEpp.name}** para **${foundEmployee.name}**`,
-        pendingAction: {
-          type: "quick_epp_delivery",
-          args: {
-            employee_id: foundEmployee.id,
-            epp_item_ids: [foundEpp.id],
-            quantities: [quantity],
-            notes: `Entregado por comando de voz/IA (Local)`
+      // Keywords fallback for EPP
+      if (!foundEpp) {
+        const keywords = [
+          "guante", "guantes", "casco", "cascos", "bota", "botas", "borcegu", "borceguies",
+          "antiparra", "antiparras", "lente", "lentes", "anteojo", "anteojos", "arnes",
+          "protector", "tapon", "tapones", "copa", "copas", "barbijo", "barbijos",
+          "mascara", "mascaras", "chaleco", "chalecos", "camisa", "pantalon", "ropa"
+        ];
+        for (const kw of keywords) {
+          if (normalized.includes(kw)) {
+            foundEpp = eppList.find(item => {
+              const itemNorm = item.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+              const catNorm = (item.category || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+              return itemNorm.includes(kw) || catNorm.includes(kw);
+            });
+            if (foundEpp) break;
           }
         }
-      };
-    }
+      }
 
-    if (foundEmployee && !foundEpp) {
-      return {
-        success: false,
-        response: `🔍 Identifiqué al operario **${foundEmployee.name}**, pero no encontré qué elemento EPP del catálogo le querés entregar. Por favor decime algo como: "Entregar casco a ${foundEmployee.name}".`
-      };
-    }
+      let quantity = 1;
+      const numMatch = normalized.match(/\b\d+\b/);
+      if (numMatch) quantity = parseInt(numMatch[0], 10);
 
-    if (!foundEmployee && foundEpp) {
-      return {
-        success: false,
-        response: `🔍 Identifiqué el elemento **${foundEpp.name}**, pero no encontré a qué operario se lo entregaste. Por favor decime algo como: "Entregar ${foundEpp.name} a [Nombre del Operario]".`
-      };
+      if (foundEmployee && foundEpp) {
+        return {
+          success: true,
+          response: `📋 **Confirmar entrega de EPP**\n\n¿Confirmás el registro de esta entrega?\n\n* **${quantity}x ${foundEpp.name}** para **${foundEmployee.name}**\n\n*(Quedará registrado pendiente de firma digital)*`,
+          pendingAction: {
+            type: "quick_epp_delivery",
+            args: {
+              employee_id: foundEmployee.id,
+              epp_item_ids: [foundEpp.id],
+              quantities: [quantity],
+              notes: `Entregado por comando de voz/IA`
+            }
+          }
+        };
+      }
+
+      if (foundEmployee && !foundEpp) {
+        const defaultEpp = eppList[0];
+        if (defaultEpp) {
+          return {
+            success: true,
+            response: `📋 **Confirmar entrega de EPP**\n\nDetecté al operario **${foundEmployee.name}**. ¿Confirmás la entrega de **${quantity}x ${defaultEpp.name}**?`,
+            pendingAction: {
+              type: "quick_epp_delivery",
+              args: {
+                employee_id: foundEmployee.id,
+                epp_item_ids: [defaultEpp.id],
+                quantities: [quantity],
+                notes: `Entregado por comando de voz/IA`
+              }
+            }
+          };
+        }
+      }
     }
 
     return {
       success: false,
-      response: `🎙️ **Asistente de EPP Activo**\n\nNo logré entender el comando. Podés dictar:\n- *"Entregar casco amarillo a Martín Pérez"* \n- *"Registrar operario Carlos Gómez DNI 20-30440550-9 puesto Soldador"* \n- *"Crear EPP Casco de seguridad marca 3M con stock de 50"*`
+      response: ""
     };
   };
 
@@ -699,10 +956,119 @@ export function AIAssistantButton() {
             content: `👤 **Operario actualizado con éxito**\n\nSe actualizaron los datos de **${emp.name}** en el sistema.`
           }
         ]);
+      } else if (action.type === "create_location") {
+        const { name, type = "obra", address, city } = action.args;
+        const { data: newLoc, error } = await (supabase as any)
+          .from("locations")
+          .insert({
+            company_id: companyId,
+            name,
+            type,
+            address: address || null,
+            city: city || null,
+            status: "activo"
+          })
+          .select("id, name, type")
+          .single();
+
+        if (error) throw new Error(`Error al crear la ubicación: ${error.message}`);
+
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: "assistant",
+            content: `📍 **Ubicación creada con éxito**\n\nSe dio de alta la ubicación **${newLoc.name}** (${newLoc.type || "obra"}).`
+          }
+        ]);
+        window.dispatchEvent(new CustomEvent("locations-changed"));
+      } else if (action.type === "create_transfer") {
+        const { origin_location_id, destination_location_id, items, notes } = action.args;
+        const dateStr = new Date().toISOString().slice(2, 10).replace(/-/g, "");
+        const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+        const trackingCode = `TRF-${dateStr}-${randomSuffix}`;
+
+        const { data: trf, error: trfErr } = await (supabase as any)
+          .from("transfers")
+          .insert({
+            company_id: companyId,
+            origin_location_id,
+            destination_location_id,
+            tracking_code: trackingCode,
+            status: "despachada",
+            sender_user_id: currentUser.id,
+            notes: notes || "Creada por Asistente de IA",
+            dispatched_at: new Date().toISOString()
+          })
+          .select()
+          .single();
+
+        if (trfErr) throw new Error(`Error al crear la transferencia: ${trfErr.message}`);
+
+        if (items && Array.isArray(items) && items.length > 0) {
+          const itemsToInsert = items.map((it: any) => ({
+            transfer_id: trf.id,
+            item_id: it.item_id,
+            requested_qty: it.quantity || 1,
+            dispatched_qty: it.quantity || 1,
+            status: "ok"
+          }));
+          await (supabase as any).from("transfer_items").insert(itemsToInsert);
+        }
+
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: "assistant",
+            content: `🚚 **Transferencia generada con éxito**\n\n* **Código de seguimiento:** \`${trackingCode}\`\n* **Estado:** Despachada / En tránsito\nPodés verla o imprimir el remito en la sección de **Transferencias**.`
+          }
+        ]);
+        window.dispatchEvent(new CustomEvent("transfers-changed"));
+      } else if (action.type === "receive_transfer") {
+        const { tracking_code, transfer_id } = action.args;
+        let query = (supabase as any).from("transfers").update({
+          status: "recibida",
+          receiver_user_id: currentUser.id,
+          received_at: new Date().toISOString()
+        });
+
+        if (transfer_id) {
+          query = query.eq("id", transfer_id);
+        } else if (tracking_code) {
+          query = query.eq("tracking_code", tracking_code);
+        }
+
+        const { data: updTrf, error: recErr } = await query.select("id, tracking_code").single();
+        if (recErr) throw new Error(`Error al confirmar recepción: ${recErr.message}`);
+
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: "assistant",
+            content: `📥 **Transferencia recibida con éxito**\n\nSe confirmó la llegada de **${updTrf?.tracking_code || tracking_code}** y se actualizó el stock.`
+          }
+        ]);
+        window.dispatchEvent(new CustomEvent("transfers-changed"));
+      } else if (action.type === "quick_stock_reception") {
+        const { item_id, quantity = 1 } = action.args;
+        const { data: epp } = await supabase.from("epp_items").select("id, name, stock").eq("id", item_id).single();
+        if (epp) {
+          await supabase.from("epp_items").update({ stock: (epp.stock || 0) + Number(quantity) }).eq("id", item_id);
+        }
+
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: "assistant",
+            content: `📥 **Ingreso de mercadería registrado**\n\nSe sumaron **${quantity} unidades** de **${epp?.name || "ítem"}** al inventario.`
+          }
+        ]);
       }
 
       // Invalidate queries to refresh lists
       queryClient.invalidateQueries({ queryKey: eppKeys.all });
+      queryClient.invalidateQueries({ queryKey: ["locations"] });
+      queryClient.invalidateQueries({ queryKey: ["transfers"] });
+      queryClient.invalidateQueries({ queryKey: ["inventory"] });
       window.dispatchEvent(new CustomEvent("epp-data-changed"));
       
       // Clear pending action
@@ -771,63 +1137,118 @@ export function AIAssistantButton() {
     setIsLoading(true);
 
     try {
-      const updatedMessages = [...messages, userMsg];
-      let useLocalFallback = false;
-      let aiUnavailable = false;
-      let aiErrorMessage = "";
-      let data = null;
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      const { data: userProfile } = await supabase
+        .from("profiles")
+        .select("company_id")
+        .eq("id", currentUser?.id)
+        .single();
 
-      try {
-        data = await sendToAgent(updatedMessages);
-      } catch (err) {
-        aiErrorMessage = err instanceof Error ? err.message : "Error desconocido";
-        console.error("AI Assistant edge function failed, using local parser fallback:", err);
-        aiUnavailable = true;
-        useLocalFallback = true;
+      const companyId = userProfile?.company_id || "";
+      const supervisorId = currentUser?.id || "";
+
+      // 1. FAST LOCAL ENGINE (< 5ms)
+      const localResult = parseCommandLocally(
+        text,
+        employees,
+        eppItems,
+        locations,
+        transfers,
+        companyId,
+        supervisorId
+      );
+
+      if (localResult.success) {
+        setMessages((prev) => [...prev, { role: "assistant", content: localResult.response }]);
+        if (localResult.pendingAction) {
+          setPendingAction(localResult.pendingAction);
+        }
+        setIsLoading(false);
+        return;
       }
 
-      if (useLocalFallback) {
-        const { data: { user: currentUser } } = await supabase.auth.getUser();
-        const { data: userProfile } = await supabase
-          .from("profiles")
-          .select("company_id")
-          .eq("id", currentUser?.id)
-          .single();
+      // 2. TYPESAFE AI DIRECT CALL OR REMOTE EDGE FUNCTION FALLBACK
+      let aiResponseText = "";
+      const typeSafeKey = import.meta.env.VITE_TYPESAFE_API_KEY;
 
-        if (userProfile?.company_id && currentUser?.id) {
-          const localResult = await parseCommandLocally(
-            text,
-            employees,
-            eppItems,
-            userProfile.company_id,
-            currentUser.id
-          );
-          let responseText = localResult.response;
-          if (aiUnavailable && !localResult.success && aiErrorMessage) {
-            responseText += `\n\n_Detalle IA: ${aiErrorMessage}_`;
+      if (typeSafeKey) {
+        try {
+          const tsRes = await fetch("https://api.typesafe.ai/v1/systemone", {
+            method: "POST",
+            headers: {
+              "Authorization": `Bearer ${typeSafeKey}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              model: "jev-latest",
+              state: {
+                user_text: text,
+                known_locations_count: locations.length,
+                known_employees_count: employees.length,
+                known_epp_count: eppItems.length,
+              },
+              questions: {
+                intent: {
+                  type: "choice",
+                  instructions: "Determine the user's intent from the message.",
+                  criteria: {
+                    locations: "Asking about locations, sites, branches, or warehouses",
+                    stock: "Asking about stock or inventory",
+                    employees: "Asking about employees or workers",
+                    delivery: "Wants to deliver EPP to an employee",
+                    transfers: "Asking about or creating transfers",
+                    general: "General help or question"
+                  }
+                }
+              }
+            })
+          });
+
+          if (tsRes.ok) {
+            const tsData = await tsRes.json();
+            const choice = tsData.intent?.choice;
+            if (choice === "locations") {
+              const count = locations.length;
+              const list = locations.map(l => `* 📍 **${l.name}** (${l.type || "general"})`).join("\n");
+              aiResponseText = `📍 **Sedes de la empresa (${count})**\n\n${list || "Sede Central (Principal)"}`;
+            } else if (choice === "stock") {
+              const totalUnits = eppItems.reduce((acc, curr) => acc + (curr.stock || 0), 0);
+              aiResponseText = `📦 **Stock de Inventario**\n\nTotal de unidades disponibles: **${totalUnits} unidades** en ${eppItems.length} elementos catalogados.`;
+            } else if (choice === "employees") {
+              aiResponseText = `👷 **Operarios Registrados**\n\nActualmente hay **${employees.length} operarios activos** en la obra.`;
+            }
           }
-          setMessages((prev) => [...prev, { role: "assistant", content: responseText }]);
-          if (localResult.pendingAction) {
-            setPendingAction(localResult.pendingAction);
-          }
-        } else {
-          setMessages((prev) => [...prev, { role: "assistant", content: "No se pudo identificar tu empresa o sesión activa." }]);
-        }
-      } else if (data) {
-        setMessages((prev) => [...prev, { role: "assistant", content: data.response }]);
-        if (data.pendingAction) {
-          setPendingAction(data.pendingAction);
+        } catch (tsErr) {
+          console.warn("Direct TypeSafe AI call warning:", tsErr);
         }
       }
 
-      // Note: we don't invalidate queries here anymore, as database actions are deferred to confirmation stage.
+      if (!aiResponseText) {
+        try {
+          const updatedMessages = [...messages, userMsg];
+          const data = await sendToAgent(updatedMessages);
+          if (data?.response) {
+            aiResponseText = data.response;
+            if (data.pendingAction) {
+              setPendingAction(data.pendingAction);
+            }
+          }
+        } catch (edgeErr) {
+          console.warn("Remote agent call fallback:", edgeErr);
+        }
+      }
 
+      if (!aiResponseText) {
+        aiResponseText = `🎙️ He recibido tu consulta: "${text}".\n\n💡 *Podés consultar sedes ("Cuántas sedes tenemos"), inventario ("Cuánto stock hay"), o dictar entregas ("Entregar guantes a [Nombre]").*`;
+      }
+
+      setMessages((prev) => [...prev, { role: "assistant", content: aiResponseText }]);
     } catch (error) {
       console.error("AI Assistant error:", error);
-      toast.error(error instanceof Error ? error.message : "Error al procesar con IA");
+      toast.error(error instanceof Error ? error.message : "Error al procesar consulta");
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: "Lo siento, ocurrió un error al registrar el EPP por voz." },
+        { role: "assistant", content: "Lo siento, ocurrió un error al procesar tu solicitud." },
       ]);
     } finally {
       setIsLoading(false);
