@@ -52,7 +52,7 @@ import { useRef, useState, useEffect } from "react";
 import Footer from "@/components/Footer";
 import LanguageSelector from "@/components/LanguageSelector";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { openCalDemo } from "@/utils/cal";
+import { openCalendly } from "@/utils/calendly";
 import AnimatedBeamIfsinrem from "@/components/ui/AnimatedBeamIfsinrem";
 
 // Amicro Micro-interaction Components
@@ -1187,7 +1187,7 @@ export default function Index() {
         {/* ─── SECCIÓN: ANIMATED BEAM DATA PIPELINE IFSINREM ───────────────── */}
         <AnimatedBeamIfsinrem />
 
-        {/* ─── SECCIÓN DEDICADA: AGENDAR DEMO / ASESORÍA CON CAL.COM (INLINE EMBED) ─── */}
+        {/* ─── SECCIÓN DEDICADA: AGENDAR DEMO / ASESORÍA CON CALENDLY (INLINE EMBED) ─── */}
         <section id="agendar-demo" className="py-24 bg-[#040816] border-b border-slate-800/80 relative overflow-hidden">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
             <FadeIn>
@@ -1199,7 +1199,7 @@ export default function Index() {
                     {language === 'en' ? "INTERACTIVE SCHEDULING" : "ASESORÍA PERSONALIZADA"}
                   </span>
                   <h2 className="text-2xl sm:text-4xl font-display font-black text-white tracking-tight">
-                    {language === 'en' ? "Schedule a live demo on Cal.com" : "Agendá una reunión o demo en vivo"}
+                    {language === 'en' ? "Schedule a live demo on Calendly" : "Agendá una reunión o demo en vivo"}
                   </h2>
                   <p className="text-slate-300 font-sans text-xs sm:text-sm leading-relaxed">
                     {language === 'en'
@@ -1209,12 +1209,12 @@ export default function Index() {
                   </p>
                 </div>
 
-                {/* Embedded Cal.com Calendar Widget */}
-                <div className="w-full rounded-2xl overflow-hidden border border-slate-800 bg-[#080c14] shadow-inner min-h-[620px]">
+                {/* Embedded Calendly Calendar Widget */}
+                <div className="w-full rounded-2xl overflow-hidden border border-slate-800 bg-[#080c14] shadow-inner min-h-[700px]">
                   <iframe
-                    src="https://cal.com/ifsinrem?embed=true"
-                    className="w-full h-[620px] border-0"
-                    title="Agendar Asesoría en Cal.com"
+                    src="https://calendly.com/ifsinrem/30min"
+                    className="w-full h-[700px] border-0"
+                    title="Agendar Asesoría en Calendly"
                   />
                 </div>
               </div>

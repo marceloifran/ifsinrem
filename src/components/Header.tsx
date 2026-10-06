@@ -6,7 +6,6 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import LanguageSelector from "@/components/LanguageSelector";
 import { useEffect, useState } from "react";
 import { checkRolePermission } from "@/services/permissionService";
-import { openCalDemo } from "@/utils/cal";
 
 interface HeaderProps {
   userName?: string;
