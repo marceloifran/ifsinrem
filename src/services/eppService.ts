@@ -53,7 +53,8 @@ export interface EPPDelivery {
   notes: string | null;
   created_at: string;
   updated_at: string;
-  employee?: { name: string; dni_cuil: string; job_title: string | null; job_description?: string | null };
+  company?: { name: string; cuit?: string | null; logo_url?: string | null };
+  employee?: { id?: string; name: string; dni_cuil: string; job_title: string | null; job_description?: string | null; file_number?: string | null; company_id?: string };
   epp_item?: { name: string; category: string | null; type_model?: string | null; brand?: string | null; certified?: string | null; certification_body?: string | null; certification_number?: string | null };
 }
 

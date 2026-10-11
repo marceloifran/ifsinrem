@@ -9,13 +9,14 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Mic, Send, Loader2, Sparkles, Zap, AudioLines, Volume2 } from "lucide-react";
+import { Mic, Send, Loader2, Sparkles, Zap, AudioLines, Check, X, Shield, Users, Boxes, ArrowRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { eppKeys } from "@/hooks/useEPPData";
+import { queryClaudeAssistant } from "@/services/claudeService";
 
 interface Message {
   role: "user" | "assistant";
@@ -89,7 +90,8 @@ export function AIAssistantButton() {
     type: string;
     args: any;
   } | null>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -104,6 +106,10 @@ export function AIAssistantButton() {
   const recognitionRef = useRef<any>(null);
   const shouldKeepListeningRef = useRef(false);
   const transcriptBaseRef = useRef("");
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
 
   const loadContextData = async () => {
     try {
@@ -217,10 +223,8 @@ export function AIAssistantButton() {
   }, [open]);
 
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [messages]);
+    scrollToBottom();
+  }, [messages, isLoading, pendingAction]);
 
   useEffect(() => {
     if (open && inputRef.current) {
@@ -302,7 +306,7 @@ export function AIAssistantButton() {
       if (count === 0) {
         return {
           success: true,
-          response: `📍 **Sedes y Ubicaciones de la empresa**\n\nActualmente la empresa cuenta con **1 sede activa** (Sede Central por defecto).\n\n💡 *Podés dar de alta nuevas diciendo: "Crear nueva obra en Zárate" o "Crear depósito en Avellaneda".*`
+          response: `📍 **Sedes y Ubicaciones:** Actualmente la empresa cuenta con 1 sede activa (Sede Central por defecto).`
         };
       }
 
@@ -325,11 +329,46 @@ export function AIAssistantButton() {
 
       return {
         success: true,
-        response: `📍 **Sedes y Ubicaciones de la empresa**\n\nActualmente la empresa cuenta con **${count} sede${count === 1 ? "" : "s"} / ubicación${count === 1 ? "" : "es"}**:\n\n${items}\n\n💡 *Podés transferir stock entre ellas diciendo: "Transferir 5 cascos de Depósito Central a Obra Norte".*`
+        response: `📍 **Sedes y Ubicaciones (${count}):**\n\n${items}`
       };
     }
 
-    // B. Stock / Inventory Query
+    // B1. Low Stock Query (Strictly only low stock items)
+    const isLowStockQuery = 
+      normalized.includes("stock bajo") ||
+      normalized.includes("bajo stock") ||
+      normalized.includes("poco stock") ||
+      normalized.includes("pocos stock") ||
+      normalized.includes("por agotarse") ||
+      normalized.includes("se agota") ||
+      normalized.includes("quedan pocos") ||
+      normalized.includes("quedan pocas") ||
+      normalized.includes("falta stock") ||
+      normalized.includes("faltante") ||
+      normalized.includes("faltantes") ||
+      normalized.includes("escaso") ||
+      normalized.includes("escasos");
+
+    if (isLowStockQuery) {
+      const lowStock = eppList.filter((i: any) => (i.stock || 0) <= 5);
+      if (lowStock.length === 0) {
+        return {
+          success: true,
+          response: `✅ **No hay elementos con stock bajo.** Todos los ítems cuentan con más de 5 unidades disponibles.`
+        };
+      }
+
+      const lowStockList = lowStock
+        .map((l: any) => `* 🔴 **${l.name}**: quedan **${l.stock || 0} unidades**`)
+        .join("\n");
+
+      return {
+        success: true,
+        response: `⚠️ **Elementos con Stock Bajo (≤ 5 un.):**\n\n${lowStockList}`
+      };
+    }
+
+    // B2. Stock / Inventory Query
     const isStockQuery = 
       normalized.includes("cuanto stock") ||
       normalized.includes("que stock") ||
@@ -352,7 +391,7 @@ export function AIAssistantButton() {
       if (specificEpp) {
         return {
           success: true,
-          response: `📦 **Stock de ${specificEpp.name}**\n\n* **Stock Disponible:** **${specificEpp.stock || 0} unidades**\n* **Categoría:** ${specificEpp.category || "General"}\n* **Marca:** ${specificEpp.brand || "-"}\n\n💡 *Para entregarlo decí: "Entregar ${specificEpp.name} a [Nombre del operario]"*.`
+          response: `📦 **${specificEpp.name}**: **${specificEpp.stock || 0} unidades** disponibles en stock (${specificEpp.category || "General"}).`
         };
       }
 
@@ -362,9 +401,9 @@ export function AIAssistantButton() {
 
       const itemsList = eppList.slice(0, 8).map((i: any) => `* **${i.name}**: ${i.stock || 0} un. (${i.category || "General"})`).join("\n");
 
-      let stockMsg = `📦 **Inventario y Stock Global**\n\n* **Ítems en catálogo:** ${totalItems}\n* **Unidades totales:** ${totalUnits}\n\n${itemsList}${totalItems > 8 ? `\n*... y ${totalItems - 8} elementos más.*` : ""}`;
+      let stockMsg = `📦 **Inventario Global**\n\n* **Ítems en catálogo:** ${totalItems}\n* **Unidades totales:** ${totalUnits}\n\n${itemsList}${totalItems > 8 ? `\n*... y ${totalItems - 8} elementos más.*` : ""}`;
       if (lowStock.length > 0) {
-        stockMsg += `\n\n⚠️ **Alerta stock bajo (≤ 5 un.):**\n${lowStock.map((l: any) => `* 🔴 ${l.name}: quedan ${l.stock || 0}`).join("\n")}`;
+        stockMsg += `\n\n⚠️ **Stock bajo (≤ 5 un.):**\n${lowStock.map((l: any) => `* 🔴 ${l.name}: quedan ${l.stock || 0}`).join("\n")}`;
       }
 
       return {
@@ -385,10 +424,10 @@ export function AIAssistantButton() {
 
     if (isEmployeesQuery) {
       const count = empList.length;
-      const list = empList.slice(0, 8).map((e: any) => `* 👷 **${e.name}** (DNI: ${e.dni_cuil || "S/D"}) - ${e.job_title || "General"}`).join("\n");
+      const list = empList.slice(0, 15).map((e: any) => `* 👷 **${e.name}** (DNI: ${e.dni_cuil || "S/D"}) - ${e.job_title || "General"}`).join("\n");
       return {
         success: true,
-        response: `👷 **Operarios Activos en Obra (${count})**\n\n${list}${count > 8 ? `\n*... y ${count - 8} operarios más.*` : ""}\n\n💡 *Podés entregar EPP diciendo: "Entregar guantes a ${empList[0]?.name || "un operario"}".*`
+        response: `👷 **Operarios Activos (${count}):**\n\n${list}${count > 15 ? `\n*... y ${count - 15} operarios más.*` : ""}`
       };
     }
 
@@ -404,13 +443,13 @@ export function AIAssistantButton() {
       if (count === 0) {
         return {
           success: true,
-          response: `🚚 **Transferencias de Stock**\n\nNo hay transferencias registradas recientemente.\n\n💡 *Podés iniciar una diciendo: "Transferir 5 cascos de Depósito Central a Obra Norte".*`
+          response: `🚚 **Transferencias:** No hay transferencias registradas recientemente.`
         };
       }
       const list = trfList.slice(0, 5).map((t: any) => `* 🚚 **${t.tracking_code}**: Estado [**${t.status.toUpperCase()}**]`).join("\n");
       return {
         success: true,
-        response: `🚚 **Transferencias Recientes (${count})**\n\n${list}\n\n💡 *Para recibir una transferencia decí: "Recibir transferencia [Código]"*.`
+        response: `🚚 **Transferencias Recientes (${count}):**\n\n${list}`
       };
     }
 
@@ -795,6 +834,14 @@ export function AIAssistantButton() {
           };
         }
       }
+
+      if (!foundEmployee) {
+        const empListPreview = empList.slice(0, 5).map((e: any) => `* 👷 **${e.name}** (${e.job_title || 'General'})`).join('\n');
+        return {
+          success: true,
+          response: `📋 **Entregar EPP**\n\n¿A qué operario le vas a entregar equipamiento? Podés dictar o escribir su nombre (ej: *"Entregar casco a [Nombre]"*) o elegir entre:\n\n${empListPreview || "*(Cargá operarios en la sección Operarios primero)*"}`
+        };
+      }
     }
 
     return {
@@ -1090,6 +1137,16 @@ export function AIAssistantButton() {
     if (!text || isLoading) return;
 
     setInput("");
+    transcriptBaseRef.current = "";
+
+    if (isRecording) {
+      shouldKeepListeningRef.current = false;
+      try {
+        recognitionRef.current?.stop();
+      } catch (_) {}
+      setIsRecording(false);
+    }
+
     const userMsg: Message = { role: "user", content: text };
     setMessages((prev) => [...prev, userMsg]);
 
@@ -1123,11 +1180,12 @@ export function AIAssistantButton() {
           { role: "assistant", content: "❌ Operación cancelada. ¿En qué más te puedo ayudar?" }
         ]);
       } else {
+        const warnText = "⚠️ Tenés una acción pendiente de confirmación. Por favor, decime sí para confirmar o no para cancelar (o usá los botones abajo).";
         setMessages((prev) => [
           ...prev,
           { 
             role: "assistant", 
-            content: "⚠️ Tenés una acción pendiente de confirmación. Por favor, decime **sí** para confirmar o **no** para cancelar (o usá los botones)." 
+            content: warnText
           }
         ]);
       }
@@ -1167,62 +1225,27 @@ export function AIAssistantButton() {
         return;
       }
 
-      // 2. TYPESAFE AI DIRECT CALL OR REMOTE EDGE FUNCTION FALLBACK
+      // 2. CLAUDE AI ENGINE
       let aiResponseText = "";
-      const typeSafeKey = import.meta.env.VITE_TYPESAFE_API_KEY;
 
-      if (typeSafeKey) {
-        try {
-          const tsRes = await fetch("https://api.typesafe.ai/v1/systemone", {
-            method: "POST",
-            headers: {
-              "Authorization": `Bearer ${typeSafeKey}`,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              model: "jev-latest",
-              state: {
-                user_text: text,
-                known_locations_count: locations.length,
-                known_employees_count: employees.length,
-                known_epp_count: eppItems.length,
-              },
-              questions: {
-                intent: {
-                  type: "choice",
-                  instructions: "Determine the user's intent from the message.",
-                  criteria: {
-                    locations: "Asking about locations, sites, branches, or warehouses",
-                    stock: "Asking about stock or inventory",
-                    employees: "Asking about employees or workers",
-                    delivery: "Wants to deliver EPP to an employee",
-                    transfers: "Asking about or creating transfers",
-                    general: "General help or question"
-                  }
-                }
-              }
-            })
-          });
+      try {
+        const claudeRes = await queryClaudeAssistant(
+          text,
+          { employees, eppItems, locations, transfers },
+          messages
+        );
 
-          if (tsRes.ok) {
-            const tsData = await tsRes.json();
-            const choice = tsData.intent?.choice;
-            if (choice === "locations") {
-              const count = locations.length;
-              const list = locations.map(l => `* 📍 **${l.name}** (${l.type || "general"})`).join("\n");
-              aiResponseText = `📍 **Sedes de la empresa (${count})**\n\n${list || "Sede Central (Principal)"}`;
-            } else if (choice === "stock") {
-              const totalUnits = eppItems.reduce((acc, curr) => acc + (curr.stock || 0), 0);
-              aiResponseText = `📦 **Stock de Inventario**\n\nTotal de unidades disponibles: **${totalUnits} unidades** en ${eppItems.length} elementos catalogados.`;
-            } else if (choice === "employees") {
-              aiResponseText = `👷 **Operarios Registrados**\n\nActualmente hay **${employees.length} operarios activos** en la obra.`;
-            }
+        if (claudeRes.text) {
+          aiResponseText = claudeRes.text;
+          if (claudeRes.pendingAction) {
+            setPendingAction(claudeRes.pendingAction);
           }
-        } catch (tsErr) {
-          console.warn("Direct TypeSafe AI call warning:", tsErr);
         }
+      } catch (claudeErr) {
+        console.warn("Claude AI assistant error:", claudeErr);
       }
 
+      // 3. Fallback to Supabase Edge Function
       if (!aiResponseText) {
         try {
           const updatedMessages = [...messages, userMsg];
@@ -1239,7 +1262,7 @@ export function AIAssistantButton() {
       }
 
       if (!aiResponseText) {
-        aiResponseText = `🎙️ He recibido tu consulta: "${text}".\n\n💡 *Podés consultar sedes ("Cuántas sedes tenemos"), inventario ("Cuánto stock hay"), o dictar entregas ("Entregar guantes a [Nombre]").*`;
+        aiResponseText = `🎙️ He recibido tu consulta: "${text}".\n\n💡 *Podés pedirme entregar EPP a un operario, consultar stock disponible o registrar altas de personal.*`;
       }
 
       setMessages((prev) => [...prev, { role: "assistant", content: aiResponseText }]);
@@ -1305,9 +1328,10 @@ export function AIAssistantButton() {
   };
 
   const quickQuestions = [
-    { label: "🎙️ Dictar: Casco para Martín", message: "Registrar entrega de Casco Amarillo para Martín Pérez hoy" },
-    { label: "👥 Crear operario rápido", message: "Registrar operario Juan Pérez con DNI 20-87654321-9 y puesto Carpintero" },
-    { label: "📋 Pendientes", message: "¿Qué operarios tienen firmas pendientes?" },
+    { label: "📋 Entregar EPP a un operario", message: "Entregar EPP" },
+    { label: "📦 Consultar stock de inventario", message: "¿Cuánto stock de EPP hay disponible?" },
+    { label: "👷 Ver operarios activos", message: "¿Qué operarios están registrados en obra?" },
+    { label: "📍 Sedes y depósitos", message: "¿Cuáles son las sedes y depósitos de la empresa?" },
   ];
 
   const MarkdownComponents = {
@@ -1319,14 +1343,14 @@ export function AIAssistantButton() {
               navigate("/operarios");
               setOpen(false);
             }}
-            className="text-emerald-500 hover:underline font-bold"
+            className="text-emerald-400 hover:text-emerald-300 underline font-bold"
           >
             {children}
           </button>
         );
       }
       return (
-        <a href={href} target="_blank" rel="noopener noreferrer" className="text-emerald-500 hover:underline font-bold">
+        <a href={href} target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:text-emerald-300 underline font-bold">
           {children}
         </a>
       );
@@ -1337,106 +1361,100 @@ export function AIAssistantButton() {
     <>
       <Button
         onClick={() => setOpen(true)}
-        className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-xl z-50 bg-emerald-600 hover:bg-emerald-500 text-white border-0 shadow-emerald-600/20"
+        className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-2xl z-50 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white border border-emerald-400/30 shadow-emerald-600/30 hover:scale-105 transition-all group"
         size="icon"
+        title="Asistente de Operaciones IfsinRem"
       >
-        <Mic className="w-6 h-6 animate-pulse" />
+        <Mic className="w-6 h-6 group-hover:scale-110 transition-transform" />
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md h-[550px] flex flex-col p-0 rounded-2xl overflow-hidden border-slate-800 bg-[#0a0d16]">
-          <DialogHeader className="p-4 border-b border-slate-800 bg-[#080b11] flex flex-row items-center justify-between space-y-0">
-            <div>
-              <DialogTitle className="flex items-center gap-2 text-white text-base">
+        <DialogContent className="sm:max-w-lg h-[620px] flex flex-col p-0 rounded-3xl overflow-hidden border-slate-800 bg-[#070b14] shadow-2xl text-slate-100">
+          
+          {/* Dialog Header */}
+          <DialogHeader className="px-5 py-4 border-b border-slate-800/80 bg-[#090e1a]/90 backdrop-blur-md flex flex-row items-center justify-between space-y-0">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-inner">
                 <Sparkles className="w-5 h-5 text-emerald-400" />
-                Asistente de Voz ifsinrem
-                <span className="text-[10px] bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full flex items-center gap-1 font-bold">
-                  <Zap className="w-3 h-3" /> IA + dictado
-                </span>
-              </DialogTitle>
-              <DialogDescription className="sr-only">
-                Asistente por voz e inteligencia artificial para registrar entregas y consultar inventario.
-              </DialogDescription>
+              </div>
+              <div className="text-left">
+                <DialogTitle className="text-sm sm:text-base font-bold text-white tracking-tight flex items-center gap-2">
+                  Asistente de Operaciones
+                  <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                </DialogTitle>
+                <p className="text-[11px] text-slate-400 font-medium">
+                  Entregas de EPP, inventario y consultas en obra
+                </p>
+                <DialogDescription className="sr-only">
+                  Asistente inteligente de gestión operativa documental y entregas de EPP.
+                </DialogDescription>
+              </div>
             </div>
-            {messages.length > 0 && (
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setMessages([]);
-                  setPendingAction(null);
-                }}
-                className="text-xs text-slate-400 hover:text-white hover:bg-slate-900 rounded-lg px-2.5 h-8 border border-slate-800 mr-8 font-semibold"
-              >
-                Limpiar
-              </Button>
-            )}
+
+            <div className="flex items-center gap-2 mr-6">
+              {messages.length > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setMessages([]);
+                    setPendingAction(null);
+                  }}
+                  className="text-xs text-slate-400 hover:text-white hover:bg-slate-800/80 rounded-lg px-2.5 h-8 border border-slate-800 font-medium transition-colors"
+                >
+                  Limpiar
+                </Button>
+              )}
+            </div>
           </DialogHeader>
 
-          <ScrollArea className="flex-1 p-4" ref={scrollRef}>
+          {/* Native Smooth Scroll Messages Area */}
+          <div
+            ref={messagesContainerRef}
+            className="flex-1 overflow-y-auto px-4 py-4 space-y-4 scroll-smooth"
+          >
             {messages.length === 0 ? (
-              <div className="space-y-6 py-6">
-                <div className="text-center text-slate-400">
-                  <div className="h-16 w-16 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                    <Mic className="w-8 h-8 text-emerald-400" />
+              <div className="space-y-6 py-4">
+                <div className="text-center space-y-2 max-w-sm mx-auto pt-2">
+                  <div className="h-14 w-14 bg-gradient-to-br from-slate-900 to-[#0e1628] border border-slate-800 rounded-2xl flex items-center justify-center mx-auto shadow-inner text-emerald-400">
+                    <Boxes className="w-7 h-7 text-emerald-400" />
                   </div>
-                  <p className="font-bold text-white text-base">¡Hola! Soy tu asistente de EPP.</p>
-                  <p className="text-xs text-slate-400 mt-1 max-w-xs mx-auto">
-                    Dictame la entrega de EPP y la registraré automáticamente en el sistema.
+                  <h3 className="font-bold text-white text-base">¡Hola! ¿Qué necesitás gestionar hoy?</h3>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    Podés dictar con el micrófono o escribir comandos para registrar entregas de EPP, consultar stock o dar de alta operarios.
                   </p>
                 </div>
 
-                {/* Speech recording controller box */}
-                <div className="flex flex-col items-center justify-center p-4 border border-slate-800/80 bg-[#0d1222] rounded-2xl gap-3">
-                  {isRecording ? (
-                    <>
-                      <AudioLines className="h-8 w-24 text-emerald-400 animate-pulse" />
-                      <p className="text-[10px] text-slate-400 animate-pulse font-bold">ESCUCHANDO... PULSÁ FINALIZAR CUANDO TERMINES</p>
-                    </>
-                  ) : (
-                    <>
-                      <Volume2 className="h-6 w-6 text-slate-500" />
-                      <p className="text-[10px] text-slate-500 font-bold">MICRÓFONO DESACTIVADO</p>
-                    </>
-                  )}
-                  <Button
-                    onClick={handleVoiceToggle}
-                    className={`rounded-xl px-4 py-2 text-xs font-bold border-0 ${
-                      isRecording 
-                        ? "bg-rose-655 hover:bg-rose-500 text-white" 
-                        : "bg-emerald-600 hover:bg-emerald-500 text-white"
-                    }`}
-                  >
-                    {isRecording ? "Finalizar dictado" : "Iniciar dictado por voz"}
-                  </Button>
-                </div>
-
-                <div className="space-y-2">
-                  <p className="text-[10px] font-bold text-slate-500 text-center uppercase tracking-wider">Comandos rápidos</p>
-                  <div className="flex flex-col gap-1.5">
+                <div className="space-y-2.5 pt-2">
+                  <p className="text-[11px] font-mono font-bold text-slate-400 uppercase tracking-wider text-center">
+                    Acciones Rápidas
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {quickQuestions.map((q) => (
                       <button
                         key={q.label}
-                        className="text-left text-xs bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 rounded-xl px-3 py-2.5 transition-colors"
+                        className="text-left text-xs bg-slate-900/80 hover:bg-slate-850 border border-slate-800 hover:border-emerald-500/40 text-slate-300 hover:text-white rounded-xl p-3 transition-all flex items-center justify-between group shadow-sm"
                         onClick={() => handleSend(q.message)}
                       >
-                        {q.label}
+                        <span className="font-medium">{q.label}</span>
+                        <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-400 group-hover:translate-x-0.5 transition-all shrink-0 ml-1.5" />
                       </button>
                     ))}
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="space-y-4 py-2">
+              <div className="space-y-3.5 pb-2">
                 {messages.map((msg, i) => (
                   <div
                     key={i}
                     className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
                   >
                     <div
-                      className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm ${
+                      className={`max-w-[88%] rounded-2xl px-4 py-2.5 text-sm ${
                         msg.role === "user"
-                          ? "bg-emerald-600 text-white font-medium"
-                          : "bg-slate-900 border border-slate-800 text-slate-200 prose prose-sm dark:prose-invert max-w-none font-medium"
+                          ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-br-xs shadow-md font-medium"
+                          : "bg-slate-900/90 border border-slate-800/90 text-slate-100 rounded-bl-xs shadow-sm prose prose-sm dark:prose-invert max-w-none font-normal"
                       }`}
                     >
                       {msg.role === "assistant" ? (
@@ -1447,25 +1465,35 @@ export function AIAssistantButton() {
                     </div>
                   </div>
                 ))}
+
                 {isLoading && (
                   <div className="flex justify-start">
-                    <div className="bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 flex items-center gap-2">
+                    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl px-4 py-2.5 flex items-center gap-2.5 shadow-sm">
                       <Loader2 className="w-4 h-4 text-emerald-400 animate-spin" />
-                      <span className="text-xs text-slate-400 font-semibold">Procesando dictado...</span>
+                      <span className="text-xs text-slate-300 font-medium">Procesando solicitud...</span>
                     </div>
                   </div>
                 )}
+
+                {/* Pending Action Card */}
                 {pendingAction && !isLoading && (
-                  <div className="flex flex-col gap-2 p-3 bg-slate-900 border border-emerald-500/20 rounded-2xl animate-in fade-in slide-in-from-bottom duration-300">
-                    <p className="text-xs text-slate-350 font-semibold text-center">
-                      ¿Confirmás guardar esta información en el sistema?
+                  <div className="p-4 bg-gradient-to-b from-slate-900 to-emerald-950/20 border border-emerald-500/40 rounded-2xl space-y-3 shadow-xl">
+                    <div className="flex items-center gap-2 text-xs font-bold text-emerald-400">
+                      <Shield className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <span>Confirmación de Acción en Obra</span>
+                    </div>
+
+                    <p className="text-xs text-slate-300 leading-relaxed font-medium">
+                      ¿Confirmás que querés guardar esta operación en la base de datos de la empresa?
                     </p>
-                    <div className="flex gap-2">
+
+                    <div className="flex gap-2 pt-1">
                       <Button
                         onClick={() => executePendingAction()}
-                        className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2 rounded-xl border-0 h-9"
+                        className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2 rounded-xl border-0 h-9 shadow-md shadow-emerald-600/20 flex items-center justify-center gap-1.5 cursor-pointer"
                       >
-                        Sí, confirmar
+                        <Check className="w-4 h-4" />
+                        <span>Sí, confirmar y registrar</span>
                       </Button>
                       <Button
                         onClick={() => {
@@ -1476,51 +1504,72 @@ export function AIAssistantButton() {
                           ]);
                         }}
                         variant="outline"
-                        className="flex-1 border-slate-800 hover:bg-slate-800 text-slate-300 hover:text-white font-bold text-xs py-2 rounded-xl h-9"
+                        className="flex-1 border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white font-bold text-xs py-2 rounded-xl h-9 flex items-center justify-center gap-1.5"
                       >
-                        No, cancelar
+                        <X className="w-4 h-4" />
+                        <span>Cancelar</span>
                       </Button>
                     </div>
                   </div>
                 )}
+
+                <div ref={messagesEndRef} className="h-1" />
               </div>
             )}
-          </ScrollArea>
+          </div>
 
-          <div className="p-4 border-t border-slate-800 bg-[#080b11]">
-            <div className="flex gap-2">
+          {/* Input Footer Area */}
+          <div className="p-3.5 border-t border-slate-800/80 bg-[#080d18] space-y-2">
+            
+            {/* Real-time Voice Recording Alert Banner */}
+            {isRecording && (
+              <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-medium animate-pulse">
+                <span className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-rose-400 animate-ping" />
+                  <span>Escuchando tu voz... Hablá libremente</span>
+                </span>
+                <span className="text-[10px] font-mono text-rose-400">Pulsá Enviar o el micrófono al terminar</span>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2">
               <Button
                 onClick={handleVoiceToggle}
                 variant="ghost"
                 size="icon"
                 disabled={isLoading}
-                className={`rounded-xl h-10 w-10 shrink-0 border border-slate-800 ${
+                className={`rounded-xl h-11 w-11 shrink-0 border transition-all ${
                   isRecording 
-                    ? "bg-rose-500/15 hover:bg-rose-500/25 text-rose-450 hover:text-rose-400" 
-                    : "bg-[#0f1425] text-emerald-400 hover:text-emerald-300 hover:bg-slate-900"
+                    ? "bg-rose-600 hover:bg-rose-500 text-white border-rose-500 shadow-lg shadow-rose-600/30 animate-pulse" 
+                    : "bg-slate-900 hover:bg-slate-800 text-emerald-400 border-slate-800 hover:border-emerald-500/30"
                 }`}
+                title={isRecording ? "Finalizar dictado por voz" : "Iniciar dictado por voz"}
               >
-                <Mic className={`w-4 h-4 ${isRecording ? "animate-pulse" : ""}`} />
+                <Mic className="w-5 h-5" />
               </Button>
+
               <Input
                 ref={inputRef}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder={isRecording ? "Escuchando... hablá ahora" : "Dictá o escribí: 'Casco para Carlos'..."}
+                placeholder={isRecording ? "Dictando... habla ahora" : "Escribí o dictá: 'Entregar casco a Carlos'..."}
                 disabled={isLoading}
-                className="rounded-xl border-slate-850 bg-[#0f1425] text-white text-sm focus-visible:ring-emerald-500/25"
+                className="h-11 rounded-xl border-slate-800 bg-[#0b1122] text-white text-sm focus-visible:ring-emerald-500/30 focus-visible:border-emerald-500/50 placeholder:text-slate-500"
               />
+
               <Button 
                 onClick={() => handleSend()} 
                 disabled={isLoading || !input.trim()} 
                 size="icon"
-                className="bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl h-10 w-10 border-0"
+                className="h-11 w-11 shrink-0 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-600 text-white rounded-xl border-0 shadow-md transition-all cursor-pointer"
+                title="Enviar mensaje"
               >
                 <Send className="w-4 h-4" />
               </Button>
             </div>
           </div>
+
         </DialogContent>
       </Dialog>
     </>

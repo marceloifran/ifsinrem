@@ -140,7 +140,58 @@ serve(async (req: Request) => {
     const activeEpps = eppItems || [];
     const recentTransfers = transfers || [];
 
-    // 3. Call TypeSafe AI (Jev / System One) for sub-100ms intent decision
+    const CLAUDE_PROJECT_ID = Deno.env.get("CLAUDE_PROJECT_ID") || "35ded1b375ec566fb2c4f57894b8a9b280291bf858972c8c1632fcca64169dc7";
+    const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY") || Deno.env.get("CLAUDE_API_KEY");
+
+    // Primary Engine: Claude 3.5 Anthropic API
+    if (ANTHROPIC_API_KEY) {
+      try {
+        const claudeRes = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-api-key": ANTHROPIC_API_KEY,
+            "anthropic-version": "2023-06-01",
+            "anthropic-project": CLAUDE_PROJECT_ID,
+          },
+          body: JSON.stringify({
+            model: "claude-3-5-sonnet-20241022",
+            max_tokens: 1024,
+            system: `Sos el Asistente Inteligente de Voz de IfsinRem (Proyecto ${CLAUDE_PROJECT_ID}).
+Responde en español de forma concisa y natural para voz.
+Sedes (${activeLocations.length}): ${activeLocations.map((l: any) => l.name).join(", ")}.
+Operarios (${activeEmployees.length}): ${activeEmployees.map((e: any) => e.name).join(", ")}.
+EPP en Stock (${activeEpps.length}): ${activeEpps.map((i: any) => `${i.name} (${i.stock})`).join(", ")}.
+Transferencias: ${recentTransfers.map((t: any) => t.tracking_code).join(", ")}.
+Si el usuario pide realizar una acción operativa, incluye al final un bloque JSON \`\`\`json{"action":{"type":"...","args":{...}}}\`\`\`.`,
+            messages: [{ role: "user", content: userPrompt }],
+          }),
+        });
+
+        if (claudeRes.ok) {
+          const claudeData = await claudeRes.json();
+          const claudeText = claudeData.content?.[0]?.text || "";
+          const jsonMatch = claudeText.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
+          let pendingAction = null;
+          let cleanText = claudeText;
+          if (jsonMatch) {
+            try {
+              const parsed = JSON.parse(jsonMatch[1]);
+              pendingAction = parsed.action || null;
+              cleanText = claudeText.replace(/```(?:json)?[\s\S]*?```/, "").trim();
+            } catch (_) {}
+          }
+          return new Response(
+            JSON.stringify({ response: cleanText, pendingAction }),
+            { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+      } catch (err) {
+        console.warn("Claude API call error in edge function:", err);
+      }
+    }
+
+    // Secondary Engine: TypeSafe AI (Jev / System One) for sub-100ms intent decision
     const TYPESAFE_API_KEY = Deno.env.get("TYPESAFE_API_KEY");
 
     let decisionIntent = "query_info";
@@ -314,7 +365,28 @@ serve(async (req: Request) => {
             })
             .join("\n");
 
-          infoResponse = `📍 **Ubicaciones de la empresa**\n\nActualmente la empresa cuenta con **${count} ubicación${count === 1 ? "" : "es"}** registrada${count === 1 ? "" : "s"}:\n\n${locList}\n\n💡 *Podés transferir stock entre ellas diciendo: "Transferir 5 cascos de Depósito Central a Obra Norte".*`;
+          infoResponse = `📍 **Ubicaciones de la empresa (${count}):**\n\n${locList}`;
+        }
+      } else if (
+        userPromptNorm.includes("stock bajo") ||
+        userPromptNorm.includes("bajo stock") ||
+        userPromptNorm.includes("poco stock") ||
+        userPromptNorm.includes("pocos stock") ||
+        userPromptNorm.includes("por agotarse") ||
+        userPromptNorm.includes("se agota") ||
+        userPromptNorm.includes("quedan pocos") ||
+        userPromptNorm.includes("quedan pocas") ||
+        userPromptNorm.includes("falta stock") ||
+        userPromptNorm.includes("faltante") ||
+        userPromptNorm.includes("faltantes") ||
+        userPromptNorm.includes("escaso") ||
+        userPromptNorm.includes("escasos")
+      ) {
+        const lowStock = activeEpps.filter((i: any) => (i.stock || 0) <= 5);
+        if (lowStock.length === 0) {
+          infoResponse = `✅ **No hay elementos con stock bajo.** Todos los ítems cuentan con más de 5 unidades disponibles.`;
+        } else {
+          infoResponse = `⚠️ **Elementos con Stock Bajo (≤ 5 un.):**\n\n${lowStock.map((l: any) => `* 🔴 **${l.name}**: quedan **${l.stock || 0} unidades**`).join("\n")}`;
         }
       } else if (decisionTopic === "inventory" || userPromptNorm.includes("stock") || userPromptNorm.includes("epp") || userPromptNorm.includes("insumo")) {
         const totalItems = activeEpps.length;
@@ -334,15 +406,15 @@ serve(async (req: Request) => {
       } else if (decisionTopic === "employees" || userPromptNorm.includes("operario") || userPromptNorm.includes("trabajador") || userPromptNorm.includes("empleado")) {
         const count = activeEmployees.length;
         const empPreview = activeEmployees
-          .slice(0, 8)
+          .slice(0, 15)
           .map((e: any) => `* 👷 **${e.name}** (DNI: ${e.dni_cuil || "S/D"}) - ${e.job_title || "General"}`)
           .join("\n");
 
-        infoResponse = `👷 **Operarios Registrados en Obra**\n\nActualmente hay **${count} operarios activos**:\n\n${empPreview}${count > 8 ? `\n*... y ${count - 8} operarios más.*` : ""}\n\n💡 *Podés entregar EPP diciendo: "Entregar casco y guantes a [Nombre]"*.`;
+        infoResponse = `👷 **Operarios Registrados (${count}):**\n\n${empPreview}${count > 15 ? `\n*... y ${count - 15} operarios más.*` : ""}`;
       } else if (decisionTopic === "transfers" || userPromptNorm.includes("transferencia") || userPromptNorm.includes("envio")) {
         const count = recentTransfers.length;
         if (count === 0) {
-          infoResponse = `🚚 **Transferencias de Stock**\n\nNo hay transferencias registradas recientemente.\n\n💡 *Podés iniciar una diciendo: "Transferir 10 guantes de Depósito Central a Taller"*`;
+          infoResponse = `🚚 **Transferencias:** No hay transferencias registradas recientemente.`;
         } else {
           const trfList = recentTransfers
             .slice(0, 5)
@@ -353,7 +425,7 @@ serve(async (req: Request) => {
             })
             .join("\n");
 
-          infoResponse = `🚚 **Transferencias Recientes (${count})**\n\n${trfList}\n\n💡 *Para recibir una transferencia, decí: "Recibir transferencia [Código]" o escaneá el QR desde la app móvil.*`;
+          infoResponse = `🚚 **Transferencias Recientes (${count}):**\n\n${trfList}`;
         }
       } else {
         infoResponse = `👋 **Hola, soy el Asistente Inteligente de IfsinRem (TypeSafe AI)**\n\nPuedo ayudarte con cualquier consulta o acción del sistema en tiempo real:\n\n` +

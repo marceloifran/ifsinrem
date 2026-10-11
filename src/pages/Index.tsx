@@ -558,9 +558,13 @@ export default function Index() {
               <a href="#prensa-historia" className="hover:text-emerald-400 transition-colors">
                 {language === 'en' ? "Press & Story" : "Prensa & Historia"}
               </a>
-              <a href="#agendar-demo" className="text-emerald-400 hover:text-emerald-300 font-bold transition-colors">
-                {language === 'en' ? "Demo" : "Agendar Demo"}
-              </a>
+              <button
+                onClick={openCalendly}
+                className="text-emerald-400 hover:text-emerald-300 font-bold transition-colors flex items-center gap-1.5 cursor-pointer bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 rounded-lg border border-emerald-500/30"
+              >
+                <Calendar className="w-3.5 h-3.5 text-emerald-400" />
+                <span>{language === 'en' ? "Book Demo" : "Agendar Demo"}</span>
+              </button>
             </nav>
 
             {/* Header Right Actions */}
@@ -656,6 +660,29 @@ export default function Index() {
                   : "Centralizá el inventario de múltiples bases y obras, despachá remitos digitales con código QR, recibí mercadería en campo con la cámara de tu celular y emití constancias oficiales SRT 299/11 firmadas en pantalla táctil."
                 }
               </p>
+            </FadeIn>
+
+            {/* Action CTA Buttons */}
+            <FadeIn delay={0.22}>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-10">
+                <Button
+                  onClick={openCalendly}
+                  size="lg"
+                  className="w-full sm:w-auto px-8 py-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-heading font-black text-base shadow-xl shadow-emerald-500/25 border-0 hover:scale-105 transition-all group flex items-center justify-center gap-2.5 cursor-pointer"
+                >
+                  <Calendar className="w-5 h-5 text-slate-950 group-hover:scale-110 transition-transform" />
+                  <span>{language === 'en' ? "Schedule Meeting (Calendly)" : "Agendar Reunión / Demo (Calendly)"}</span>
+                  <ArrowRight className="w-4 h-4 text-slate-950 group-hover:translate-x-1 transition-transform" />
+                </Button>
+
+                <a
+                  href="#agendar-demo"
+                  className="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-emerald-500/50 text-white font-heading font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2"
+                >
+                  <Clock className="w-4 h-4 text-emerald-400" />
+                  <span>{language === 'en' ? "View Calendar Widget" : "Ver Calendario Interactivo"}</span>
+                </a>
+              </div>
             </FadeIn>
 
             {/* Quick Enterprise Badges Bar */}
@@ -1209,12 +1236,33 @@ export default function Index() {
                   </p>
                 </div>
 
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                  <Button
+                    onClick={openCalendly}
+                    className="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-heading font-black text-xs sm:text-sm shadow-lg shadow-emerald-500/20 border-0 flex items-center gap-2 cursor-pointer"
+                  >
+                    <Calendar className="w-4 h-4 text-slate-950" />
+                    <span>{language === 'en' ? "Open Calendly Popup" : "Abrir Agenda en Ventana Emergente"}</span>
+                  </Button>
+
+                  <a
+                    href="https://calendly.com/ifsinrem/30min"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-5 py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 hover:text-white font-mono text-xs flex items-center gap-1.5 transition-colors"
+                  >
+                    <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>calendly.com/ifsinrem/30min</span>
+                  </a>
+                </div>
+
                 {/* Embedded Calendly Calendar Widget */}
-                <div className="w-full rounded-2xl overflow-hidden border border-slate-800 bg-[#080c14] shadow-inner min-h-[700px]">
+                <div className="w-full rounded-2xl overflow-hidden border border-slate-800 bg-[#080c14] shadow-inner min-h-[720px] relative">
                   <iframe
                     src="https://calendly.com/ifsinrem/30min"
-                    className="w-full h-[700px] border-0"
+                    className="w-full h-[720px] border-0 rounded-2xl"
                     title="Agendar Asesoría en Calendly"
+                    allow="camera; microphone; fullscreen; payment"
                   />
                 </div>
               </div>
