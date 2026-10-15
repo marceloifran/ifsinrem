@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
+import { resolveUserRole } from '@/lib/userRoles';
 import { Shield, Eye, Crown, ShieldCheck, User } from 'lucide-react';
 import { sendInvitationEmail } from './emailService';
 
@@ -66,14 +67,19 @@ export async function getAllUsers(): Promise<UserWithRole[]> {
     if (rolesError) throw rolesError;
 
     // Create a map of user_id -> role
-    const roleMap = new Map((roles || []).map(r => [r.user_id, r.role]));
+    const rolesByUser = new Map<string, NonNullable<typeof roles>>();
+    for (const role of roles || []) {
+        const userRoles = rolesByUser.get(role.user_id) || [];
+        userRoles.push(role);
+        rolesByUser.set(role.user_id, userRoles);
+    }
 
     // Combine profiles with roles
     return profiles.map(profile => ({
         id: profile.id,
         email: profile.email,
         name: profile.name,
-        role: roleMap.get(profile.id) || 'responsable',
+        role: resolveUserRole(rolesByUser.get(profile.id) || []) || 'responsable',
         created_at: profile.created_at,
     }));
 }
@@ -134,11 +140,10 @@ export async function getUserRole(userId: string): Promise<AppRole | null> {
     const { data, error } = await supabase
         .from('user_roles')
         .select('role')
-        .eq('user_id', userId)
-        .maybeSingle();
+        .eq('user_id', userId);
 
     if (error) throw error;
-    return data?.role || null;
+    return resolveUserRole(data || []);
 }
 
 export async function updateUserRole(
@@ -150,10 +155,9 @@ export async function updateUserRole(
     const { data: currentUserRole } = await supabase
         .from('user_roles')
         .select('role')
-        .eq('user_id', currentUserId)
-        .maybeSingle();
+        .eq('user_id', currentUserId);
 
-    const roleName = (currentUserRole?.role as string) || 'owner';
+    const roleName = resolveUserRole(currentUserRole || []) || 'owner';
     const canChange = roleName === 'admin' || roleName === 'owner';
 
     if (!canChange) {

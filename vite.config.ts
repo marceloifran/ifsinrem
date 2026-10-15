@@ -99,22 +99,6 @@ export default defineConfig(({ mode }) => ({
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         runtimeCaching: [
           {
-            // Caché resiliente para consultas de catálogo y operarios
-            urlPattern: /^https:\/\/.*\.supabase\.co\/rest\/v1\/(employees|epp_items|locations).*/i,
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'supabase-offline-data',
-              expiration: {
-                maxEntries: 100,
-                maxAgeSeconds: 60 * 60 * 24 * 7, // 7 días
-              },
-              cacheableResponse: {
-                statuses: [0, 200],
-              },
-              networkTimeoutSeconds: 3, // Si la red 3G demora >3s, sirve la versión local inmediatamente
-            },
-          },
-          {
             // Caché de fuentes y assets externos
             urlPattern: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,
             handler: 'CacheFirst',
@@ -171,4 +155,3 @@ export default defineConfig(({ mode }) => ({
     },
   },
 }));
-

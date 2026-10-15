@@ -6,6 +6,12 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import App from "./App.tsx";
 import "./index.css";
 
+if ("caches" in window) {
+    void window.caches.delete("supabase-offline-data").catch((error: unknown) => {
+        console.error("No se pudo borrar la caché offline antigua de Supabase:", error);
+    });
+}
+
 createRoot(document.getElementById("root")!).render(
     <ErrorBoundary>
         <QueryClientProvider client={queryClient}>

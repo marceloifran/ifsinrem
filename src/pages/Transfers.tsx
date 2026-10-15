@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,15 +10,14 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { 
-  Transfer, 
-  TransferStatus, 
-  TransferException 
+  Transfer,
 } from "@/types/inventory";
-import { 
-  getTransfers, 
-  getActiveExceptions, 
-  TRANSFER_STATUS_CONFIG 
-} from "@/services/transferService";
+import { TRANSFER_STATUS_CONFIG } from "@/services/transferService";
+import {
+  useOperationalTransfers,
+  useOperationalExceptions,
+  useInvalidateOperationalData,
+} from "@/hooks/useOperationalData";
 import { checkRolePermission } from "@/services/permissionService";
 import { NewTransferDialog } from "@/components/transfers/NewTransferDialog";
 import { TransferDetailDialog } from "@/components/transfers/TransferDetailDialog";
@@ -47,9 +46,10 @@ export default function Transfers() {
   const { t } = useLanguage();
   const companyId = profile?.company_id;
 
-  const [transfers, setTransfers] = useState<Transfer[]>([]);
-  const [exceptions, setExceptions] = useState<TransferException[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { data: transfers = [], isLoading: loadingTransfers } = useOperationalTransfers(companyId);
+  const { data: exceptions = [], isLoading: loadingExceptions } = useOperationalExceptions(companyId);
+  const isLoading = loadingTransfers || loadingExceptions;
+  const refreshOperationalData = useInvalidateOperationalData(companyId);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusTab, setStatusTab] = useState<string>("all");
 
@@ -60,28 +60,6 @@ export default function Transfers() {
 
   const effectiveRole = profile?.role || (isAdmin ? "admin" : "supervisor");
   const canManageTransfers = isAdmin || profile?.role === "owner" || profile?.role === "admin" || checkRolePermission(effectiveRole, "manage_transfers", companyId);
-
-  const loadData = async () => {
-    if (!companyId) return;
-    setIsLoading(true);
-    try {
-      const [transfersList, exceptionsList] = await Promise.all([
-        getTransfers(companyId),
-        getActiveExceptions(companyId),
-      ]);
-      setTransfers(transfersList);
-      setExceptions(exceptionsList);
-    } catch (err) {
-      console.error("Error al cargar transferencias:", err);
-      toast.error("No se pudieron cargar las transferencias.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadData();
-  }, [companyId]);
 
   const filteredTransfers = useMemo(() => {
     return transfers.filter((trf) => {
@@ -361,7 +339,7 @@ export default function Transfers() {
         companyId={companyId || ""}
         userId={user?.id}
         onTransferCreated={(newTrf) => {
-          loadData();
+          refreshOperationalData();
           setSelectedTransfer(newTrf);
           setIsDetailOpen(true);
         }}
@@ -372,7 +350,7 @@ export default function Transfers() {
         transfer={selectedTransfer}
         open={isDetailOpen}
         onOpenChange={setIsDetailOpen}
-        onRefresh={loadData}
+        onRefresh={refreshOperationalData}
       />
       </div>
     </AppLayout>

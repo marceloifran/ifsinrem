@@ -23,15 +23,17 @@ import { useAuth } from "@/contexts/AuthContext";
 import { 
   Transfer, 
   TransferItem, 
-  ExceptionType, 
-  TransferStatus 
+  ExceptionType
 } from "@/types/inventory";
 import { 
   getTransferByTrackingCode, 
   processTransferReception, 
   TRANSFER_STATUS_CONFIG,
-  getTransfers
 } from "@/services/transferService";
+import {
+  useOperationalTransfers,
+  useInvalidateOperationalData,
+} from "@/hooks/useOperationalData";
 import { QRCameraScanner } from "@/components/QRCameraScanner";
 import { 
   Truck, 
@@ -59,8 +61,8 @@ export default function MobileReception() {
 
   const [inputCode, setInputCode] = useState(paramCode || "");
   const [transfer, setTransfer] = useState<Transfer | null>(null);
-  const [pendingTransfers, setPendingTransfers] = useState<Transfer[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const { data: pendingTransfers = [] } = useOperationalTransfers(companyId, "en_transito");
+  const refreshOperationalData = useInvalidateOperationalData(companyId);
   const [isSearching, setIsSearching] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
 
@@ -122,11 +124,8 @@ export default function MobileReception() {
   useEffect(() => {
     if (paramCode) {
       searchTransfer(paramCode);
-    } else if (companyId) {
-      // Cargar lista de transferencias pendientes de recibir
-      getTransfers(companyId, "en_transito").then(setPendingTransfers);
     }
-  }, [paramCode, companyId]);
+  }, [paramCode]);
 
   const handleQtyChange = (itemId: string, delta: number, maxQty: number) => {
     setReceivedQuantities((prev) => {
@@ -229,6 +228,7 @@ export default function MobileReception() {
       });
 
       setReceptionComplete(true);
+      await refreshOperationalData();
       if (result.hasExceptions) {
         toast.warning("Transferencia recibida CON DIFERENCIAS. Se notificó al supervisor.");
       } else {

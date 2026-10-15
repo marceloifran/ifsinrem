@@ -55,23 +55,15 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useEPPItems, eppKeys } from "@/hooks/useEPPData";
 import { useQueryClient } from "@tanstack/react-query";
 import { ExcelImportModal } from "@/components/ExcelImportModal";
-import { 
-  getLocations 
-} from "@/services/locationService";
-import { 
-  getLocationStock, 
-  adjustLocationStock, 
-  getMovementsLog 
-} from "@/services/inventoryService";
-import { 
-  getTransfers 
-} from "@/services/transferService";
-import { 
-  Location, 
-  LocationStock, 
-  MovementLog, 
-  Transfer 
-} from "@/types/inventory";
+import { adjustLocationStock } from "@/services/inventoryService";
+import { LocationStock } from "@/types/inventory";
+import {
+  useOperationalLocations,
+  useOperationalStock,
+  useOperationalTransfers,
+  useOperationalMovements,
+  useInvalidateOperationalData,
+} from "@/hooks/useOperationalData";
 import {
   Search,
   Plus,
@@ -127,13 +119,13 @@ export default function EPPInventory() {
 
   const [activeTab, setActiveTab] = useState<string>("catalog");
 
-  // Locations & Location Stock State
-  const [locations, setLocations] = useState<Location[]>([]);
   const [selectedLocationId, setSelectedLocationId] = useState<string>("all");
-  const [locationStockData, setLocationStockData] = useState<LocationStock[]>([]);
-  const [inTransitTransfers, setInTransitTransfers] = useState<Transfer[]>([]);
-  const [movements, setMovements] = useState<MovementLog[]>([]);
-  const [isLoadingOperational, setIsLoadingOperational] = useState(false);
+  const { data: locations = [], isLoading: loadingLocations } = useOperationalLocations(companyId);
+  const { data: locationStockData = [], isLoading: loadingStock } = useOperationalStock(companyId);
+  const { data: inTransitTransfers = [], isLoading: loadingTransfers } = useOperationalTransfers(companyId, "en_transito");
+  const { data: movements = [], isLoading: loadingMovements } = useOperationalMovements(companyId, 50);
+  const isLoadingOperational = loadingLocations || loadingStock || loadingTransfers || loadingMovements;
+  const refreshOperationalData = useInvalidateOperationalData(companyId);
 
   // Stock Adjustment Modal
   const [adjustModalOpen, setAdjustModalOpen] = useState(false);
@@ -185,42 +177,17 @@ export default function EPPInventory() {
   const [certificationBody, setCertificationBody] = useState("IRAM 3620");
   const [certificationNumber, setCertificationNumber] = useState("");
 
-  // Load Operational Data (Locations, Stock, Movements)
-  const loadOperationalData = async () => {
-    if (!companyId) return;
-    setIsLoadingOperational(true);
-    try {
-      const [locs, stockList, transfersList, movs] = await Promise.all([
-        getLocations(companyId),
-        getLocationStock(companyId),
-        getTransfers(companyId, "en_transito"),
-        getMovementsLog(companyId, 50),
-      ]);
-      setLocations(locs);
-      setLocationStockData(stockList);
-      setInTransitTransfers(transfersList);
-      setMovements(movs);
-
-      // Check query param for location
-      const queryLoc = searchParams.get("location");
-      if (queryLoc) {
-        setSelectedLocationId(queryLoc);
-        setActiveTab("locations");
-      }
-    } catch (err) {
-      console.error("Error al cargar datos operacionales:", err);
-    } finally {
-      setIsLoadingOperational(false);
-    }
-  };
-
   useEffect(() => {
-    loadOperationalData();
-  }, [companyId, searchParams]);
+    const queryLoc = searchParams.get("location");
+    if (queryLoc) {
+      setSelectedLocationId(queryLoc);
+      setActiveTab("locations");
+    }
+  }, [searchParams]);
 
   const loadItems = async () => {
     await queryClient.invalidateQueries({ queryKey: eppKeys.all });
-    loadOperationalData();
+    await refreshOperationalData();
   };
 
   const handleLogout = async () => {
@@ -371,7 +338,7 @@ export default function EPPInventory() {
       });
       toast.success("Stock ajustado y registrado en la cadena de auditoría.");
       setAdjustModalOpen(false);
-      loadOperationalData();
+      refreshOperationalData();
     } catch (err: any) {
       console.error("Error al ajustar stock:", err);
       toast.error(err.message || "Error al ajustar inventario.");

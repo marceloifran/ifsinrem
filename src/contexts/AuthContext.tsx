@@ -1,27 +1,36 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { queryClient } from '@/lib/queryClient';
+import { resolveUserRole } from '@/lib/userRoles';
+
+type UserProfile = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  whatsapp_enabled: boolean;
+  plan: 'starter' | 'professional' | 'enterprise';
+  max_users: number;
+  company_id: string | null;
+  company_name?: string | null;
+  company_cuit?: string | null;
+  logo_url?: string | null;
+  role?: string;
+  is_frozen?: boolean;
+};
+
+type UserData = {
+  profile: UserProfile | null;
+  isAdmin: boolean;
+};
 
 interface AuthContextType {
   user: User | null;
   session: Session | null;
   isLoading: boolean;
   isAdmin: boolean;
-  profile: {
-    id: string;
-    name: string;
-    email: string;
-    phone: string | null;
-    whatsapp_enabled: boolean;
-    plan: 'starter' | 'professional' | 'enterprise';
-    max_users: number;
-    company_id: string | null;
-    company_name?: string | null;
-    company_cuit?: string | null;
-    logo_url?: string | null;
-    role?: string;
-    is_frozen?: boolean;
-  } | null;
+  profile: UserProfile | null;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signUp: (email: string, password: string, name: string, phone?: string, plan?: 'starter' | 'professional' | 'enterprise', companyName?: string) => Promise<{ data: { user: User | null; session: Session | null } | null; error: Error | null }>;
   signOut: () => Promise<void>;
@@ -30,120 +39,113 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const authUserQueryKey = (userId: string) => ['auth', 'user', userId] as const;
+
+const fetchUserData = async (userId: string): Promise<UserData> => {
+  const [profileRes, roleRes] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('id,name,email,phone,whatsapp_enabled,plan,max_users,company_id,company:companies(*)')
+      .eq('id', userId)
+      .maybeSingle(),
+    supabase.from('user_roles').select('role').eq('user_id', userId),
+  ]);
+
+  if (profileRes.error) throw profileRes.error;
+  if (roleRes.error) throw roleRes.error;
+
+  const profileData = profileRes.data;
+  const companyData = profileData?.company ?? null;
+  const role = resolveUserRole(roleRes.data ?? []) ?? 'owner';
+  const isAdmin = role === 'admin' || role === 'owner';
+  const companyStatus = companyData && 'status' in companyData ? companyData.status : undefined;
+
+  return {
+    isAdmin,
+    profile: profileData
+      ? {
+          id: profileData.id,
+          name: profileData.name,
+          email: profileData.email,
+          phone: profileData.phone || null,
+          whatsapp_enabled: profileData.whatsapp_enabled || false,
+          plan: profileData.plan as UserProfile['plan'],
+          max_users: profileData.max_users ?? 10,
+          company_id: profileData.company_id || null,
+          company_name: companyData?.name || profileData.name,
+          company_cuit: companyData?.cuit || null,
+          logo_url: companyData?.logo_url || null,
+          role,
+          is_frozen: companyStatus === 'frozen',
+        }
+      : null,
+  };
+};
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [profile, setProfile] = useState<{
-    id: string;
-    name: string;
-    email: string;
-    phone: string | null;
-    whatsapp_enabled: boolean;
-    plan: 'starter' | 'professional' | 'enterprise';
-    max_users: number;
-    company_id: string | null;
-    company_name?: string | null;
-    company_cuit?: string | null;
-    logo_url?: string | null;
-    role?: string;
-    is_frozen?: boolean;
-  } | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const activeUserId = useRef<string | null>(null);
 
   useEffect(() => {
-    // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
+      (_event, session) => {
+        const previousUserId = activeUserId.current;
+        const userId = session?.user?.id ?? null;
+        activeUserId.current = userId;
         setSession(session);
         setUser(session?.user ?? null);
 
-        if (session?.user) {
-          // Fetch data synchronously
-          fetchUserData(session.user.id);
-        } else {
+        if (previousUserId !== userId) {
+          queryClient.clear();
+          setProfile(null);
+          setIsAdmin(false);
+          setIsLoading(!!userId);
+        }
+
+        if (!userId) {
           setProfile(null);
           setIsAdmin(false);
           setIsLoading(false);
+          return;
         }
+
+        void loadUserData(userId);
       }
     );
-
-    // THEN check for existing session
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-
-      if (session?.user) {
-        await fetchUserData(session.user.id);
-      }
-      setIsLoading(false);
-    });
 
     return () => subscription.unsubscribe();
   }, []);
 
-  const fetchUserData = async (userId: string) => {
+  const loadUserData = async (userId: string) => {
     try {
-      const [profileRes, roleRes] = await Promise.all([
-        supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
-        supabase.from('user_roles').select('role').eq('user_id', userId).maybeSingle()
-      ]);
+      const userData = await queryClient.fetchQuery({
+        queryKey: authUserQueryKey(userId),
+        queryFn: () => fetchUserData(userId),
+        staleTime: 5 * 60 * 1000,
+        retry: false,
+      });
 
-      const profileData = profileRes.data;
-      const roleData = roleRes.data;
-
-      const userRole = (roleData?.role as string) || 'owner';
-      const isUserAdmin = userRole === 'admin' || userRole === 'owner';
-
-      setIsAdmin(isUserAdmin);
-
-      if (profileData) {
-        let companyName: string | null = null;
-        let companyCuit: string | null = null;
-        let logoUrl: string | null = null;
-
-        let isFrozen = false;
-
-        if (profileData.company_id) {
-          const { data: companyData } = await supabase
-            .from('companies')
-            .select('*')
-            .eq('id', profileData.company_id)
-            .maybeSingle();
-
-          if (companyData) {
-            companyName = companyData.name;
-            companyCuit = companyData.cuit;
-            logoUrl = companyData.logo_url;
-            isFrozen = (companyData as any)?.status === 'frozen';
-          }
-        }
-
-        setProfile({
-          id: profileData.id,
-          name: profileData.name,
-          email: profileData.email,
-          phone: (profileData as any).phone || null,
-          whatsapp_enabled: (profileData as any).whatsapp_enabled || false,
-          plan: profileData.plan as 'starter' | 'professional' | 'enterprise',
-          max_users: profileData.max_users ?? 10,
-          company_id: profileData.company_id || null,
-          company_name: companyName || profileData.name,
-          company_cuit: companyCuit || null,
-          logo_url: logoUrl || null,
-          role: userRole,
-          is_frozen: isFrozen,
-        });
-      }
+      if (activeUserId.current !== userId) return;
+      setProfile(userData.profile);
+      setIsAdmin(userData.isAdmin);
     } catch (error) {
+      if (activeUserId.current !== userId) return;
       console.error('Error fetching user data:', error);
+      setProfile(null);
+      setIsAdmin(false);
+    } finally {
+      if (activeUserId.current === userId) setIsLoading(false);
     }
   };
 
   const refreshProfile = async () => {
     if (user) {
-      await fetchUserData(user.id);
+      await queryClient.invalidateQueries({ queryKey: authUserQueryKey(user.id), exact: true });
+      await loadUserData(user.id);
     }
   };
 
@@ -183,6 +185,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signOut = async () => {
     await supabase.auth.signOut();
+    queryClient.clear();
     setUser(null);
     setSession(null);
     setProfile(null);

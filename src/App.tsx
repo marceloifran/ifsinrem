@@ -1,7 +1,6 @@
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { LanguageProvider } from "@/contexts/LanguageContext";
@@ -41,17 +40,6 @@ const PageLoader = () => (
   </div>
 );
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 1000 * 60 * 5, // 5 minutes cache - avoid unnecessary repeated API requests
-      gcTime: 1000 * 60 * 30,    // 30 minutes memory persistence
-      refetchOnWindowFocus: false, // Do not refetch when switching tabs/windows
-      refetchOnReconnect: false,
-    },
-  },
-});
-
 const App = () => {
   useEffect(() => {
     const savedTheme = localStorage.getItem("theme");
@@ -63,40 +51,38 @@ const App = () => {
   }, []);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <LanguageProvider>
-        <AuthProvider>
-          <TooltipProvider>
-            <Toaster />
-            <Sonner position="top-center" />
-            <BrowserRouter>
-              <Suspense fallback={<PageLoader />}>
-                <Routes>
-                  <Route path="/" element={<Index />} />
-                  <Route path="/auth" element={<Auth />} />
-                  <Route path="/dashboard" element={<Dashboard />} />
-                  <Route path="/ubicaciones" element={<Locations />} />
-                  <Route path="/inventario" element={<EPPInventory />} />
-                  <Route path="/transferencias" element={<Transfers />} />
-                  <Route path="/recepcion" element={<MobileReception />} />
-                  <Route path="/recepcion/:trackingCode" element={<MobileReception />} />
-                  <Route path="/operarios" element={<Employees />} />
-                  <Route path="/configuracion" element={<UserSettings />} />
-                  <Route path="/usuarios" element={<UserManagement />} />
-                  <Route path="/superadmin" element={<SuperAdmin />} />
-                  <Route path="/reportes" element={<Reports />} />
-                  <Route path="/bienvenida" element={<Welcome />} />
-                  <Route path="/verificar-constancia/:id" element={<VerifyDelivery />} />
-                  <Route path="/nosotros" element={<AboutUs />} />
-                  <Route path="/seguridad" element={<Security />} />
-                  <Route path="*" element={<NotFound />} />
-                </Routes>
-              </Suspense>
-            </BrowserRouter>
-          </TooltipProvider>
-        </AuthProvider>
-      </LanguageProvider>
-    </QueryClientProvider>
+    <LanguageProvider>
+      <AuthProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner position="top-center" />
+          <BrowserRouter>
+            <Suspense fallback={<PageLoader />}>
+              <Routes>
+                <Route path="/" element={<Index />} />
+                <Route path="/auth" element={<Auth />} />
+                <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/ubicaciones" element={<Locations />} />
+                <Route path="/inventario" element={<EPPInventory />} />
+                <Route path="/transferencias" element={<Transfers />} />
+                <Route path="/recepcion" element={<MobileReception />} />
+                <Route path="/recepcion/:trackingCode" element={<MobileReception />} />
+                <Route path="/operarios" element={<Employees />} />
+                <Route path="/configuracion" element={<UserSettings />} />
+                <Route path="/usuarios" element={<UserManagement />} />
+                <Route path="/superadmin" element={<SuperAdmin />} />
+                <Route path="/reportes" element={<Reports />} />
+                <Route path="/bienvenida" element={<Welcome />} />
+                <Route path="/verificar-constancia/:id" element={<VerifyDelivery />} />
+                <Route path="/nosotros" element={<AboutUs />} />
+                <Route path="/seguridad" element={<Security />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </Suspense>
+          </BrowserRouter>
+        </TooltipProvider>
+      </AuthProvider>
+    </LanguageProvider>
   );
 };
 

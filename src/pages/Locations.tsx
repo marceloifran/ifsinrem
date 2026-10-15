@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,14 +35,17 @@ import {
   Location, 
   LocationType 
 } from "@/types/inventory";
-import { 
-  getLocations, 
-  createLocation, 
-  updateLocation, 
-  deleteLocation, 
-  LOCATION_TYPE_LABELS 
+import {
+  createLocation,
+  updateLocation,
+  deleteLocation,
+  LOCATION_TYPE_LABELS,
 } from "@/services/locationService";
-import { getLocationStock } from "@/services/inventoryService";
+import {
+  useOperationalLocations,
+  useOperationalStock,
+  useInvalidateOperationalData,
+} from "@/hooks/useOperationalData";
 import { checkRolePermission } from "@/services/permissionService";
 import { 
   Building2, 
@@ -71,9 +74,17 @@ export default function Locations() {
   const { t } = useLanguage();
   const companyId = profile?.company_id;
 
-  const [locations, setLocations] = useState<Location[]>([]);
-  const [stockCounts, setStockCounts] = useState<Record<string, number>>({});
-  const [isLoading, setIsLoading] = useState(true);
+  const { data: locations = [], isLoading: loadingLocations } = useOperationalLocations(companyId);
+  const { data: allStock = [], isLoading: loadingStock } = useOperationalStock(companyId);
+  const isLoading = loadingLocations || loadingStock;
+  const refreshOperationalData = useInvalidateOperationalData(companyId);
+  const stockCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const stock of allStock) {
+      counts[stock.location_id] = (counts[stock.location_id] || 0) + (stock.quantity || 0);
+    }
+    return counts;
+  }, [allStock]);
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("all");
 
@@ -93,32 +104,6 @@ export default function Locations() {
 
   const effectiveRole = profile?.role || (isAdmin ? "admin" : "supervisor");
   const canManageLocations = isAdmin || profile?.role === "owner" || profile?.role === "admin" || checkRolePermission(effectiveRole, "manage_locations", companyId);
-
-  const fetchLocationsData = async () => {
-    if (!companyId) return;
-    setIsLoading(true);
-    try {
-      const locs = await getLocations(companyId);
-      setLocations(locs);
-
-      // Cargar conteo de stock por ubicación
-      const allStock = await getLocationStock(companyId);
-      const counts: Record<string, number> = {};
-      for (const s of allStock) {
-        counts[s.location_id] = (counts[s.location_id] || 0) + (s.quantity || 0);
-      }
-      setStockCounts(counts);
-    } catch (err: any) {
-      console.error("Error al cargar ubicaciones:", err);
-      toast.error("No se pudieron cargar las ubicaciones.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchLocationsData();
-  }, [companyId]);
 
   const openCreateModal = () => {
     setEditingLocation(null);
@@ -178,7 +163,7 @@ export default function Locations() {
       }
 
       setIsModalOpen(false);
-      fetchLocationsData();
+      refreshOperationalData();
     } catch (err: any) {
       console.error("Error al guardar ubicación:", err);
       toast.error(err.message || "Error al guardar ubicación.");
@@ -193,7 +178,7 @@ export default function Locations() {
       await deleteLocation(deleteConfirmLocation.id);
       toast.success("Ubicación eliminada.");
       setDeleteConfirmLocation(null);
-      fetchLocationsData();
+      refreshOperationalData();
     } catch (err: any) {
       console.error("Error al eliminar ubicación:", err);
       toast.error(err.message || "No se pudo eliminar la ubicación.");

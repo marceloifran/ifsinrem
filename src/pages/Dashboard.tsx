@@ -55,16 +55,15 @@ import {
   type EPPItem,
   type EPPDelivery,
 } from "@/services/eppService";
-import { getLocations } from "@/services/locationService";
-import { getLocationStock, getMovementsLog } from "@/services/inventoryService";
-import { getTransfers, getActiveExceptions } from "@/services/transferService";
-import { 
-  Location, 
-  LocationStock, 
-  Transfer, 
-  TransferException, 
-  MovementLog 
-} from "@/types/inventory";
+import { Transfer } from "@/types/inventory";
+import {
+  useOperationalLocations,
+  useOperationalStock,
+  useOperationalTransfers,
+  useOperationalExceptions,
+  useOperationalMovements,
+  useInvalidateOperationalData,
+} from "@/hooks/useOperationalData";
 import { NewTransferDialog } from "@/components/transfers/NewTransferDialog";
 import { TransferDetailDialog } from "@/components/transfers/TransferDetailDialog";
 import { SignaturePad } from "@/components/SignaturePad";
@@ -82,13 +81,13 @@ export default function Dashboard() {
   const { data: eppItems = [], isLoading: loadingItems } = useEPPItems(companyId);
   const { data: deliveries = [], isLoading: loadingDeliveries } = useEPPDeliveries(companyId);
 
-  // Operational State (Multi-location, Transfers, Movements)
-  const [locations, setLocations] = useState<Location[]>([]);
-  const [locationStock, setLocationStock] = useState<LocationStock[]>([]);
-  const [transfers, setTransfers] = useState<Transfer[]>([]);
-  const [exceptions, setExceptions] = useState<TransferException[]>([]);
-  const [movements, setMovements] = useState<MovementLog[]>([]);
-  const [isLoadingOperational, setIsLoadingOperational] = useState(false);
+  const { data: locations = [], isLoading: loadingLocations } = useOperationalLocations(companyId);
+  const { data: locationStock = [], isLoading: loadingStock } = useOperationalStock(companyId);
+  const { data: transfers = [], isLoading: loadingTransfers } = useOperationalTransfers(companyId);
+  const { data: exceptions = [], isLoading: loadingExceptions } = useOperationalExceptions(companyId);
+  const { data: movements = [], isLoading: loadingMovements } = useOperationalMovements(companyId, 6);
+  const isLoadingOperational = loadingLocations || loadingStock || loadingTransfers || loadingExceptions || loadingMovements;
+  const refreshOperationalData = useInvalidateOperationalData(companyId);
 
   // Transfer Modals
   const [isNewTransferOpen, setIsNewTransferOpen] = useState(false);
@@ -114,33 +113,6 @@ export default function Dashboard() {
   const [loadingSigId, setLoadingSigId] = useState<string | null>(null);
 
   const queryClient = useQueryClient();
-
-  const loadOperationalData = async () => {
-    if (!companyId) return;
-    setIsLoadingOperational(true);
-    try {
-      const [locs, stockList, trfs, exList, movs] = await Promise.all([
-        getLocations(companyId),
-        getLocationStock(companyId),
-        getTransfers(companyId),
-        getActiveExceptions(companyId),
-        getMovementsLog(companyId, 6),
-      ]);
-      setLocations(locs);
-      setLocationStock(stockList);
-      setTransfers(trfs);
-      setExceptions(exList);
-      setMovements(movs);
-    } catch (err) {
-      console.error("Error al cargar datos operacionales:", err);
-    } finally {
-      setIsLoadingOperational(false);
-    }
-  };
-
-  useEffect(() => {
-    loadOperationalData();
-  }, [companyId]);
 
   const handleViewSignature = async (del: EPPDelivery) => {
     if (!del.signature_path) return;
@@ -181,7 +153,6 @@ export default function Dashboard() {
       setQuantity(1);
       setNotes("");
       await queryClient.invalidateQueries({ queryKey: eppKeys.all });
-      loadOperationalData();
     } catch (err: any) {
       console.error("Error al registrar entrega EPP:", err);
       toast.error(err.message || "Error al crear la entrega.");
@@ -218,7 +189,7 @@ export default function Dashboard() {
       setShowSignatureDialog(false);
       setDeliveryToSign(null);
       await queryClient.invalidateQueries({ queryKey: eppKeys.all });
-      loadOperationalData();
+      refreshOperationalData();
     } catch (err: any) {
       console.error("Error al guardar firma:", err);
       toast.error("Error al procesar la firma.");
@@ -857,7 +828,7 @@ export default function Dashboard() {
         companyId={companyId || ""}
         userId={user?.id}
         onTransferCreated={() => {
-          loadOperationalData();
+          refreshOperationalData();
         }}
       />
 
@@ -866,7 +837,7 @@ export default function Dashboard() {
         transfer={selectedTransfer}
         open={isDetailOpen}
         onOpenChange={setIsDetailOpen}
-        onRefresh={loadOperationalData}
+        onRefresh={refreshOperationalData}
       />
     </AppLayout>
   );
