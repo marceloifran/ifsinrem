@@ -609,7 +609,7 @@ export default function Employees() {
                               variant="ghost"
                               size="icon"
                               onClick={() => handleOpenDetails(emp)}
-                              title="Ficha y Entrega"
+                              title={t("employees.deliverPPE")}
                               className="h-8 w-8 text-slate-400 hover:text-emerald-650 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 rounded-lg"
                             >
                               <Eye size={14} />
@@ -618,7 +618,7 @@ export default function Employees() {
                               variant="ghost"
                               size="icon"
                               onClick={() => handleOpenPreview(emp)}
-                              title="Ver y Descargar Planilla Legal 299"
+                              title={t("employees.form299")}
                               className="h-8 w-8 text-slate-400 hover:text-emerald-650 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 rounded-lg"
                             >
                               <FileDown size={14} />
@@ -629,7 +629,7 @@ export default function Employees() {
                                   variant="ghost"
                                   size="icon"
                                   onClick={() => handleOpenEdit(emp)}
-                                  title="Editar"
+                                  title={t("employees.edit")}
                                   className="h-8 w-8 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
                                 >
                                   <Edit2 size={13} />
@@ -638,7 +638,7 @@ export default function Employees() {
                                   variant="ghost"
                                   size="icon"
                                   onClick={() => handleDelete(emp.id, emp.name)}
-                                  title="Dar de baja"
+                                  title={t("employees.delete")}
                                   className="h-8 w-8 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg"
                                 >
                                   <Trash2 size={13} />

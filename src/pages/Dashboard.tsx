@@ -235,17 +235,17 @@ export default function Dashboard() {
           <div>
             <div className="flex items-center gap-2 mb-1.5">
               <span className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs px-2.5 py-0.5 rounded-full font-semibold flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5" /> Plataforma Operacional Activa
+                <ShieldCheck className="w-3.5 h-3.5" /> {t('dash.platformActive')}
               </span>
               <span className="text-xs text-muted-foreground">
                 {profile?.company_name ? `· ${profile.company_name}` : ""}
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-              Centro de Mando Operacional
+              {t('dash.commandCenter')}
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-              Monitoreo en tiempo real de sedes físicas, movimientos de stock, transferencias y cumplimiento legal.
+              {t('dash.commandDesc')}
             </p>
           </div>
 
@@ -256,7 +256,7 @@ export default function Dashboard() {
               className="gap-2 bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs sm:text-sm h-10 px-4 rounded-xl shadow-sm"
             >
               <Truck className="w-4 h-4" />
-              Nuevo Despacho
+              {t('dash.newDispatch')}
             </Button>
 
             <Button
@@ -265,7 +265,7 @@ export default function Dashboard() {
               className="gap-2 border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 font-semibold text-xs sm:text-sm h-10 px-3.5 rounded-xl"
             >
               <QrCode className="w-4 h-4" />
-              Recepción QR
+              {t('dash.qrReception')}
             </Button>
 
             <Button
@@ -274,7 +274,7 @@ export default function Dashboard() {
               className="gap-2 border-border font-medium text-xs sm:text-sm h-10 px-3.5 rounded-xl hover:bg-accent"
             >
               <FileSignature className="w-4 h-4 text-emerald-500" />
-              Entregar EPP (F. 299)
+              {t('dash.deliverEPP299')}
             </Button>
           </div>
         </div>
@@ -288,10 +288,10 @@ export default function Dashboard() {
               </div>
               <div>
                 <h4 className="font-bold text-rose-400 text-sm">
-                  {kpis.activeExceptionsCount} {kpis.activeExceptionsCount === 1 ? "Discrepancia operativa detectada" : "Discrepancias operativas detectadas"}
+                  {kpis.activeExceptionsCount} {kpis.activeExceptionsCount === 1 ? t('dash.discrepancyDetected') : t('dash.discrepanciesDetected')}
                 </h4>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Hay recepciones físicas con faltantes, sobrantes o daños que requieren atención de supervisión.
+                  {t('dash.discrepancyDesc')}
                 </p>
               </div>
             </div>
@@ -300,7 +300,7 @@ export default function Dashboard() {
               onClick={() => navigate("/transferencias")}
               className="bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold rounded-xl"
             >
-              Revisar Incidencias
+              {t('dash.reviewIssues')}
             </Button>
           </div>
         )}
@@ -314,7 +314,7 @@ export default function Dashboard() {
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                Sedes & Obras
+                {t('dash.sitesAndWorks')}
               </span>
               <div className="p-2 rounded-xl bg-purple-500/10 text-purple-400 group-hover:scale-110 transition-transform">
                 <Building2 className="w-4 h-4" />
@@ -326,10 +326,10 @@ export default function Dashboard() {
               ) : (
                 <span className="text-2xl sm:text-3xl font-extrabold text-foreground">{kpis.activeLocationsCount}</span>
               )}
-              <span className="text-xs text-muted-foreground">puntos en red</span>
+              <span className="text-xs text-muted-foreground">{t('dash.pointsInNetwork')}</span>
             </div>
             <div className="mt-2 text-[11px] text-purple-400 font-medium flex items-center gap-1">
-              Ver red de sedes <ChevronRight className="w-3 h-3" />
+              {t('dash.viewSiteNetwork')} <ChevronRight className="w-3 h-3" />
             </div>
           </div>
 
@@ -340,7 +340,7 @@ export default function Dashboard() {
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                Stock Distribuido
+                {t('dash.distributedStock')}
               </span>
               <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 group-hover:scale-110 transition-transform">
                 <Boxes className="w-4 h-4" />
@@ -352,10 +352,10 @@ export default function Dashboard() {
               ) : (
                 <span className="text-2xl sm:text-3xl font-extrabold text-foreground">{kpis.totalPhysicalUnits}</span>
               )}
-              <span className="text-xs text-muted-foreground">unidades totales</span>
+              <span className="text-xs text-muted-foreground">{t('dash.totalUnits')}</span>
             </div>
             <div className="mt-2 text-[11px] text-emerald-400 font-medium flex items-center gap-1">
-              Ver inventario por sede <ChevronRight className="w-3 h-3" />
+              {t('dash.viewInventoryBySite')} <ChevronRight className="w-3 h-3" />
             </div>
           </div>
 
@@ -366,7 +366,7 @@ export default function Dashboard() {
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                En Tránsito
+                {t('dash.inTransit')}
               </span>
               <div className="p-2 rounded-xl bg-purple-500/10 text-purple-400 group-hover:scale-110 transition-transform">
                 <Truck className="w-4 h-4" />
@@ -378,10 +378,10 @@ export default function Dashboard() {
               ) : (
                 <span className="text-2xl sm:text-3xl font-extrabold text-foreground">{kpis.inTransitTransfersCount}</span>
               )}
-              <span className="text-xs text-muted-foreground">viajando en ruta</span>
+              <span className="text-xs text-muted-foreground">{t('dash.travelingOnRoute')}</span>
             </div>
             <div className="mt-2 text-[11px] text-purple-400 font-medium flex items-center gap-1">
-              Monitorear despachos <ChevronRight className="w-3 h-3" />
+              {t('dash.monitorDispatches')} <ChevronRight className="w-3 h-3" />
             </div>
           </div>
 
@@ -394,7 +394,7 @@ export default function Dashboard() {
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                Discrepancias
+                {t('dash.discrepancies')}
               </span>
               <div className={`p-2 rounded-xl group-hover:scale-110 transition-transform ${
                 kpis.activeExceptionsCount > 0 ? "bg-rose-500/10 text-rose-400" : "bg-emerald-500/10 text-emerald-400"
@@ -410,12 +410,12 @@ export default function Dashboard() {
                   {kpis.activeExceptionsCount}
                 </span>
               )}
-              <span className="text-xs text-muted-foreground">incidencias</span>
+              <span className="text-xs text-muted-foreground">{t('dash.incidents')}</span>
             </div>
             <div className={`mt-2 text-[11px] font-medium flex items-center gap-1 ${
               kpis.activeExceptionsCount > 0 ? "text-rose-400" : "text-emerald-400"
             }`}>
-              {kpis.activeExceptionsCount > 0 ? "Atender excepciones" : "Todo conforme"} <ChevronRight className="w-3 h-3" />
+              {kpis.activeExceptionsCount > 0 ? t('dash.attendExceptions') : t('dash.allConforming')} <ChevronRight className="w-3 h-3" />
             </div>
           </div>
 
@@ -426,7 +426,7 @@ export default function Dashboard() {
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                Legal SRT 299
+                {t('dash.legalSRT299')}
               </span>
               <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 group-hover:scale-110 transition-transform">
                 <FileSignature className="w-4 h-4" />
@@ -438,10 +438,10 @@ export default function Dashboard() {
               ) : (
                 <span className="text-2xl sm:text-3xl font-extrabold text-emerald-500">{kpis.complianceRate}%</span>
               )}
-              <span className="text-xs text-muted-foreground">firmado</span>
+              <span className="text-xs text-muted-foreground">{t('dash.signedLabel')}</span>
             </div>
             <div className="mt-2 text-[11px] text-muted-foreground font-medium flex items-center gap-1">
-              <span>{kpis.pendingSignatures} firmas pend.</span> <ChevronRight className="w-3 h-3" />
+              <span>{kpis.pendingSignatures} {t('dash.pendingSigs')}</span> <ChevronRight className="w-3 h-3" />
             </div>
           </div>
         </div>
@@ -456,10 +456,10 @@ export default function Dashboard() {
                 <div>
                   <h3 className="font-bold text-base text-foreground flex items-center gap-2">
                     <Truck className="w-5 h-5 text-purple-400" />
-                    Despachos en Ruta y Transferencias Activas
+                    {t('dash.dispatchesAndTransfers')}
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Materiales en tránsito físico entre sedes y obras pendientes de recepción.
+                    {t('dash.dispatchesDesc')}
                   </p>
                 </div>
 
@@ -469,15 +469,15 @@ export default function Dashboard() {
                   onClick={() => navigate("/transferencias")}
                   className="text-xs gap-1 text-purple-400 hover:text-purple-300"
                 >
-                  Ver Todas <ArrowRight className="w-3.5 h-3.5" />
+                  {t('dash.viewAll')} <ArrowRight className="w-3.5 h-3.5" />
                 </Button>
               </div>
 
               {kpis.inTransitList.length === 0 ? (
                 <div className="bg-background/40 border border-dashed border-border rounded-xl p-6 text-center">
                   <CheckCircle2 className="w-7 h-7 text-emerald-400 mx-auto mb-2" />
-                  <p className="text-sm font-semibold text-foreground">No hay mercadería en tránsito en este momento</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Todos los despachos han sido recibidos en sus sedes de destino.</p>
+                  <p className="text-sm font-semibold text-foreground">{t('dash.noInTransit')}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">{t('dash.noInTransitDesc')}</p>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -490,7 +490,7 @@ export default function Dashboard() {
                         <div className="flex items-center gap-2">
                           <span className="font-mono font-bold text-xs text-purple-400">{trf.tracking_code}</span>
                           <span className="text-[10px] bg-purple-500/10 text-purple-400 border border-purple-500/20 px-2 py-0.5 rounded-full font-semibold">
-                            En Tránsito
+                            {t('dash.inTransitBadge')}
                           </span>
                         </div>
                         <div className="flex items-center gap-2 text-xs text-foreground font-medium">
@@ -520,7 +520,7 @@ export default function Dashboard() {
                           onClick={() => navigate(`/recepcion/${trf.tracking_code}`)}
                           className="text-xs h-8 px-3 bg-emerald-600 hover:bg-emerald-500 text-white font-medium flex-1 sm:flex-initial"
                         >
-                          <QrCode className="w-3.5 h-3.5 mr-1" /> Recibir
+                          <QrCode className="w-3.5 h-3.5 mr-1" /> {t('dash.receive')}
                         </Button>
                       </div>
                     </div>
@@ -535,10 +535,10 @@ export default function Dashboard() {
                 <div>
                   <h3 className="font-bold text-base text-foreground flex items-center gap-2">
                     <FileSignature className="w-5 h-5 text-emerald-400" />
-                    Planilla de Entregas de EPP & Constancias SRT 299
+                    {t('dash.eppDeliveriesSheet')}
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Registro de entrega de elementos de protección a operarios con firma táctil digitalizada.
+                    {t('dash.eppDeliveriesDesc')}
                   </p>
                 </div>
 
@@ -548,15 +548,15 @@ export default function Dashboard() {
                   onClick={() => navigate("/operarios")}
                   className="text-xs gap-1 text-emerald-400 hover:text-emerald-300"
                 >
-                  Ver Operarios <ArrowRight className="w-3.5 h-3.5" />
+                  {t('dash.viewWorkers')} <ArrowRight className="w-3.5 h-3.5" />
                 </Button>
               </div>
 
               {deliveries.length === 0 ? (
                 <div className="bg-background/40 border border-dashed border-border rounded-xl p-6 text-center">
                   <FileSignature className="w-7 h-7 text-muted-foreground/40 mx-auto mb-2" />
-                  <p className="text-sm font-semibold text-foreground">No hay entregas registradas aún</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Usa el botón "Entregar EPP" para generar la primera constancia 299.</p>
+                  <p className="text-sm font-semibold text-foreground">{t('dash.noDeliveriesYet')}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">{t('dash.noDeliveriesYetDesc')}</p>
                 </div>
               ) : (
                 <div className="space-y-2.5">
@@ -590,7 +590,7 @@ export default function Dashboard() {
                         <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
                           {isSigned ? (
                             <span className="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-1 rounded-full font-semibold flex items-center gap-1">
-                              <CheckCircle2 className="w-3.5 h-3.5" /> Firmado
+                              <CheckCircle2 className="w-3.5 h-3.5" /> {t('dash.signedBadge')}
                             </span>
                           ) : (
                             <Button
@@ -598,7 +598,7 @@ export default function Dashboard() {
                               onClick={() => handleSignClick(del)}
                               className="h-8 text-xs bg-amber-600 hover:bg-amber-500 text-white font-semibold gap-1"
                             >
-                              <FileSignature className="w-3.5 h-3.5" /> Firmar en Obra
+                              <FileSignature className="w-3.5 h-3.5" /> {t('dash.signOnSite')}
                             </Button>
                           )}
                         </div>
@@ -617,10 +617,10 @@ export default function Dashboard() {
               <div className="bg-card border border-amber-500/30 rounded-2xl p-5 shadow-sm space-y-3">
                 <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
                   <AlertTriangle className="w-4 h-4" />
-                  Alerta de Stock Mínimo
+                  {t('dash.minStockAlert')}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Los siguientes elementos tienen 5 o menos unidades en inventario:
+                  {t('dash.minStockDesc')}
                 </p>
                 <div className="space-y-1.5">
                   {stockAlerts.slice(0, 4).map((item) => (
@@ -643,7 +643,7 @@ export default function Dashboard() {
               <div className="flex items-center justify-between">
                 <h4 className="font-bold text-sm text-foreground flex items-center gap-1.5">
                   <Building2 className="w-4 h-4 text-purple-400" />
-                  Red de Sedes & Depósitos
+                  {t('dash.siteNetwork')}
                 </h4>
                 <Button
                   variant="ghost"
@@ -651,7 +651,7 @@ export default function Dashboard() {
                   onClick={() => navigate("/ubicaciones")}
                   className="h-7 text-xs text-purple-400 hover:text-purple-300 p-0"
                 >
-                  Gestionar
+                  {t('dash.manage')}
                 </Button>
               </div>
 
@@ -677,7 +677,7 @@ export default function Dashboard() {
               <div className="flex items-center justify-between">
                 <h4 className="font-bold text-sm text-foreground flex items-center gap-1.5">
                   <History className="w-4 h-4 text-amber-400" />
-                  Actividad Reciente
+                  {t('dash.recentActivity')}
                 </h4>
                 <Button
                   variant="ghost"
@@ -685,13 +685,13 @@ export default function Dashboard() {
                   onClick={() => navigate("/inventario")}
                   className="h-7 text-xs text-muted-foreground p-0"
                 >
-                  Ver Log
+                  {t('dash.viewLog')}
                 </Button>
               </div>
 
               <div className="space-y-2.5">
                 {movements.length === 0 ? (
-                  <p className="text-xs text-muted-foreground py-2 italic">Sin movimientos registrados recientemente.</p>
+                  <p className="text-xs text-muted-foreground py-2 italic">{t('dash.noRecentMovements')}</p>
                 ) : (
                   movements.slice(0, 4).map((m) => (
                     <div key={m.id} className="text-xs space-y-0.5 border-b border-border/50 pb-2 last:border-0 last:pb-0">
@@ -715,10 +715,10 @@ export default function Dashboard() {
             {/* AI Assistant Callout */}
             <div className="bg-gradient-to-br from-emerald-500/10 to-purple-500/10 border border-emerald-500/30 rounded-2xl p-4 space-y-2">
               <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider block">
-                Asistente Normativo IA
+                {t('dash.aiAssistant')}
               </span>
               <p className="text-xs text-muted-foreground">
-                Consulta resoluciones SRT 299/11, requisitos de EPP por puesto o normativas laborales directamente.
+                {t('dash.aiAssistantDesc')}
               </p>
               <AIAssistantButton />
             </div>
@@ -732,19 +732,19 @@ export default function Dashboard() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <FileSignature className="w-5 h-5 text-emerald-400" />
-              Nueva Entrega de EPP (Formulario SRT 299)
+              {t('dash.newEPPDelivery')}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Selecciona el trabajador y el elemento a entregar para emitir el comprobante.
+              {t('dash.newEPPDeliveryDesc')}
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleCreateDelivery} className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold">Operario Receptor *</label>
+              <label className="text-xs font-semibold">{t('dash.receiverWorker')}</label>
               <Select value={selectedEmployeeId} onValueChange={setSelectedEmployeeId} required>
                 <SelectTrigger className="w-full h-11 bg-background border-border">
-                  <SelectValue placeholder="Selecciona un trabajador..." />
+                  <SelectValue placeholder={t('dash.selectWorkerPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
                   {employees.map((emp) => (
@@ -757,10 +757,10 @@ export default function Dashboard() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold">Elemento de Protección (EPP) *</label>
+              <label className="text-xs font-semibold">{t('dash.eppItem')}</label>
               <Select value={selectedEppId} onValueChange={setSelectedEppId} required>
                 <SelectTrigger className="w-full h-11 bg-background border-border">
-                  <SelectValue placeholder="Selecciona el EPP..." />
+                  <SelectValue placeholder={t('dash.selectEPPPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
                   {eppItems.map((item) => (
@@ -773,7 +773,7 @@ export default function Dashboard() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold">Cantidad *</label>
+              <label className="text-xs font-semibold">{t('dashboard.quantity')}</label>
               <Input
                 type="number"
                 min="1"
@@ -785,9 +785,9 @@ export default function Dashboard() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold">Observaciones / Frente de Obra</label>
+              <label className="text-xs font-semibold">{t('dash.observationsLabel')}</label>
               <Input
-                placeholder="Ej: Entrega de recambio por desgaste en obra..."
+                placeholder={t('dash.observationsPlaceholder')}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
               />
@@ -795,10 +795,10 @@ export default function Dashboard() {
 
             <DialogFooter className="pt-2">
               <Button type="button" variant="outline" onClick={() => setShowDeliveryDialog(false)}>
-                Cancelar
+                {t('dash.cancel')}
               </Button>
               <Button type="submit" disabled={savingDelivery} className="bg-emerald-600 hover:bg-emerald-500 text-white">
-                {savingDelivery ? "Registrando..." : "Registrar Entrega"}
+                {savingDelivery ? t('dash.registering') : t('dash.registerDelivery')}
               </Button>
             </DialogFooter>
           </form>

@@ -54,6 +54,7 @@ import LanguageSelector from "@/components/LanguageSelector";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { openCalendly } from "@/utils/calendly";
 import AnimatedBeamIfsinrem from "@/components/ui/AnimatedBeamIfsinrem";
+import { useLenis } from "@/hooks/useLenis";
 
 // Amicro Micro-interaction Components
 import { TiltCard } from "@/components/ui/amicro/TiltCard";
@@ -515,6 +516,7 @@ function FourStepInteractiveSimulator() {
 
 export default function Index() {
   const { language, t } = useLanguage();
+  useLenis();
 
   return (
     <div className="min-h-screen bg-[#02050e] text-slate-100 font-sans selection:bg-emerald-500 selection:text-slate-950 overflow-x-hidden">

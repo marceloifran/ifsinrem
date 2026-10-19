@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { 
   Transfer, 
   TransferItem, 
@@ -57,6 +58,7 @@ export default function MobileReception() {
   const { trackingCode: paramCode } = useParams<{ trackingCode?: string }>();
   const navigate = useNavigate();
   const { profile, user } = useAuth();
+  const { t, language } = useLanguage();
   const companyId = profile?.company_id;
 
   const [inputCode, setInputCode] = useState(paramCode || "");
@@ -259,12 +261,14 @@ export default function MobileReception() {
             <div className="w-6 h-6 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center">
               <QrCode className="w-3.5 h-3.5 text-emerald-400" />
             </div>
-            <span className="font-bold text-sm tracking-tight">Recepción Mobile</span>
+            <span className="font-bold text-sm tracking-tight">
+              {language === 'en' ? "Mobile Reception" : "Recepción Mobile"}
+            </span>
           </div>
         </div>
 
         <span className="text-[11px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full font-medium">
-          Campo & Pañol
+          {language === 'en' ? "Field & Toolroom" : "Campo & Pañol"}
         </span>
       </header>
 
@@ -277,13 +281,13 @@ export default function MobileReception() {
             className="w-full h-12 bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm rounded-xl shadow-md flex items-center justify-center gap-2.5 transition-all hover:scale-[1.01]"
           >
             <Camera className="w-5 h-5 animate-pulse" />
-            Escanear Remito con Cámara QR
+            {t('recv.readyToScan')}
           </Button>
 
           <div className="relative flex items-center justify-center pt-1">
             <div className="w-full border-t border-border" />
             <span className="absolute bg-card px-2.5 text-[10px] uppercase tracking-wider font-bold text-muted-foreground">
-              O ingresar código manual
+              {t('recv.orManual')}
             </span>
           </div>
 
@@ -308,7 +312,7 @@ export default function MobileReception() {
               disabled={isSearching}
               className="bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold px-4 h-10 rounded-xl"
             >
-              {isSearching ? "Buscando..." : "Buscar"}
+              {isSearching ? t('ui.loading') : t('recv.search')}
             </Button>
           </form>
         </div>
@@ -320,7 +324,7 @@ export default function MobileReception() {
             <div className="bg-card border border-border rounded-2xl p-4 shadow-sm space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-[10px] uppercase font-mono text-muted-foreground">Transferencia</span>
+                  <span className="text-[10px] uppercase font-mono text-muted-foreground">{t('nav.transfers')}</span>
                   <h2 className="text-base font-bold font-mono text-foreground flex items-center gap-1.5">
                     <Truck className="w-4 h-4 text-purple-400" /> {transfer.tracking_code}
                   </h2>
@@ -333,21 +337,21 @@ export default function MobileReception() {
                       : "bg-purple-500/10 text-purple-400 border-purple-500/20"
                   }`}
                 >
-                  {receptionComplete ? "Recibida" : "En Tránsito"}
+                  {receptionComplete ? t('trans.receivedBadge') : t('trans.inTransitBadge')}
                 </span>
               </div>
 
               {/* Route */}
               <div className="bg-background/60 p-3 rounded-xl border border-border/80 flex items-center justify-between text-xs">
                 <div>
-                  <span className="text-[10px] text-muted-foreground uppercase block">Desde</span>
+                  <span className="text-[10px] text-muted-foreground uppercase block">{t('recv.origin')}</span>
                   <div className="font-semibold text-foreground flex items-center gap-1 mt-0.5">
                     <MapPin className="w-3.5 h-3.5 text-purple-400" /> {transfer.origin_location_name}
                   </div>
                 </div>
                 <div className="h-6 w-px bg-border mx-2" />
                 <div className="text-right">
-                  <span className="text-[10px] text-muted-foreground uppercase block">Hacia (Tu Sede)</span>
+                  <span className="text-[10px] text-muted-foreground uppercase block">{t('recv.destination')}</span>
                   <div className="font-semibold text-emerald-400 flex items-center justify-end gap-1 mt-0.5">
                     <MapPin className="w-3.5 h-3.5 text-emerald-400" /> {transfer.destination_location_name}
                   </div>
@@ -356,8 +360,8 @@ export default function MobileReception() {
 
               {transfer.transport_carrier && (
                 <div className="text-xs text-muted-foreground flex items-center justify-between">
-                  <span>Transportista: <strong>{transfer.transport_carrier}</strong></span>
-                  {transfer.transport_vehicle_plate && <span>Patente: <strong>{transfer.transport_vehicle_plate}</strong></span>}
+                  <span>{t('recv.carrier')} <strong>{transfer.transport_carrier}</strong></span>
+                  {transfer.transport_vehicle_plate && <span>{language === 'en' ? "Plate:" : "Patente:"} <strong>{transfer.transport_vehicle_plate}</strong></span>}
                 </div>
               )}
             </div>
@@ -369,10 +373,10 @@ export default function MobileReception() {
                   <CheckCircle2 className="w-7 h-7" />
                 </div>
                 <h3 className="text-lg font-bold text-foreground">
-                  Recepción Registrada Exitosamente
+                  {t('recv.receptionSuccess')}
                 </h3>
                 <p className="text-xs text-muted-foreground max-w-xs mx-auto">
-                  El stock físico ha sido acreditado en <strong>{transfer.destination_location_name}</strong> y se actualizó la trazabilidad inmutable.
+                  {language === 'en' ? "Physical stock has been credited to" : "El stock físico ha sido acreditado en"} <strong>{transfer.destination_location_name}</strong> {language === 'en' ? "and immutable audit trail was updated." : "y se actualizó la trazabilidad inmutable."}
                 </p>
                 <div className="pt-2 flex flex-col sm:flex-row gap-2 justify-center">
                   <Button
@@ -384,13 +388,13 @@ export default function MobileReception() {
                     }}
                     className="text-xs border-border"
                   >
-                    Recibir Otra Transferencia
+                    {language === 'en' ? "Receive Another Transfer" : "Recibir Otra Transferencia"}
                   </Button>
                   <Button
                     onClick={() => navigate("/transferencias")}
                     className="text-xs bg-emerald-600 hover:bg-emerald-500 text-white"
                   >
-                    Ver en Panel de Transferencias
+                    {t('recv.backToTransfers')}
                   </Button>
                 </div>
               </div>
@@ -399,7 +403,7 @@ export default function MobileReception() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between px-1">
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                    <Boxes className="w-4 h-4 text-emerald-400" /> Conteo Físico ({transfer.items?.length || 0} ítems)
+                    <Boxes className="w-4 h-4 text-emerald-400" /> {language === 'en' ? "Physical Count" : "Conteo Físico"} ({transfer.items?.length || 0} {language === 'en' ? "items" : "ítems"})
                   </span>
 
                   <Button
@@ -409,7 +413,7 @@ export default function MobileReception() {
                     onClick={handleSetAllConform}
                     className="h-7 text-xs text-emerald-400 hover:text-emerald-300 gap-1 px-2"
                   >
-                    <Check className="w-3.5 h-3.5" /> Recibir Todo OK
+                    <Check className="w-3.5 h-3.5" /> {language === 'en' ? "Receive All OK" : "Recibir Todo OK"}
                   </Button>
                 </div>
 
@@ -431,12 +435,14 @@ export default function MobileReception() {
                           <div>
                             <h4 className="font-semibold text-sm text-foreground">{item.item_name}</h4>
                             <span className="text-[11px] text-muted-foreground uppercase">
-                              Tipo: {item.item_type} · Unidad: {item.unit}
+                              {language === 'en' ? "Type" : "Tipo"}: {item.item_type} · {language === 'en' ? "Unit" : "Unidad"}: {item.unit}
                             </span>
                           </div>
 
                           <div className="text-right">
-                            <span className="text-[10px] text-muted-foreground uppercase block">Despachado</span>
+                            <span className="text-[10px] text-muted-foreground uppercase block">
+                              {language === 'en' ? "Dispatched" : "Despachado"}
+                            </span>
                             <span className="text-sm font-bold font-mono text-purple-400">
                               {item.dispatched_qty} {item.unit}
                             </span>
@@ -488,7 +494,11 @@ export default function MobileReception() {
                             }`}
                           >
                             <AlertTriangle className="w-3.5 h-3.5" />
-                            {hasExceptionLogged ? "Editar Discrepancia" : isMismatch ? "Reportar Diferencia" : "Incidencia"}
+                            {hasExceptionLogged 
+                              ? (language === 'en' ? "Edit Discrepancy" : "Editar Discrepancia") 
+                              : isMismatch 
+                              ? (language === 'en' ? "Report Difference" : "Reportar Diferencia") 
+                              : (language === 'en' ? "Incident" : "Incidencia")}
                           </Button>
                         </div>
                       </div>
@@ -505,10 +515,10 @@ export default function MobileReception() {
                   >
                     <CheckCircle2 className="w-5 h-5" />
                     {isSubmitting
-                      ? "Procesando recepción..."
+                      ? (language === 'en' ? "Processing reception..." : "Procesando recepción...")
                       : exceptions.length > 0 || Object.values(receivedQuantities).some((qty, idx) => qty !== transfer.items?.[idx]?.dispatched_qty)
-                      ? "Confirmar Recepción con Diferencias"
-                      : "Confirmar Recepción Conforme (100% OK)"}
+                      ? (language === 'en' ? "Confirm Reception with Differences" : "Confirmar Recepción con Diferencias")
+                      : (language === 'en' ? "Confirm Reception Compliant (100% OK)" : "Confirmar Recepción Conforme (100% OK)")}
                   </Button>
                 </div>
               </div>
@@ -519,16 +529,20 @@ export default function MobileReception() {
           <div className="space-y-4 pt-2">
             <div className="bg-card border border-border rounded-2xl p-6 text-center space-y-2">
               <QrCode className="w-10 h-10 text-emerald-400 mx-auto" />
-              <h3 className="font-bold text-base">Escanear o Ingresar Remito</h3>
+              <h3 className="font-bold text-base">
+                {language === 'en' ? "Scan or Enter Waybill" : "Escanear o Ingresar Remito"}
+              </h3>
               <p className="text-xs text-muted-foreground max-w-xs mx-auto">
-                Apunta con la cámara de tu teléfono al código QR del remito físico o ingresa el código TRF arriba.
+                {language === 'en' 
+                  ? "Point your phone camera at the physical waybill QR code or enter TRF code above." 
+                  : "Apunta con la cámara de tu teléfono al código QR del remito físico o ingresa el código TRF arriba."}
               </p>
             </div>
 
             {pendingTransfers.length > 0 && (
               <div className="space-y-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground px-1 block">
-                  Transferencias en Tránsito Pendientes ({pendingTransfers.length})
+                  {language === 'en' ? "Pending In-Transit Transfers" : "Transferencias en Tránsito Pendientes"} ({pendingTransfers.length})
                 </span>
 
                 <div className="space-y-2">

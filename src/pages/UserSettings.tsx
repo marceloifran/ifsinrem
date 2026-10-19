@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { User, Mail, Lock, Save, Users, Building2, Upload, Image as ImageIcon, Trash2, FileText, Loader2, Shield } from 'lucide-react';
@@ -58,6 +59,7 @@ const SettingsSkeletonLoader = () => (
 const UserSettings = () => {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
+    const { t } = useLanguage();
     const { user, profile, isLoading: authLoading, refreshProfile, signOut } = useAuth();
     const [isLoading, setIsLoading] = useState(false);
     const [name, setName] = useState('');
@@ -285,7 +287,7 @@ const UserSettings = () => {
     return (
         <AppLayout>
             <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 max-w-4xl space-y-6">
-                <h1 className="text-3xl font-bold text-foreground mb-8 text-center sm:text-left">Configuración de Cuenta y Empresa</h1>
+                <h1 className="text-3xl font-bold text-foreground mb-8 text-center sm:text-left">{t('settings.title')}</h1>
 
                 {isInitialLoading ? (
                     <SettingsSkeletonLoader />
@@ -301,12 +303,12 @@ const UserSettings = () => {
                                 </div>
                                 <div>
                                     <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-                                        <span>Personalización Corporativa y EPP</span>
+                                        <span>{t('settings.corporatePersonalization')}</span>
                                         <span className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
                                             Formulario 299 SRT
                                         </span>
                                     </h2>
-                                    <p className="text-sm text-muted-foreground">Configura el logo y membrete legal impreso en las constancias de entrega de EPP</p>
+                                    <p className="text-sm text-muted-foreground">{t('settings.corporatePersonalizationDesc')}</p>
                                 </div>
                             </div>
 
@@ -315,7 +317,7 @@ const UserSettings = () => {
                                 <div className="p-5 rounded-2xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 space-y-4">
                                     <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
                                         <ImageIcon className="w-4 h-4 text-emerald-500" />
-                                        Logo de la Empresa (Membrete Oficial EPP)
+                                        {t('settings.companyLogo')}
                                     </Label>
 
                                     <div className="flex flex-col sm:flex-row items-center gap-6">
@@ -330,7 +332,7 @@ const UserSettings = () => {
                                             ) : (
                                                 <div className="text-center p-2">
                                                     <Building2 className="w-8 h-8 mx-auto text-muted-foreground/40 mb-1" />
-                                                    <span className="text-[10px] text-muted-foreground block font-medium">Sin logo cargado</span>
+                                                    <span className="text-[10px] text-muted-foreground block font-medium">{t('settings.noLogoUploaded')}</span>
                                                 </div>
                                             )}
                                             {uploadingLogo && (
@@ -357,7 +359,7 @@ const UserSettings = () => {
                                                     className="gap-2 rounded-xl h-10 px-5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm"
                                                 >
                                                     <Upload className="w-3.5 h-3.5" />
-                                                    {logoUrl ? 'Cambiar Logo' : 'Subir Logo Corporativo'}
+                                                    {logoUrl ? t('settings.changeLogo') : t('settings.uploadLogo')}
                                                 </Button>
 
                                                 {logoUrl && (
@@ -369,12 +371,12 @@ const UserSettings = () => {
                                                         className="gap-2 rounded-xl h-10 px-4 text-xs text-rose-600 hover:text-rose-700 border-rose-200 dark:border-rose-900/50 hover:bg-rose-50 dark:hover:bg-rose-950/30"
                                                     >
                                                         <Trash2 className="w-3.5 h-3.5" />
-                                                        Quitar Logo
+                                                        {t('settings.removeLogo')}
                                                     </Button>
                                                 )}
                                             </div>
                                             <p className="text-[11px] text-muted-foreground">
-                                                Formato PNG o JPG. Se adaptará automáticamente en el margen superior derecho del Formulario 299 SRT.
+                                                {t('settings.logoFormats')}
                                             </p>
                                         </div>
                                     </div>
@@ -383,7 +385,7 @@ const UserSettings = () => {
                                 {/* Form fields for company details */}
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <div className="grid gap-2">
-                                        <Label htmlFor="companyName" className="text-xs font-semibold">Razón Social / Nombre de Empresa *</Label>
+                                        <Label htmlFor="companyName" className="text-xs font-semibold">{t('settings.companyName')}</Label>
                                         <Input
                                             id="companyName"
                                             value={companyName}
@@ -394,7 +396,7 @@ const UserSettings = () => {
                                     </div>
 
                                     <div className="grid gap-2">
-                                        <Label htmlFor="companyCuit" className="text-xs font-semibold">C.U.I.T. N°</Label>
+                                        <Label htmlFor="companyCuit" className="text-xs font-semibold">{t('settings.cuit')}</Label>
                                         <Input
                                             id="companyCuit"
                                             value={companyCuit}
@@ -405,7 +407,7 @@ const UserSettings = () => {
                                     </div>
 
                                     <div className="grid gap-2 sm:col-span-2">
-                                        <Label htmlFor="companyAddress" className="text-xs font-semibold">Dirección de la Planta / Casa Central</Label>
+                                        <Label htmlFor="companyAddress" className="text-xs font-semibold">{t('settings.plantAddress')}</Label>
                                         <Input
                                             id="companyAddress"
                                             value={companyAddress}
@@ -416,7 +418,7 @@ const UserSettings = () => {
                                     </div>
 
                                     <div className="grid gap-2">
-                                        <Label htmlFor="companyCity" className="text-xs font-semibold">Localidad</Label>
+                                        <Label htmlFor="companyCity" className="text-xs font-semibold">{t('settings.locality')}</Label>
                                         <Input
                                             id="companyCity"
                                             value={companyCity}
@@ -429,7 +431,7 @@ const UserSettings = () => {
                                     <div className="grid gap-2">
                                         <div className="grid grid-cols-2 gap-2">
                                             <div>
-                                                <Label htmlFor="companyZipCode" className="text-xs font-semibold">Cód. Postal</Label>
+                                                <Label htmlFor="companyZipCode" className="text-xs font-semibold">{t('settings.postalCode')}</Label>
                                                 <Input
                                                     id="companyZipCode"
                                                     value={companyZipCode}
@@ -439,7 +441,7 @@ const UserSettings = () => {
                                                 />
                                             </div>
                                             <div>
-                                                <Label htmlFor="companyState" className="text-xs font-semibold">Provincia</Label>
+                                                <Label htmlFor="companyState" className="text-xs font-semibold">{t('settings.province')}</Label>
                                                 <Input
                                                     id="companyState"
                                                     value={companyState}
@@ -457,10 +459,10 @@ const UserSettings = () => {
                                     <div className="flex items-center justify-between">
                                         <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                                             <FileText className="w-3.5 h-3.5 text-emerald-500" />
-                                            Vista Previa del Encabezado en PDF (Formulario 299 SRT)
+                                            {t('settings.previewHeader')}
                                         </span>
                                         <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full">
-                                            En vivo
+                                            {t('settings.live')}
                                         </span>
                                     </div>
 
@@ -508,7 +510,7 @@ const UserSettings = () => {
                                         ) : (
                                             <Save className="w-4 h-4" />
                                         )}
-                                        Guardar Datos de la Empresa
+                                        {t('settings.saveCompanyBtn')}
                                     </Button>
                                 </div>
                             </div>
@@ -521,15 +523,15 @@ const UserSettings = () => {
                                     <User className="w-6 h-6 text-primary" />
                                 </div>
                                 <div>
-                                    <h2 className="text-xl font-bold text-foreground">Información del Perfil</h2>
-                                    <p className="text-sm text-muted-foreground">Gestiona tu identidad y datos personales</p>
+                                    <h2 className="text-xl font-bold text-foreground">{t('settings.profileInfo')}</h2>
+                                    <p className="text-sm text-muted-foreground">{t('settings.profileSubtitle')}</p>
                                 </div>
                             </div>
 
                             <div className="space-y-6">
                                 {/* Email (Readonly) */}
                                 <div className="grid gap-2">
-                                    <Label htmlFor="email" className="text-sm font-semibold">Email</Label>
+                                    <Label htmlFor="email" className="text-sm font-semibold">{t('settings.emailLabel')}</Label>
                                     <div className="relative group">
                                         <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
                                         <Input
@@ -540,12 +542,12 @@ const UserSettings = () => {
                                             className="pl-10 bg-muted/50 border-muted opacity-70 dark:bg-slate-900 dark:border-slate-800 text-slate-800 dark:text-slate-300"
                                         />
                                     </div>
-                                    <p className="text-[10px] text-muted-foreground italic px-1">El email corporativo no se puede modificar.</p>
+                                    <p className="text-[10px] text-muted-foreground italic px-1">{t('settings.emailUnchangeable')}</p>
                                 </div>
 
                                 {/* Name */}
                                 <div className="grid gap-2">
-                                    <Label htmlFor="name" className="text-sm font-semibold">Nombre Completo</Label>
+                                    <Label htmlFor="name" className="text-sm font-semibold">{t('settings.nameLabel')}</Label>
                                     <div className="relative group">
                                         <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
                                         <Input
@@ -553,7 +555,7 @@ const UserSettings = () => {
                                             type="text"
                                             value={name}
                                             onChange={(e) => setName(e.target.value)}
-                                            placeholder="Tu nombre completo"
+                                            placeholder={t('settings.yourFullName')}
                                             className="pl-10 rounded-xl focus-visible:ring-primary/30 dark:bg-slate-950 dark:border-slate-800"
                                         />
                                     </div>
@@ -571,7 +573,7 @@ const UserSettings = () => {
                                         ) : (
                                             <Save className="w-4 h-4" />
                                         )}
-                                        Guardar Perfil
+                                        {t('settings.saveProfileBtn')}
                                     </Button>
                                     {hasChanges && (
                                         <Button
@@ -581,7 +583,7 @@ const UserSettings = () => {
                                                 setName(profile?.name || '');
                                             }}
                                         >
-                                            Descartar
+                                            {t('settings.discard')}
                                         </Button>
                                     )}
                                 </div>
@@ -605,15 +607,15 @@ const UserSettings = () => {
                                     <Lock className="w-6 h-6 text-primary" />
                                 </div>
                                 <div>
-                                    <h2 className="text-xl font-bold text-foreground">Seguridad</h2>
-                                    <p className="text-sm text-muted-foreground">Actualiza tu contraseña periódicamente</p>
+                                    <h2 className="text-xl font-bold text-foreground">{t('settings.security')}</h2>
+                                    <p className="text-sm text-muted-foreground">{t('settings.securityDesc')}</p>
                                 </div>
                             </div>
 
                             <div className="grid gap-6">
                                 <div className="grid sm:grid-cols-2 gap-4">
                                     <div className="grid gap-2">
-                                        <Label htmlFor="new-password">Nueva Contraseña</Label>
+                                        <Label htmlFor="new-password">{t('settings.newPassword')}</Label>
                                         <Input
                                             id="new-password"
                                             type="password"
@@ -625,13 +627,13 @@ const UserSettings = () => {
                                     </div>
 
                                     <div className="grid gap-2">
-                                        <Label htmlFor="confirm-password">Confirmar</Label>
+                                        <Label htmlFor="confirm-password">{t('settings.confirmPassword')}</Label>
                                         <Input
                                             id="confirm-password"
                                             type="password"
                                             value={confirmPassword}
                                             onChange={(e) => setConfirmPassword(e.target.value)}
-                                            placeholder="Repite la contraseña"
+                                            placeholder={t('settings.repeatPassword')}
                                             className="rounded-xl dark:bg-slate-950 dark:border-slate-800"
                                         />
                                     </div>
@@ -644,7 +646,7 @@ const UserSettings = () => {
                                     className="w-fit gap-2 rounded-xl h-11 px-6 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-900 transition-all font-bold"
                                 >
                                     <Lock className="w-4 h-4" />
-                                    Actualizar Contraseña
+                                    {t('settings.updatePasswordBtn')}
                                 </Button>
                             </div>
                         </Card>
@@ -653,7 +655,7 @@ const UserSettings = () => {
                         <div className="flex flex-col sm:flex-row justify-between items-center gap-4 px-2 py-4 text-[11px] text-muted-foreground uppercase tracking-widest font-medium border-t border-border/50">
                             <div className="flex items-center gap-2">
                                 <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                                Cuenta Activa: {new Date(user?.created_at || '').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}
+                                {t('settings.activeAccount')}: {new Date(user?.created_at || '').toLocaleDateString(language === 'en' ? 'en-US' : 'es-ES', { month: 'long', year: 'numeric' })}
                             </div>
                             <div className="flex items-center gap-4">
                                 <span>ifsinrem v1.3</span>

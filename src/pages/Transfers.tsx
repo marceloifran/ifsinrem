@@ -101,14 +101,14 @@ export default function Transfers() {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="bg-purple-500/10 text-purple-400 border border-purple-500/20 text-xs px-2.5 py-0.5 rounded-full font-medium flex items-center gap-1">
-                <Truck className="w-3 h-3" /> Cadena de Custodia y Movimientos
+                <Truck className="w-3 h-3" /> {t('trans.chainTitle')}
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              Transferencias y Despachos
+              {t('trans.headerTitle')}
             </h1>
             <p className="text-muted-foreground text-sm mt-1">
-              Controla el flujo de materiales entre sedes, emite remitos con código QR y registra recepciones móviles con excepciones en tiempo real.
+              {t('trans.headerDesc')}
             </p>
           </div>
 
@@ -119,7 +119,7 @@ export default function Transfers() {
               className="gap-2 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10"
             >
               <QrCode className="w-4 h-4" />
-              Recepción Móvil QR
+              {t('trans.mobileReceptionBtn')}
             </Button>
             {canManageTransfers && (
               <Button
@@ -127,7 +127,7 @@ export default function Transfers() {
                 className="gap-2 bg-purple-600 hover:bg-purple-500 text-white font-medium shadow-sm"
               >
                 <Plus className="w-4 h-4" />
-                Nuevo Despacho
+                {t('trans.newDispatchBtn')}
               </Button>
             )}
           </div>
@@ -142,10 +142,10 @@ export default function Transfers() {
               </div>
               <div>
                 <h4 className="font-semibold text-rose-300 text-sm">
-                  {stats.withDiff} {stats.withDiff === 1 ? "Transferencia con discrepancias detectadas" : "Transferencias con discrepancias detectadas"}
+                  {stats.withDiff} {stats.withDiff === 1 ? t('dash.discrepancyDetected') : t('dash.discrepanciesDetected')}
                 </h4>
                 <p className="text-xs text-rose-200/80">
-                  Hay recepciones en campo con faltantes, sobrantes o daños que requieren revisión de supervisión.
+                  {t('dash.discrepancyDesc')}
                 </p>
               </div>
             </div>
@@ -155,7 +155,7 @@ export default function Transfers() {
               onClick={() => setStatusTab("diferencias")}
               className="text-xs bg-rose-500/20 border-rose-500/40 text-rose-200 hover:bg-rose-500/30 w-full sm:w-auto"
             >
-              Ver Incidencias
+              {t('trans.viewIssues')}
             </Button>
           </div>
         )}
@@ -164,45 +164,45 @@ export default function Transfers() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">En Tránsito</span>
+              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{t('trans.inTransitStat')}</span>
               <Truck className="w-5 h-5 text-purple-400" />
             </div>
             <div className="mt-2 flex items-baseline gap-2">
               <span className="text-2xl font-bold">{stats.inTransit}</span>
-              <span className="text-xs text-muted-foreground">viajando en ruta</span>
+              <span className="text-xs text-muted-foreground">{t('trans.inTransitStatSub')}</span>
             </div>
           </div>
 
           <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Completadas</span>
+              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{t('trans.completedStat')}</span>
               <CheckCircle2 className="w-5 h-5 text-emerald-400" />
             </div>
             <div className="mt-2 flex items-baseline gap-2">
               <span className="text-2xl font-bold">{stats.completed}</span>
-              <span className="text-xs text-muted-foreground">recibidas 100% OK</span>
+              <span className="text-xs text-muted-foreground">{t('trans.completedStatSub')}</span>
             </div>
           </div>
 
           <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Con Diferencias</span>
+              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{t('trans.withDiffStat')}</span>
               <AlertTriangle className="w-5 h-5 text-rose-400" />
             </div>
             <div className="mt-2 flex items-baseline gap-2">
               <span className="text-2xl font-bold">{stats.withDiff}</span>
-              <span className="text-xs text-muted-foreground">incidencias reportadas</span>
+              <span className="text-xs text-muted-foreground">{t('trans.withDiffStatSub')}</span>
             </div>
           </div>
 
           <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Unidades Movidas</span>
+              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{t('trans.unitsMovedStat')}</span>
               <Boxes className="w-5 h-5 text-blue-400" />
             </div>
             <div className="mt-2 flex items-baseline gap-2">
               <span className="text-2xl font-bold">{stats.totalItemsMoved}</span>
-              <span className="text-xs text-muted-foreground">ítems transferidos</span>
+              <span className="text-xs text-muted-foreground">{t('trans.unitsMovedStatSub')}</span>
             </div>
           </div>
         </div>
@@ -212,7 +212,7 @@ export default function Transfers() {
           <div className="relative w-full md:w-80">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Buscar por código TRF, remito, sede..."
+              placeholder={t('trans.searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-9 bg-background/50 text-xs sm:text-sm"
@@ -221,11 +221,11 @@ export default function Transfers() {
 
           <Tabs value={statusTab} onValueChange={setStatusTab} className="w-full md:w-auto">
             <TabsList className="bg-background/80 grid grid-cols-5 w-full md:w-auto">
-              <TabsTrigger value="all" className="text-xs">Todas</TabsTrigger>
-              <TabsTrigger value="en_transito" className="text-xs">En Tránsito</TabsTrigger>
-              <TabsTrigger value="recibida" className="text-xs">Recibidas</TabsTrigger>
-              <TabsTrigger value="diferencias" className="text-xs text-rose-400">Diferencias</TabsTrigger>
-              <TabsTrigger value="borrador" className="text-xs">Borradores</TabsTrigger>
+              <TabsTrigger value="all" className="text-xs">{t('trans.tabAll')}</TabsTrigger>
+              <TabsTrigger value="en_transito" className="text-xs">{t('trans.tabInTransit')}</TabsTrigger>
+              <TabsTrigger value="recibida" className="text-xs">{t('trans.tabCompleted')}</TabsTrigger>
+              <TabsTrigger value="diferencias" className="text-xs text-rose-400">{t('trans.tabDifferences')}</TabsTrigger>
+              <TabsTrigger value="borrador" className="text-xs">{t('trans.tabDraft')}</TabsTrigger>
             </TabsList>
           </Tabs>
         </div>

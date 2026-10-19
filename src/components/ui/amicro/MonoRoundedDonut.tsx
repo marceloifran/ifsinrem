@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { cn } from "@/lib/utils";
 import { Boxes, ShieldCheck } from "lucide-react";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export interface DonutDataItem {
   name: string;
@@ -33,14 +34,19 @@ const DEFAULT_PALETTE = [
 
 export const MonoRoundedDonut: React.FC<MonoRoundedDonutProps> = ({
   data,
-  title = "Entregas por Categoría EPP",
-  subtitle = "Distribución proporcional de elementos provistos",
-  totalLabel = "Total Entregas",
+  title,
+  subtitle,
+  totalLabel,
   unitLabel = "u.",
   className,
   isDark = true,
 }) => {
+  const { language } = useLanguage();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+
+  const displayTitle = title ?? (language === "en" ? "Deliveries by PPE Category" : "Entregas por Categoría EPP");
+  const displaySubtitle = subtitle ?? (language === "en" ? "Proportional distribution of provided items" : "Distribución proporcional de elementos provistos");
+  const displayTotalLabel = totalLabel ?? (language === "en" ? "TOTAL DELIVERIES" : "TOTAL ENTREGAS");
 
   const totalValue = useMemo(() => {
     return data.reduce((sum, item) => sum + item.value, 0);
@@ -71,11 +77,11 @@ export const MonoRoundedDonut: React.FC<MonoRoundedDonutProps> = ({
         <div>
           <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            {title}
+            {displayTitle}
           </h3>
-          {subtitle && (
+          {displaySubtitle && (
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
-              {subtitle}
+              {displaySubtitle}
             </p>
           )}
         </div>
@@ -87,7 +93,7 @@ export const MonoRoundedDonut: React.FC<MonoRoundedDonutProps> = ({
 
       {data.length === 0 ? (
         <div className="flex h-56 items-center justify-center text-xs text-slate-400 dark:text-slate-500 font-medium">
-          Sin entregas registradas
+          {language === "en" ? "No deliveries recorded" : "Sin entregas registradas"}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center my-2">
@@ -166,14 +172,14 @@ export const MonoRoundedDonut: React.FC<MonoRoundedDonutProps> = ({
                     className="flex flex-col items-center max-w-[120px]"
                   >
                     <span className="text-[9px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1 leading-none">
-                      TOTAL ENTREGAS
+                      {displayTotalLabel.toUpperCase()}
                     </span>
                     <span className="text-3xl font-black text-slate-900 dark:text-white leading-none font-mono">
                       {totalValue}
                     </span>
                     <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500 mt-1 flex items-center gap-1">
                       <ShieldCheck size={12} className="text-emerald-500 shrink-0" />
-                      Auditado
+                      {language === "en" ? "Audited" : "Auditado"}
                     </span>
                   </motion.div>
                 )}

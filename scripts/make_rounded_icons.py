@@ -22,7 +22,7 @@ def add_rounded_corners(im, radius_ratio=0.22):
 
 def process_all():
     public_dir = os.path.abspath("public")
-    files = ["logo.png", "favicon.png", "favicon.ico", "apple-touch-icon.png", "pwa-192x192.png", "pwa-512x512.png"]
+    files = ["logo.png", "favicon.png", "favicon.ico", "apple-touch-icon.png"]
     
     for f in files:
         path = os.path.join(public_dir, f)

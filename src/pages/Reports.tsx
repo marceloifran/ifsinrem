@@ -275,10 +275,11 @@ const Reports = () => {
 
   // Treemap tile data for MonoRoundedTreemap chart
   const treemapItems = useMemo(() => {
+    const isEn = language === 'en';
     const inventoryTiles = eppItems.map((item) => ({
       id: `item-${item.id}`,
       label: item.name,
-      category: item.category || "Equipamiento",
+      category: item.category || (isEn ? "Equipment" : "Equipamiento"),
       value: Number(item.stock || 0),
       unit: "u.",
       status: item.stock <= 5 ? ("critical" as const) : ("info" as const),
@@ -288,16 +289,16 @@ const Reports = () => {
       return [
         {
           id: "signed",
-          label: "Entregas Firmadas",
-          category: "Cumplimiento",
+          label: isEn ? "Signed Deliveries" : "Entregas Firmadas",
+          category: isEn ? "Compliance" : "Cumplimiento",
           value: metrics.signed,
           unit: "u.",
           status: "optimal" as const,
         },
         {
           id: "pending",
-          label: "Pendientes de Firma",
-          category: "Cumplimiento",
+          label: isEn ? "Pending Signatures" : "Pendientes de Firma",
+          category: isEn ? "Compliance" : "Cumplimiento",
           value: metrics.pending,
           unit: "u.",
           status: metrics.pending > 0 ? ("critical" as const) : ("optimal" as const),
@@ -306,7 +307,7 @@ const Reports = () => {
     }
 
     return inventoryTiles;
-  }, [eppItems, metrics]);
+  }, [eppItems, metrics, language]);
 
   // Monthly trend (Line chart data)
   const trendData = useMemo(() => {
@@ -498,7 +499,7 @@ const Reports = () => {
             data={donutData}
             title={language === 'en' ? "Deliveries by PPE Category" : "Entregas por Categoría EPP"}
             subtitle={language === 'en' ? "Quantity of units provided by protection type" : "Cantidad de unidades provistas por tipo de protección"}
-            totalLabel={language === 'en' ? "Total Delivered" : "Total Entregados"}
+            totalLabel={language === 'en' ? "Total Deliveries" : "Total Entregas"}
             unitLabel={language === 'en' ? "u." : "u."}
             isDark={isDark}
           />

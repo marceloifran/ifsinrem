@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Camera, Flashlight, SwitchCamera, AlertCircle, QrCode } from "lucide-react";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface QRCameraScannerProps {
   open: boolean;
@@ -22,9 +23,13 @@ export function QRCameraScanner({
   open,
   onOpenChange,
   onScanSuccess,
-  title = "Escanear Remito o Transferencia QR",
-  description = "Apunta la cámara del dispositivo hacia el código QR impreso en el remito o pantalla.",
+  title,
+  description,
 }: QRCameraScannerProps) {
+  const { language } = useLanguage();
+  const displayTitle = title ?? (language === "en" ? "Scan Waybill or Transfer QR" : "Escanear Remito o Transferencia QR");
+  const displayDescription = description ?? (language === "en" ? "Point your device's camera at the QR code printed on the waybill or screen." : "Apunta la cámara del dispositivo hacia el código QR impreso en el remito o pantalla.");
+
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [cameras, setCameras] = useState<Array<{ id: string; label: string }>>([]);
   const [activeCameraIndex, setActiveCameraIndex] = useState(0);
@@ -121,8 +126,8 @@ export function QRCameraScanner({
       console.error("Error al iniciar cámara QR:", err);
       setErrorMessage(
         err.name === "NotAllowedError" || err.message?.includes("Permission")
-          ? "Permiso de cámara denegado. Habilita el acceso a la cámara en los ajustes de tu navegador para escanear."
-          : "No se pudo acceder a la cámara del dispositivo."
+          ? (language === "en" ? "Camera access denied. Please allow camera permissions in your browser settings to scan." : "Permiso de cámara denegado. Habilita el acceso a la cámara en los ajustes de tu navegador para escanear.")
+          : (language === "en" ? "Could not access device camera." : "No se pudo acceder a la cámara del dispositivo.")
       );
     }
   };
@@ -177,9 +182,9 @@ export function QRCameraScanner({
                 <Camera className="w-4 h-4" />
               </div>
               <div>
-                <DialogTitle className="text-sm font-bold text-white">{title}</DialogTitle>
+                <DialogTitle className="text-sm font-bold text-white">{displayTitle}</DialogTitle>
                 <DialogDescription className="text-[11px] text-slate-400">
-                  {description}
+                  {displayDescription}
                 </DialogDescription>
               </div>
             </div>
@@ -197,7 +202,7 @@ export function QRCameraScanner({
                 onClick={() => startScanner()}
                 className="text-xs border-slate-700 hover:bg-slate-800 text-white"
               >
-                Reintentar Cámara
+                {language === "en" ? "Retry Camera" : "Reintentar Cámara"}
               </Button>
             </div>
           ) : (
@@ -216,7 +221,7 @@ export function QRCameraScanner({
               </div>
 
               <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-slate-900/90 backdrop-blur-md px-3 py-1 rounded-full border border-slate-700 text-[11px] text-slate-200 font-medium shadow-lg flex items-center gap-1.5 pointer-events-none">
-                <QrCode className="w-3.5 h-3.5 text-emerald-400" /> Encuadra el código QR
+                <QrCode className="w-3.5 h-3.5 text-emerald-400" /> {language === "en" ? "Align QR code within frame" : "Encuadra el código QR"}
               </div>
             </>
           )}
@@ -233,7 +238,7 @@ export function QRCameraScanner({
                   torchOn ? "bg-amber-500 text-black border-amber-400" : "text-slate-300 hover:bg-slate-800"
                 }`}
               >
-                <Flashlight className="w-3.5 h-3.5" /> {torchOn ? "Apagar Luz" : "Linterna"}
+                <Flashlight className="w-3.5 h-3.5" /> {torchOn ? (language === "en" ? "Turn off light" : "Apagar Luz") : (language === "en" ? "Flashlight" : "Linterna")}
               </Button>
             )}
 
@@ -244,7 +249,7 @@ export function QRCameraScanner({
                 onClick={switchCamera}
                 className="h-9 px-3 text-xs gap-1.5 border-slate-700 text-slate-300 hover:bg-slate-800"
               >
-                <SwitchCamera className="w-3.5 h-3.5" /> Cambiar Cámara
+                <SwitchCamera className="w-3.5 h-3.5" /> {language === "en" ? "Switch Camera" : "Cambiar Cámara"}
               </Button>
             )}
           </div>
@@ -255,7 +260,7 @@ export function QRCameraScanner({
             onClick={() => onOpenChange(false)}
             className="h-9 text-xs text-slate-400 hover:text-white"
           >
-            Cerrar
+            {language === "en" ? "Close" : "Cerrar"}
           </Button>
         </div>
       </DialogContent>
