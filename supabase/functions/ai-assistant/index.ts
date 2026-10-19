@@ -48,6 +48,64 @@ function extractNumber(text: string, defaultVal = 1): number {
   return match ? parseInt(match[1], 10) : defaultVal;
 }
 
+function isEppCreationRequest(normalizedPrompt: string): boolean {
+  const hasCreationVerb = /\b(crear|creame|registrar|registra|agregar|agrega|agregame|cargar|catalogar|incorporar|anadir|anadime|ingresar|dar de alta)\b/.test(normalizedPrompt);
+  const hasEquipmentName = /\b(epp|elemento|articulo|producto|casco|guantes?|botas?|calzado|anteojos|lentes|antiparras?|arnes|respirador|barbijo|chaleco|mameluco|tapones?)\b/.test(normalizedPrompt);
+  return (hasCreationVerb && hasEquipmentName) || /\b(nuevo|nueva)\s+(?:epp|casco|guantes?|botas?|arnes)\b/.test(normalizedPrompt);
+}
+
+function createEppActionResponse(userPrompt: string): Response {
+  const prefixPattern = /^\s*(?:(?:por favor|quiero|necesito|me gustaria)\s+)*(?:crear|creame|registrar|registra|agregar|agregame|cargar|catalogar|incorporar|dar de alta|nuevo|nueva|añadir|anadir)\s+(?:(?:un|una|el|la|nuevo|nueva)\s+)*(?:(?:epp|elemento(?:\s+de\s+proteccion)?|articulo|producto)(?:\s+(?:(?:llamado|llamada|denominado)\s+)?)?)?/i;
+  const brand = userPrompt.match(/\bmarca\s+(.+?)(?=\s+(?:modelo|stock|cantidad|unidades|con\s+stock)\b|$)/i)?.[1]?.trim().replace(/\s+y$/i, "").replace(/[.,;:]+$/, "") || "";
+  const typeModel = userPrompt.match(/\bmodelo\s+(.+?)(?=\s+(?:marca|stock|cantidad|unidades|con\s+stock)\b|$)/i)?.[1]?.trim().replace(/\s+y$/i, "").replace(/[.,;:]+$/, "") || "";
+  const stockMatch = userPrompt.match(/(?:stock|cantidad|unidades)(?:\s+inicial(?:es)?)?\s*(?:(?:de|:|=)\s*)?(\d{1,7})/i)
+    || userPrompt.match(/\b(\d{1,7})\s+unidades?\b/i);
+  const stock = stockMatch ? Number(stockMatch[1]) : 0;
+
+  const name = userPrompt
+    .replace(prefixPattern, "")
+    .replace(/^[\s:,-]+/, "")
+    .replace(/\bmarca\s+.+?(?=\s+(?:modelo|stock|cantidad|unidades)\b|$)/i, "")
+    .replace(/\bmodelo\s+.+?(?=\s+(?:marca|stock|cantidad|unidades)\b|$)/i, "")
+    .replace(/\b(?:con\s+)?(?:stock|cantidad|unidades)(?:\s+inicial(?:es)?)?\s*(?:(?:de|:|=)\s*)?\d{1,7}\b/ig, "")
+    .replace(/\b\d{1,7}\s+unidades?\b/ig, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[.,;:]+$/, "");
+
+  if (!name) {
+    return new Response(
+      JSON.stringify({ response: "Decime qué elemento querés agregar. Por ejemplo: “Crear EPP casco 3M, marca 3M, stock 20”." }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
+  }
+  if (!Number.isSafeInteger(stock) || stock < 0 || stock > 1000000) {
+    return new Response(
+      JSON.stringify({ response: "El stock inicial debe ser un número entero entre 0 y 1.000.000. Decime qué cantidad querés registrar." }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
+  }
+
+  const category = normalizeEppCategory(name);
+  const displayName = name.charAt(0).toLocaleUpperCase("es-AR") + name.slice(1);
+  return new Response(
+    JSON.stringify({
+      response: `📦 **Confirmar alta de EPP**\n\n¿Confirmás agregar este elemento al inventario?\n\n* **Nombre:** ${displayName}\n* **Categoría:** ${category}\n* **Stock inicial:** ${stock} unidades\n* **Marca:** ${brand || "No especificada"}\n* **Modelo:** ${typeModel || "No especificado"}\n* **Certificación:** No especificada`,
+      pendingAction: {
+        type: "add_epp_item",
+        args: {
+          name: displayName,
+          category,
+          stock,
+          brand,
+          type_model: typeModel,
+        },
+      },
+    }),
+    { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+  );
+}
+
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -140,6 +198,10 @@ serve(async (req: Request) => {
     const activeEpps = eppItems || [];
     const recentTransfers = transfers || [];
 
+    if (isEppCreationRequest(userPromptNorm)) {
+      return createEppActionResponse(userPrompt);
+    }
+
     const CLAUDE_PROJECT_ID = Deno.env.get("CLAUDE_PROJECT_ID") || "35ded1b375ec566fb2c4f57894b8a9b280291bf858972c8c1632fcca64169dc7";
     const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY") || Deno.env.get("CLAUDE_API_KEY");
 
@@ -157,14 +219,18 @@ serve(async (req: Request) => {
           body: JSON.stringify({
             model: "claude-3-5-sonnet-20241022",
             max_tokens: 1024,
-            system: `Sos el Asistente Inteligente de Voz de IfsinRem (Proyecto ${CLAUDE_PROJECT_ID}).
+            system: `Sos el Asistente Inteligente de IfsinRem.
 Responde en español de forma concisa y natural para voz.
 Sedes (${activeLocations.length}): ${activeLocations.map((l: any) => l.name).join(", ")}.
 Operarios (${activeEmployees.length}): ${activeEmployees.map((e: any) => e.name).join(", ")}.
 EPP en Stock (${activeEpps.length}): ${activeEpps.map((i: any) => `${i.name} (${i.stock})`).join(", ")}.
 Transferencias: ${recentTransfers.map((t: any) => t.tracking_code).join(", ")}.
-Si el usuario pide realizar una acción operativa, incluye al final un bloque JSON \`\`\`json{"action":{"type":"...","args":{...}}}\`\`\`.`,
-            messages: [{ role: "user", content: userPrompt }],
+Si pide crear un EPP, incluí un bloque JSON al final con action.type "add_epp_item" y args {name, category, stock, brand, type_model}. category debe ser uno de: cabeza, manos, pies, ocular, auditivo, respiratorio, altura, cuerpo, otro. No inventes nombre ni marca/modelo; stock debe ser 0 si no se indicó.
+Si el usuario pide otra acción operativa, incluye al final un bloque JSON \`\`\`json{"action":{"type":"...","args":{...}}}\`\`\`.`,
+            messages: chatMessages
+              .filter((message: any) => (message.role === "user" || message.role === "assistant") && typeof message.content === "string")
+              .slice(-8)
+              .map((message: any) => ({ role: message.role, content: message.content })),
           }),
         });
 
@@ -268,6 +334,8 @@ Si el usuario pide realizar una acción operativa, incluye al final un bloque JS
     ) {
       decisionIntent = "query_info";
       decisionTopic = "locations";
+    } else if (isEppCreationRequest(userPromptNorm)) {
+      decisionIntent = "add_epp_item";
     } else if (
       userPromptNorm.includes("cuanto stock") ||
       userPromptNorm.includes("que stock") ||
@@ -336,6 +404,10 @@ Si el usuario pide realizar una acción operativa, incluye al final un bloque JS
     // ==========================================
     // 4. ACTION DISPATCH & RESPONSE GENERATION
     // ==========================================
+
+    if (decisionIntent === "add_epp_item") {
+      return createEppActionResponse(userPrompt);
+    }
 
     // --- CASE A: INFORMATIONAL QUERIES ---
     if (decisionIntent === "query_info" || decisionIntent === "general_greeting") {

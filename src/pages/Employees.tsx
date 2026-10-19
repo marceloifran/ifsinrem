@@ -6,14 +6,6 @@ import { checkRolePermission } from "@/services/permissionService";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
   Dialog,
   DialogContent,
   DialogHeader,
@@ -538,7 +530,7 @@ export default function Employees() {
           />
         </div>
 
-        {/* Workers Table */}
+        {/* Workers Cards */}
         <div className="bg-white dark:bg-[#080b11] rounded-2xl border border-slate-200 dark:border-slate-900 shadow-sm overflow-hidden">
           {loading ? (
             <div className="p-6 space-y-4">
@@ -564,167 +556,92 @@ export default function Employees() {
               )}
             </div>
           ) : (
-            <>
-              {/* Desktop Table View */}
-              <div className="hidden md:block">
-                <Table>
-                  <TableHeader className="bg-slate-50/50 dark:bg-slate-950/40 border-b border-slate-200 dark:border-slate-900">
-                    <TableRow>
-                      <TableHead className="font-bold text-slate-700 dark:text-slate-350">{t("employees.colWorker")}</TableHead>
-                      <TableHead className="font-bold text-slate-700 dark:text-slate-350">{t("employees.colDni")}</TableHead>
-                      <TableHead className="font-bold text-slate-700 dark:text-slate-350">{t("employees.colTitle")}</TableHead>
-                      <TableHead className="font-bold text-slate-700 dark:text-slate-350">{t("employees.colFile")}</TableHead>
-                      <TableHead className="font-bold text-slate-700 dark:text-slate-350">{t("employees.colStatus")}</TableHead>
-                      <TableHead className="text-right font-bold text-slate-700 dark:text-slate-350">{t("employees.colActions")}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredEmployees.map((emp) => (
-                      <TableRow key={emp.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/10 border-b border-slate-100 dark:border-slate-900/80">
-                        <TableCell className="font-semibold text-slate-900 dark:text-white">
-                          <button
-                            onClick={() => handleOpenDetails(emp)}
-                            className="hover:underline text-left text-emerald-600 hover:text-emerald-700 font-bold"
-                          >
-                            {emp.name}
-                          </button>
-                        </TableCell>
-                        <TableCell className="text-slate-500 dark:text-slate-400 font-mono text-xs">{emp.dni_cuil}</TableCell>
-                        <TableCell className="text-slate-600 dark:text-slate-300">{emp.job_title || (language === 'en' ? "General" : "General")}</TableCell>
-                        <TableCell className="text-slate-455 dark:text-slate-500 text-xs font-semibold">{emp.file_number || "-"}</TableCell>
-                        <TableCell>
-                          <span
-                            className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                              emp.status === "activo"
-                                ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-250 dark:border-emerald-900/30"
-                                : "bg-slate-105 dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-800"
-                            }`}
-                          >
-                            {emp.status === "activo" ? t("employees.active") : t("employees.inactive")}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleOpenDetails(emp)}
-                              title={t("employees.deliverPPE")}
-                              className="h-8 w-8 text-slate-400 hover:text-emerald-650 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 rounded-lg"
-                            >
-                              <Eye size={14} />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleOpenPreview(emp)}
-                              title={t("employees.form299")}
-                              className="h-8 w-8 text-slate-400 hover:text-emerald-650 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 rounded-lg"
-                            >
-                              <FileDown size={14} />
-                            </Button>
-                            {canManageOperarios && (
-                              <>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={() => handleOpenEdit(emp)}
-                                  title={t("employees.edit")}
-                                  className="h-8 w-8 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
-                                >
-                                  <Edit2 size={13} />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={() => handleDelete(emp.id, emp.name)}
-                                  title={t("employees.delete")}
-                                  className="h-8 w-8 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg"
-                                >
-                                  <Trash2 size={13} />
-                                </Button>
-                              </>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-
-              {/* Mobile Card View */}
-              <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-900 bg-white dark:bg-[#080b11]">
-                {filteredEmployees.map((emp) => (
-                  <div key={emp.id} className="p-4 space-y-3">
-                    <div className="flex items-start justify-between">
-                      <div>
+            <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3">
+              {filteredEmployees.map((emp) => (
+                <article
+                  key={emp.id}
+                  className="flex min-w-0 flex-col justify-between gap-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-colors hover:border-emerald-300 dark:border-slate-800 dark:bg-[#0b0f17] dark:hover:border-emerald-900"
+                >
+                  <div className="space-y-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
                         <button
                           onClick={() => handleOpenDetails(emp)}
-                          className="hover:underline text-left text-emerald-650 dark:text-emerald-500 font-bold text-base"
+                          className="text-left text-base font-bold text-emerald-700 hover:underline dark:text-emerald-400"
                         >
                           {emp.name}
                         </button>
-                        <p className="text-slate-600 dark:text-slate-300 text-sm mt-0.5">{emp.job_title || "General"}</p>
-                        <p className="text-slate-455 dark:text-slate-500 font-mono text-xs mt-1">
-                          DNI: {emp.dni_cuil} | Legajo: {emp.file_number || "-"}
+                        <p className="mt-1 flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+                          <Briefcase size={14} className="shrink-0 text-slate-400" />
+                          {emp.job_title || "General"}
                         </p>
                       </div>
                       <span
-                        className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                        className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-bold ${
                           emp.status === "activo"
-                            ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-250 dark:border-emerald-900/30"
-                            : "bg-slate-105 dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-800"
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/30 dark:bg-emerald-500/10 dark:text-emerald-400"
+                            : "border-slate-200 bg-slate-100 text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
                         }`}
                       >
-                        {emp.status}
+                        {emp.status === "activo" ? t("employees.active") : t("employees.inactive")}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between pt-2 border-t border-slate-50 dark:border-slate-900/60">
-                      <span className="text-[10px] text-slate-400 uppercase font-semibold">Acciones</span>
-                      <div className="flex items-center gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleOpenDetails(emp)}
-                          className="h-8 text-xs gap-1 rounded-lg text-emerald-600 hover:bg-emerald-55 dark:hover:bg-emerald-500/10"
-                        >
-                          <Eye size={12} /> Ficha
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleOpenPreview(emp)}
-                          className="h-8 text-xs gap-1 rounded-lg text-slate-600 dark:text-slate-350 hover:bg-slate-55 dark:hover:bg-slate-900"
-                        >
-                          <FileDown size={12} /> F299
-                        </Button>
-                        {canManageOperarios && (
-                          <>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleOpenEdit(emp)}
-                              className="h-8 text-xs gap-1 rounded-lg text-slate-600 dark:text-slate-350 hover:bg-slate-50 dark:hover:bg-slate-900"
-                            >
-                              <Edit2 size={12} /> Editar
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleDelete(emp.id, emp.name)}
-                              className="h-8 text-xs gap-1 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20"
-                            >
-                              <Trash2 size={12} />
-                            </Button>
-                          </>
-                        )}
+                    <dl className="grid grid-cols-2 gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+                      <div>
+                        <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{t("employees.colDni")}</dt>
+                        <dd className="mt-1 break-words font-mono text-xs text-slate-700 dark:text-slate-300">{emp.dni_cuil}</dd>
                       </div>
-                    </div>
+                      <div>
+                        <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{t("employees.colFile")}</dt>
+                        <dd className="mt-1 text-xs font-semibold text-slate-700 dark:text-slate-300">{emp.file_number || "-"}</dd>
+                      </div>
+                    </dl>
                   </div>
-                ))}
-              </div>
-            </>
+                  <div className="flex flex-wrap items-center gap-1 border-t border-slate-100 pt-3 dark:border-slate-800">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleOpenDetails(emp)}
+                      title={t("employees.deliverPPE")}
+                      className="h-8 gap-1 rounded-lg px-2 text-xs text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-500/10"
+                    >
+                      <Eye size={14} /> Ficha
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleOpenPreview(emp)}
+                      title={t("employees.form299")}
+                      className="h-8 gap-1 rounded-lg px-2 text-xs text-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
+                    >
+                      <FileDown size={14} /> F299
+                    </Button>
+                    {canManageOperarios && (
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleOpenEdit(emp)}
+                          title={t("employees.edit")}
+                          className="h-8 gap-1 rounded-lg px-2 text-xs text-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
+                        >
+                          <Edit2 size={14} /> {t("employees.edit")}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDelete(emp.id, emp.name)}
+                          title={t("employees.delete")}
+                          className="ml-auto h-8 w-8 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20"
+                        >
+                          <Trash2 size={14} />
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
           )}
         </div>
 

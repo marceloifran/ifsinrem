@@ -17,6 +17,9 @@ import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { eppKeys } from "@/hooks/useEPPData";
 import { queryClaudeAssistant } from "@/services/claudeService";
+import { addEPPItem } from "@/services/eppService";
+import { checkRolePermission } from "@/services/permissionService";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface Message {
   role: "user" | "assistant";
@@ -95,6 +98,16 @@ export function AIAssistantButton() {
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { user, profile, isAdmin } = useAuth();
+  const companyId = profile?.company_id;
+  const canManageInventory = Boolean(
+    companyId &&
+    checkRolePermission(
+      profile?.role || (isAdmin ? "admin" : undefined),
+      "manage_inventario",
+      companyId,
+    )
+  );
 
   // Context lists for client-side fallback parsing
   const [employees, setEmployees] = useState<any[]>([]);
@@ -113,22 +126,13 @@ export function AIAssistantButton() {
 
   const loadContextData = async () => {
     try {
-      const { data: { user: currentUser } } = await supabase.auth.getUser();
-      if (!currentUser) return;
-
-      const { data: userProfile } = await supabase
-        .from("profiles")
-        .select("company_id")
-        .eq("id", currentUser.id)
-        .single();
-
-      if (!userProfile?.company_id) return;
+      if (!companyId) return;
 
       const [empRes, eppRes, locRes, trfRes] = await Promise.all([
-        supabase.from("employees").select("id, name, dni_cuil, job_title").eq("company_id", userProfile.company_id).eq("status", "activo"),
-        supabase.from("epp_items").select("id, name, stock, category, brand, type_model").eq("company_id", userProfile.company_id),
-        (supabase as any).from("locations").select("id, name, type, address, city, is_default, status").eq("company_id", userProfile.company_id),
-        (supabase as any).from("transfers").select("id, tracking_code, status, origin_location_id, destination_location_id, created_at").eq("company_id", userProfile.company_id).order("created_at", { ascending: false }).limit(10),
+        supabase.from("employees").select("id, name, dni_cuil, job_title").eq("company_id", companyId).eq("status", "activo"),
+        supabase.from("epp_items").select("id, name, stock, category, brand, type_model").eq("company_id", companyId),
+        (supabase as any).from("locations").select("id, name, type, address, city, is_default, status").eq("company_id", companyId),
+        (supabase as any).from("transfers").select("id, tracking_code, status, origin_location_id, destination_location_id, created_at").eq("company_id", companyId).order("created_at", { ascending: false }).limit(10),
       ]);
 
       if (empRes.data) setEmployees(empRes.data);
@@ -144,7 +148,7 @@ export function AIAssistantButton() {
     if (open) {
       loadContextData();
     }
-  }, [open]);
+  }, [open, companyId]);
 
   useEffect(() => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -212,7 +216,7 @@ export function AIAssistantButton() {
 
       recognitionRef.current = rec;
     }
-  }, []);
+  }, [companyId]);
 
   useEffect(() => {
     if (!open && recognitionRef.current && shouldKeepListeningRef.current) {
@@ -231,35 +235,6 @@ export function AIAssistantButton() {
       inputRef.current.focus();
     }
   }, [open]);
-
-  const sendToAgent = async (allMessages: Message[]) => {
-    const { data: session } = await supabase.auth.getSession();
-    if (!session?.session?.access_token) {
-      toast.error("Debes iniciar sesión");
-      return null;
-    }
-
-    const response = await fetch(
-      `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-assistant`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.session.access_token}`,
-        },
-        body: JSON.stringify({
-          messages: allMessages.map((m) => ({ role: m.role, content: m.content })),
-        }),
-      }
-    );
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.error || "Error al procesar dictado");
-    }
-
-    return response.json();
-  };
 
   const parseCommandLocally = (
     text: string,
@@ -683,7 +658,7 @@ export function AIAssistantButton() {
                         normalized.includes("crear elemento");
 
     if (isCreateEpp) {
-      let stock = 10;
+      let stock = 0;
       const stockMatch = text.match(/(?:stock|cantidad|unidades)(?:\s+de)?\s+(\d+)/i) || text.match(/\b(\d{1,4})\s*$/);
       if (stockMatch) stock = parseInt(stockMatch[1] || stockMatch[0], 10);
 
@@ -710,8 +685,12 @@ export function AIAssistantButton() {
       const brandMatch = text.match(/(?:marca)\s+([a-z0-9]+)/i);
       if (brandMatch) brand = brandMatch[1].trim().toUpperCase();
 
+      let type_model = "";
+      const modelMatch = text.match(/(?:modelo)\s+(.+?)(?=\s+(?:con\s+)?(?:stock|cantidad|unidades|marca)|$)/i);
+      if (modelMatch?.[1]) type_model = modelMatch[1].trim();
+
       let name = "";
-      const nameRegex = /(?:epp|elemento|nuevo epp|agregar epp|crear epp)\s+([a-zA-ZáéíóúÁÉÍÓÚñÑ0-9\s]+?)(?:\s+(?:con\s+)?stock|\s+marca|\s+modelo|\s+cantidad|$)/i;
+      const nameRegex = /(?:epp|elemento|nuevo epp|agregar epp|crear epp)\s+([a-zA-ZáéíóúÁÉÍÓÚñÑ0-9\s]+?)(?:\s+(?:con\s+)?stock|\s+marca|\s+modelo|\s+cantidad|\s+unidades|$)/i;
       const nameMatch = text.match(nameRegex);
       if (nameMatch && nameMatch[1]) {
         name = nameMatch[1].trim();
@@ -721,10 +700,10 @@ export function AIAssistantButton() {
       if (name) {
         return {
           success: true,
-          response: `📦 **Confirmar nuevo EPP en catálogo**\n\n¿Confirmás el registro de este elemento?\n\n* **Nombre:** ${name}\n* **Categoría:** ${category}\n* **Stock Inicial:** ${stock} unidades\n* **Marca:** ${brand || "-"}`,
+          response: `📦 **Confirmar nuevo EPP en catálogo**\n\n¿Confirmás el registro de este elemento?\n\n* **Nombre:** ${name}\n* **Categoría:** ${category}\n* **Stock Inicial:** ${stock} unidades\n* **Marca:** ${brand || "No especificada"}\n* **Modelo:** ${type_model || "No especificado"}\n* **Certificación:** No especificada`,
           pendingAction: {
             type: "add_epp_item",
-            args: { name, category, stock, brand }
+            args: { name, category, stock, brand, type_model }
           }
         };
       }
@@ -855,17 +834,8 @@ export function AIAssistantButton() {
     if (!action) return;
     setIsLoading(true);
     try {
-      const { data: { user: currentUser } } = await supabase.auth.getUser();
-      if (!currentUser) throw new Error("No se pudo identificar la sesión activa.");
-
-      const { data: userProfile } = await supabase
-        .from("profiles")
-        .select("company_id")
-        .eq("id", currentUser.id)
-        .single();
-
-      if (!userProfile?.company_id) throw new Error("No se pudo identificar tu empresa.");
-      const companyId = userProfile.company_id;
+      if (!user) throw new Error("No se pudo identificar la sesión activa.");
+      if (!companyId) throw new Error("No se pudo identificar tu empresa.");
 
       if (action.type === "add_employee") {
         const { name, dni_cuil, job_title } = action.args;
@@ -891,25 +861,38 @@ export function AIAssistantButton() {
           }
         ]);
       } else if (action.type === "add_epp_item") {
+        if (!canManageInventory) {
+          throw new Error("No tenés permisos para catalogar elementos de inventario.");
+        }
         const { name, category, stock, brand, type_model } = action.args;
-        const { data: item, error } = await supabase
-          .from("epp_items")
-          .insert({
-            company_id: companyId,
-            name,
-            description: `Creado automáticamente por asistente de voz IA`,
-            category,
-            stock: stock || 0,
-            brand: brand || null,
-            type_model: type_model || null,
-            certified: "Si"
-          })
-          .select("id, name")
-          .single();
+        if (typeof name !== "string" || !name.trim()) {
+          throw new Error("No pude identificar el nombre del EPP. Indicá qué elemento querés catalogar.");
+        }
+        const validCategories = [
+          "cabeza", "manos", "pies", "ocular", "auditivo",
+          "respiratorio", "altura", "cuerpo", "otro",
+        ];
+        const normalizedCategory = typeof category === "string" && validCategories.includes(category)
+          ? category
+          : "otro";
+        const initialStock = stock === undefined ? 0 : Number(stock);
+        if (!Number.isInteger(initialStock) || initialStock < 0 || initialStock > 1000000) {
+          throw new Error("El stock inicial debe ser un número entero entre 0 y 1.000.000.");
+        }
 
-        if (error) throw new Error(`Error al registrar el elemento EPP: ${error.message}`);
+        const item = await addEPPItem(companyId, {
+          name: name.trim().slice(0, 120),
+          description: "Creado desde el asistente de operaciones",
+          category: normalizedCategory,
+          stock: initialStock,
+          brand: typeof brand === "string" && brand.trim() ? brand.trim().slice(0, 100) : null,
+          type_model: typeof type_model === "string" && type_model.trim() ? type_model.trim().slice(0, 100) : null,
+          certified: null,
+          certification_body: null,
+          certification_number: null,
+        });
 
-        const categoryLabel = {
+        const categoryLabel: Record<string, string> = {
           cabeza: "Protección Craneana (Cascos)",
           manos: "Protección de Manos (Guantes)",
           pies: "Protección de Pies (Calzado)",
@@ -919,13 +902,13 @@ export function AIAssistantButton() {
           altura: "Trabajo en Altura (Arneses)",
           cuerpo: "Ropa de Trabajo / Cuerpo",
           otro: "Otros Elementos / Herramientas"
-        }[category] || "Otros";
+        };
 
         setMessages((prev) => [
           ...prev,
           {
             role: "assistant",
-            content: `📦 **EPP Catalogado con Éxito**\n\nSe agregó **${item.name}** al catálogo de stock.\n\n* **Categoría**: ${categoryLabel}\n* **Stock Inicial**: ${stock || 0} unidades\n* **Marca**: ${brand || "-"}\n* **Modelo**: ${type_model || "-"}\n* **Certificación**: Aprobado por Normas de Seguridad.`
+            content: `📦 **EPP catalogado con éxito**\n\nSe agregó **${item.name}** al inventario.\n\n* **Categoría:** ${categoryLabel[normalizedCategory]}\n* **Stock inicial:** ${initialStock} unidades\n* **Marca:** ${item.brand || "-"}\n* **Modelo:** ${item.type_model || "-"}\n* **Certificación:** No especificada`
           }
         ]);
       } else if (action.type === "quick_epp_delivery") {
@@ -954,7 +937,7 @@ export function AIAssistantButton() {
               employee_id,
               epp_item_id: eppId,
               quantity: qty,
-              supervisor_id: currentUser.id,
+              supervisor_id: user.id,
               status: "pendiente",
               notes: notes || `Entregado por comando de voz/IA`
             });
@@ -1042,7 +1025,7 @@ export function AIAssistantButton() {
             destination_location_id,
             tracking_code: trackingCode,
             status: "despachada",
-            sender_user_id: currentUser.id,
+            sender_user_id: user.id,
             notes: notes || "Creada por Asistente de IA",
             dispatched_at: new Date().toISOString()
           })
@@ -1074,7 +1057,7 @@ export function AIAssistantButton() {
         const { tracking_code, transfer_id } = action.args;
         let query = (supabase as any).from("transfers").update({
           status: "recibida",
-          receiver_user_id: currentUser.id,
+          receiver_user_id: user.id,
           received_at: new Date().toISOString()
         });
 
@@ -1112,7 +1095,7 @@ export function AIAssistantButton() {
       }
 
       // Invalidate queries to refresh lists
-      queryClient.invalidateQueries({ queryKey: eppKeys.all });
+      await queryClient.invalidateQueries({ queryKey: eppKeys.all });
       queryClient.invalidateQueries({ queryKey: ["locations"] });
       queryClient.invalidateQueries({ queryKey: ["transfers"] });
       queryClient.invalidateQueries({ queryKey: ["inventory"] });
@@ -1195,15 +1178,8 @@ export function AIAssistantButton() {
     setIsLoading(true);
 
     try {
-      const { data: { user: currentUser } } = await supabase.auth.getUser();
-      const { data: userProfile } = await supabase
-        .from("profiles")
-        .select("company_id")
-        .eq("id", currentUser?.id)
-        .single();
-
-      const companyId = userProfile?.company_id || "";
-      const supervisorId = currentUser?.id || "";
+      const currentCompanyId = companyId || "";
+      const supervisorId = user?.id || "";
 
       // 1. FAST LOCAL ENGINE (< 5ms)
       const localResult = parseCommandLocally(
@@ -1212,60 +1188,37 @@ export function AIAssistantButton() {
         eppItems,
         locations,
         transfers,
-        companyId,
+        currentCompanyId,
         supervisorId
       );
 
       if (localResult.success) {
         setMessages((prev) => [...prev, { role: "assistant", content: localResult.response }]);
         if (localResult.pendingAction) {
-          setPendingAction(localResult.pendingAction);
+          if (localResult.pendingAction.type === "add_epp_item" && !canManageInventory) {
+            setMessages((prev) => [
+              ...prev,
+              { role: "assistant", content: "No tenés permisos para catalogar elementos de inventario." },
+            ]);
+          } else {
+            setPendingAction(localResult.pendingAction);
+          }
         }
         setIsLoading(false);
         return;
       }
 
-      // 2. CLAUDE AI ENGINE
-      let aiResponseText = "";
-
-      try {
-        const claudeRes = await queryClaudeAssistant(
-          text,
-          { employees, eppItems, locations, transfers },
-          messages
-        );
-
-        if (claudeRes.text) {
-          aiResponseText = claudeRes.text;
-          if (claudeRes.pendingAction) {
-            setPendingAction(claudeRes.pendingAction);
-          }
-        }
-      } catch (claudeErr) {
-        console.warn("Claude AI assistant error:", claudeErr);
+      const aiResponse = await queryClaudeAssistant(text, messages);
+      if (aiResponse.pendingAction?.type === "add_epp_item" && !canManageInventory) {
+        setMessages((prev) => [
+          ...prev,
+          { role: "assistant", content: "No tenés permisos para catalogar elementos de inventario." },
+        ]);
+        return;
       }
 
-      // 3. Fallback to Supabase Edge Function
-      if (!aiResponseText) {
-        try {
-          const updatedMessages = [...messages, userMsg];
-          const data = await sendToAgent(updatedMessages);
-          if (data?.response) {
-            aiResponseText = data.response;
-            if (data.pendingAction) {
-              setPendingAction(data.pendingAction);
-            }
-          }
-        } catch (edgeErr) {
-          console.warn("Remote agent call fallback:", edgeErr);
-        }
-      }
-
-      if (!aiResponseText) {
-        aiResponseText = `🎙️ He recibido tu consulta: "${text}".\n\n💡 *Podés pedirme entregar EPP a un operario, consultar stock disponible o registrar altas de personal.*`;
-      }
-
-      setMessages((prev) => [...prev, { role: "assistant", content: aiResponseText }]);
+      if (aiResponse.pendingAction) setPendingAction(aiResponse.pendingAction);
+      setMessages((prev) => [...prev, { role: "assistant", content: aiResponse.text }]);
     } catch (error) {
       console.error("AI Assistant error:", error);
       toast.error(error instanceof Error ? error.message : "Error al procesar consulta");
@@ -1287,8 +1240,7 @@ export function AIAssistantButton() {
 
   const handleVoiceToggle = () => {
     if (!recognitionRef.current) {
-      toast.error("Tu navegador no soporta reconocimiento de voz nativo. Simulando entrada...");
-      handleSimulateVoice();
+      toast.error("Tu navegador no admite dictado por voz. Podés escribir el pedido o abrir el chat en Chrome o Edge.");
       return;
     }
 
@@ -1311,24 +1263,9 @@ export function AIAssistantButton() {
     }
   };
 
-  const handleSimulateVoice = () => {
-    setIsRecording(true);
-    setTimeout(() => {
-      setIsRecording(false);
-      const simulatedPhrases = [
-        "Entregar casco amarillo a Martín Pérez hoy",
-        "Registrar botas de seguridad para Carlos Gómez por favor",
-        "Dar de alta al operario Roberto Sánchez DNI 20-33445566-7 Oficial Soldador",
-        "Asignar arnés de altura y cabo de vida a Sofía Rodríguez"
-      ];
-      const randomPhrase = simulatedPhrases[Math.floor(Math.random() * simulatedPhrases.length)];
-      setInput(randomPhrase);
-      toast.success("Voz simulada y transcripta con éxito");
-    }, 2000);
-  };
-
   const quickQuestions = [
     { label: "📋 Entregar EPP a un operario", message: "Entregar EPP" },
+    { label: "➕ Crear un EPP", message: "Crear EPP casco de seguridad stock 0" },
     { label: "📦 Consultar stock de inventario", message: "¿Cuánto stock de EPP hay disponible?" },
     { label: "👷 Ver operarios activos", message: "¿Qué operarios están registrados en obra?" },
     { label: "📍 Sedes y depósitos", message: "¿Cuáles son las sedes y depósitos de la empresa?" },
@@ -1421,7 +1358,7 @@ export function AIAssistantButton() {
                   </div>
                   <h3 className="font-bold text-white text-base">¡Hola! ¿Qué necesitás gestionar hoy?</h3>
                   <p className="text-xs text-slate-400 leading-relaxed">
-                    Podés dictar con el micrófono o escribir comandos para registrar entregas de EPP, consultar stock o dar de alta operarios.
+                  Podés dictar con el micrófono o escribir para registrar EPP, consultar stock, gestionar entregas y dar de alta operarios. Cada cambio se confirma antes de guardarse.
                   </p>
                 </div>
 
@@ -1553,7 +1490,7 @@ export function AIAssistantButton() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder={isRecording ? "Dictando... habla ahora" : "Escribí o dictá: 'Entregar casco a Carlos'..."}
+                placeholder={isRecording ? "Dictando... habla ahora" : "Escribí o dictá: 'Crear EPP casco 3M, stock 20'..."}
                 disabled={isLoading}
                 className="h-11 rounded-xl border-slate-800 bg-[#0b1122] text-white text-sm focus-visible:ring-emerald-500/30 focus-visible:border-emerald-500/50 placeholder:text-slate-500"
               />

@@ -128,9 +128,8 @@ const UserSettings = () => {
             fetchCompanyDetails();
         } else if (!authLoading) {
             setLoadingCompany(false);
-            setLoadingUsers(false);
         }
-    }, [user, profile?.company_id]);
+    }, [user, profile?.company_id, authLoading]);
 
     const handleUpdateProfile = async () => {
         if (!name.trim()) {
