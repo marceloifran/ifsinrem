@@ -1049,11 +1049,11 @@ export default function Employees() {
                       <p className="text-sm font-black uppercase text-slate-900 dark:text-white">Constancia de Entrega de Ropa de Trabajo y Elementos de Protección Personal</p>
                       <p className="text-[10px] text-slate-500 mt-0.5">(Resolución S.R.T. N° 299/2011)</p>
                     </div>
-                    <div className="col-span-2 border-l border-black dark:border-slate-700 p-2 flex items-center justify-center text-center">
+                    <div className="col-span-2 border-l border-black dark:border-slate-700 p-2 flex min-h-[56px] items-center justify-center text-center">
                       {previewCompany?.logo_url ? (
-                        <img src={previewCompany.logo_url} alt="Logo" className="max-h-8 max-w-full object-contain" />
+                        <img src={previewCompany.logo_url} alt="Logo" className="h-12 w-28 object-contain" />
                       ) : (
-                        <span className="text-[11px] font-black text-emerald-600 dark:text-emerald-400 leading-none uppercase truncate">
+                        <span className="w-28 text-[11px] font-black text-emerald-600 dark:text-emerald-400 leading-tight uppercase line-clamp-2">
                           {previewCompany?.name || profile?.company_name || 'EMPRESA'}
                         </span>
                       )}

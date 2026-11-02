@@ -50,7 +50,9 @@ import {
   Plus, 
   Search, 
   ShieldCheck,
-  AlertCircle
+  AlertCircle,
+  ImagePlus,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -77,6 +79,7 @@ export default function MobileReception() {
       declaredQty: number;
       actualQty: number;
       photoUrl?: string;
+      photoFile?: File;
       notes?: string;
     }>
   >([]);
@@ -86,10 +89,23 @@ export default function MobileReception() {
   const [incidentType, setIncidentType] = useState<ExceptionType>("faltante");
   const [incidentActualQty, setIncidentActualQty] = useState<number>(0);
   const [incidentNotes, setIncidentNotes] = useState("");
+  const [incidentPhoto, setIncidentPhoto] = useState<File | null>(null);
+  const [incidentPhotoPreview, setIncidentPhotoPreview] = useState<string | null>(null);
   const [isIncidentModalOpen, setIsIncidentModalOpen] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [receptionComplete, setReceptionComplete] = useState(false);
+
+  useEffect(() => {
+    if (!incidentPhoto) {
+      setIncidentPhotoPreview(null);
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(incidentPhoto);
+    setIncidentPhotoPreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [incidentPhoto]);
 
   // Load transfer by code
   const searchTransfer = async (codeToSearch: string) => {
@@ -159,6 +175,7 @@ export default function MobileReception() {
         : "dano"
     );
     setIncidentNotes("");
+    setIncidentPhoto(exceptions.find((exception) => exception.itemId === item.item_id)?.photoFile || null);
     setIsIncidentModalOpen(true);
   };
 
@@ -181,6 +198,7 @@ export default function MobileReception() {
           exceptionType: incidentType,
           declaredQty: selectedIncidentItem.dispatched_qty,
           actualQty: incidentActualQty,
+          photoFile: incidentPhoto || undefined,
           notes: incidentNotes.trim() || undefined,
         },
       ];
@@ -633,6 +651,60 @@ export default function MobileReception() {
                   rows={3}
                   className="text-xs"
                 />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="inc-photo" className="flex items-center gap-1.5 text-xs font-semibold">
+                  <ImagePlus className="h-3.5 w-3.5 text-rose-400" />
+                  Foto de evidencia (opcional)
+                </Label>
+                <Input
+                  id="inc-photo"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  capture="environment"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (!file) return;
+                    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+                      toast.error("La imagen debe ser JPG, PNG o WebP.");
+                      event.target.value = "";
+                      return;
+                    }
+                    if (file.size > 5 * 1024 * 1024) {
+                      toast.error("La imagen debe pesar menos de 5 MB.");
+                      event.target.value = "";
+                      return;
+                    }
+                    setIncidentPhoto(file);
+                  }}
+                  className="text-xs file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-xs file:font-medium"
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  JPG, PNG o WebP; máximo 5 MB.
+                </p>
+                {incidentPhotoPreview && (
+                  <div className="flex items-start gap-3 rounded-xl border border-border bg-background/80 p-2">
+                    <img
+                      src={incidentPhotoPreview}
+                      alt="Vista previa de evidencia"
+                      className="h-20 w-20 rounded-lg object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-medium">{incidentPhoto?.name}</p>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setIncidentPhoto(null)}
+                        className="mt-1 h-7 gap-1 px-2 text-xs text-rose-400"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        Quitar foto
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <DialogFooter className="pt-2">

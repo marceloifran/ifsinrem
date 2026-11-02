@@ -8,6 +8,49 @@ import {
 } from "@/types/inventory";
 import QRCode from "qrcode";
 import { logMovement } from "./inventoryService";
+import { getProfileNames } from "./profileService";
+
+const TRANSFER_EVIDENCE_BUCKET = "transfer-evidence";
+const MAX_TRANSFER_EVIDENCE_SIZE = 5 * 1024 * 1024;
+const TRANSFER_EVIDENCE_TYPES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+export async function uploadTransferEvidence(file: File, companyId: string, transferId: string): Promise<string> {
+  const extension = TRANSFER_EVIDENCE_TYPES[file.type];
+  if (!extension) {
+    throw new Error("La evidencia debe ser una imagen JPG, PNG o WebP.");
+  }
+  if (!file.size || file.size > MAX_TRANSFER_EVIDENCE_SIZE) {
+    throw new Error("La imagen debe pesar menos de 5 MB.");
+  }
+
+  const storagePath = `${companyId}/${transferId}/${crypto.randomUUID()}.${extension}`;
+  const { error } = await supabase.storage
+    .from(TRANSFER_EVIDENCE_BUCKET)
+    .upload(storagePath, file, { contentType: file.type, upsert: false });
+
+  if (error) throw new Error(`No se pudo subir la imagen de evidencia: ${error.message}`);
+  return storagePath;
+}
+
+export async function getTransferEvidenceUrl(storagePath: string): Promise<string> {
+  if (/^https?:\/\//i.test(storagePath)) return storagePath;
+
+  const { data, error } = await supabase.storage
+    .from(TRANSFER_EVIDENCE_BUCKET)
+    .createSignedUrl(storagePath, 60 * 60);
+
+  if (error) throw new Error(`No se pudo abrir la imagen de evidencia: ${error.message}`);
+  return data.signedUrl;
+}
+
+async function removeTransferEvidence(storagePath: string): Promise<void> {
+  const { error } = await supabase.storage.from(TRANSFER_EVIDENCE_BUCKET).remove([storagePath]);
+  if (error) console.error("No se pudo limpiar la imagen después de un error al guardar la incidencia:", error);
+}
 
 export const TRANSFER_STATUS_CONFIG: Record<TransferStatus, { label: string; badgeColor: string; step: number }> = {
   borrador: { 
@@ -115,6 +158,11 @@ export async function getTransfers(companyId: string, statusFilter?: TransferSta
     return [];
   }
 
+  const profileNames = await getProfileNames((data || []).flatMap((row: any) => [
+    row.sender_user_id,
+    row.receiver_user_id,
+  ]));
+
   return (data || []).map((row: any) => {
     const items: TransferItem[] = (row.transfer_items || []).map((ti: any) => ({
       id: ti.id,
@@ -158,9 +206,9 @@ export async function getTransfers(companyId: string, statusFilter?: TransferSta
       destination_location_name: row.destination?.name || "Destino",
       status: row.status,
       sender_user_id: row.sender_user_id,
-      sender_user_name: row.sender_name || undefined,
+      sender_user_name: profileNames.get(row.sender_user_id) || undefined,
       receiver_user_id: row.receiver_user_id,
-      receiver_user_name: row.receiver_name || undefined,
+      receiver_user_name: profileNames.get(row.receiver_user_id) || undefined,
       transport_carrier: row.transport_carrier,
       transport_vehicle_plate: row.transport_vehicle_plate,
       transport_driver_name: row.transport_driver_name,
@@ -209,6 +257,8 @@ export async function getTransferByTrackingCode(trackingCode: string): Promise<T
     return null;
   }
 
+  const profileNames = await getProfileNames([data.sender_user_id, data.receiver_user_id]);
+
   const items: TransferItem[] = (data.transfer_items || []).map((ti: any) => ({
     id: ti.id,
     transfer_id: data.id,
@@ -248,9 +298,9 @@ export async function getTransferByTrackingCode(trackingCode: string): Promise<T
     destination_location_name: data.destination?.name || "Destino",
     status: data.status,
     sender_user_id: data.sender_user_id,
-    sender_user_name: data.sender_name || undefined,
+    sender_user_name: profileNames.get(data.sender_user_id) || undefined,
     receiver_user_id: data.receiver_user_id,
-    receiver_user_name: data.receiver_name || undefined,
+    receiver_user_name: profileNames.get(data.receiver_user_id) || undefined,
     transport_carrier: data.transport_carrier,
     transport_vehicle_plate: data.transport_vehicle_plate,
     transport_driver_name: data.transport_driver_name,
@@ -419,6 +469,7 @@ export async function processTransferReception(params: {
     declaredQty: number;
     actualQty: number;
     photoUrl?: string;
+    photoFile?: File;
     notes?: string;
   }>;
 }): Promise<{ status: TransferStatus; hasExceptions: boolean }> {
@@ -435,6 +486,20 @@ export async function processTransferReception(params: {
   const hasDifferences = exceptions.length > 0 || receivedItems.some((i) => i.receivedQty !== i.dispatchedQty);
   const finalStatus: TransferStatus = hasDifferences ? "recibida_con_diferencias" : "recibida";
   const receivedAt = new Date().toISOString();
+  const evidencePaths: Array<string | undefined> = [];
+
+  try {
+    for (const exception of exceptions) {
+      evidencePaths.push(
+        exception.photoFile
+          ? await uploadTransferEvidence(exception.photoFile, companyId, transferId)
+          : undefined,
+      );
+    }
+  } catch (error) {
+    await Promise.all(evidencePaths.filter((path): path is string => !!path).map(removeTransferEvidence));
+    throw error;
+  }
 
   // 1. Actualizar estado de la transferencia
   const { error: updError } = await (supabase as any)
@@ -448,6 +513,7 @@ export async function processTransferReception(params: {
     .eq("id", transferId);
 
   if (updError) {
+    await Promise.all(evidencePaths.filter((path): path is string => !!path).map(removeTransferEvidence));
     throw new Error(`Error al actualizar transferencia: ${updError.message}`);
   }
 
@@ -505,9 +571,10 @@ export async function processTransferReception(params: {
   }
 
   // 4. Registrar excepciones / incidencias si las hay
-  for (const ex of exceptions) {
+  for (const [index, ex] of exceptions.entries()) {
     const diff = ex.actualQty - ex.declaredQty;
-    await (supabase as any)
+    const photoPath = evidencePaths[index] || ex.photoUrl || null;
+    const { error: exceptionError } = await (supabase as any)
       .from("transfer_exceptions")
       .insert([
         {
@@ -518,13 +585,23 @@ export async function processTransferReception(params: {
           declared_qty: ex.declaredQty,
           actual_qty: ex.actualQty,
           difference: diff,
-          photo_evidence_url: ex.photoUrl || null,
+          photo_evidence_url: photoPath,
           notes: ex.notes || null,
           reported_by: receiverUserId || null,
           resolved: false,
           created_at: receivedAt,
         }
       ]);
+
+    if (exceptionError) {
+      await Promise.all(
+        evidencePaths
+          .slice(index)
+          .filter((path): path is string => !!path)
+          .map(removeTransferEvidence),
+      );
+      throw new Error(`Error al guardar la incidencia de recepción: ${exceptionError.message}`);
+    }
   }
 
   return { status: finalStatus, hasExceptions: hasDifferences };
@@ -552,6 +629,8 @@ export async function getActiveExceptions(companyId: string): Promise<TransferEx
     return [];
   }
 
+  const profileNames = await getProfileNames((data || []).map((row: any) => row.reported_by));
+
   return (data || []).map((row: any) => ({
     id: row.id,
     transfer_id: row.transfer_id,
@@ -564,7 +643,7 @@ export async function getActiveExceptions(companyId: string): Promise<TransferEx
     photo_evidence_url: row.photo_evidence_url,
     notes: row.notes,
     reported_by: row.reported_by,
-    reported_by_name: row.reported_by_name || undefined,
+    reported_by_name: profileNames.get(row.reported_by) || undefined,
     resolved: row.resolved,
     created_at: row.created_at,
   }));

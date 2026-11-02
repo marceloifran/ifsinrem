@@ -509,13 +509,20 @@ export async function buildForm299PDF(
   // Top Right Logo Box (Render custom company logo or fallback)
   if (companyLogoBase64) {
     try {
+      const logoProperties = doc.getImageProperties(companyLogoBase64);
+      const logoBox = { x: 171, y: startY + 1, width: 28, height: 13 };
+      const scale = Math.min(
+        logoBox.width / logoProperties.width,
+        logoBox.height / logoProperties.height,
+      );
+      const logoWidth = logoProperties.width * scale;
+      const logoHeight = logoProperties.height * scale;
       doc.addImage(
         companyLogoBase64,
-        'PNG',
-        171,
-        startY + 1,
-        28,
-        13,
+        logoBox.x + (logoBox.width - logoWidth) / 2,
+        logoBox.y + (logoBox.height - logoHeight) / 2,
+        logoWidth,
+        logoHeight,
         undefined,
         'FAST'
       );

@@ -59,7 +59,7 @@ const SettingsSkeletonLoader = () => (
 const UserSettings = () => {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const { user, profile, isLoading: authLoading, refreshProfile, signOut } = useAuth();
     const [isLoading, setIsLoading] = useState(false);
     const [name, setName] = useState('');
@@ -472,11 +472,11 @@ const UserSettings = () => {
                                                 <span>CONSTANCIA DE ENTREGA DE ROPA DE TRABAJO Y ELEMENTOS DE PROTECCIÓN PERSONAL</span>
                                                 <span className="text-[9px] font-normal text-slate-600">(Resolución S.R.T N° 299/2011)</span>
                                             </div>
-                                            <div className="col-span-3 border-l border-slate-900 pl-2 flex items-center justify-center min-h-[36px]">
+                                            <div className="col-span-3 border-l border-slate-900 p-2 flex items-center justify-center min-h-[56px]">
                                                 {logoUrl ? (
-                                                    <img src={logoUrl} alt="Logo" className="max-h-8 max-w-full object-contain" />
+                                                    <img src={logoUrl} alt="Logo" className="h-12 w-28 object-contain" />
                                                 ) : (
-                                                    <span className="font-bold text-emerald-600 text-center text-[10px] uppercase truncate">
+                                                    <span className="w-28 text-center font-bold text-emerald-600 text-[10px] uppercase line-clamp-2">
                                                         {companyName ? companyName.substring(0, 14) : 'EMPRESA'}
                                                     </span>
                                                 )}

@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { getProfileNames } from "@/services/profileService";
 import { 
   InventoryItem, 
   ItemType, 
@@ -388,6 +389,8 @@ export async function getMovementsLog(companyId: string, limit: number = 100): P
     return [];
   }
 
+  const responsibleNames = await getProfileNames((data || []).map((row: any) => row.responsible_user_id));
+
   return (data || []).map((row: any) => ({
     id: row.id,
     company_id: row.company_id,
@@ -403,7 +406,7 @@ export async function getMovementsLog(companyId: string, limit: number = 100): P
     to_location_id: row.to_location_id || undefined,
     to_location_name: row.to_loc?.name || undefined,
     responsible_user_id: row.responsible_user_id || undefined,
-    responsible_name: row.responsible_name || undefined,
+    responsible_name: responsibleNames.get(row.responsible_user_id) || undefined,
     employee_id: row.employee_id || undefined,
     employee_name: row.employees?.name || undefined,
     related_document_id: row.related_document_id || undefined,
