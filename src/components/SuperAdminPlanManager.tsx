@@ -229,7 +229,7 @@ export function SuperAdminPlanManager() {
   }
 
   return (
-    <div className="card-elevated p-6 animate-fade-in border-amber-500/20 bg-gradient-to-br from-amber-500/5 via-background to-background">
+    <div className="card-elevated p-6 animate-fade-in border-amber-500/20 bg-card">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">

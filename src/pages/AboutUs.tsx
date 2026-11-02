@@ -4,15 +4,13 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
-import { BorderBeam } from "@/components/ui/amicro/BorderBeam";
-import { TiltCard } from "@/components/ui/amicro/TiltCard";
 
 export default function AboutUs() {
   const navigate = useNavigate();
   const iproupUrl = "https://www.iproup.com/startups/71259-startup-saltena-digitaliza-entregas-de-elementos-de-seguridad-y-se-expande-por-el-mundo";
 
   return (
-    <div className="min-h-screen bg-[#02050e] text-slate-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-slate-950">
+    <div className="min-h-screen bg-[#151a17] text-slate-100 flex flex-col font-sans selection:bg-emerald-700 selection:text-white">
       <Header />
 
       <main className="flex-grow pt-10 pb-24">
@@ -41,21 +39,17 @@ export default function AboutUs() {
               Reemplazando el papel en la seguridad industrial con tecnología de clase mundial
             </h1>
             <p className="text-lg text-slate-350 leading-relaxed max-w-2xl mx-auto">
-              Nacimos en Salta con un propósito claro: erradicar la burocracia documental y el riesgo legal en las empresas a través de firmas táctiles inalterables, sello criptográfico e inteligencia artificial.
+              Nacimos en Salta con un propósito claro: ayudar a las empresas a organizar la gestión de EPP y conectar los registros operativos con herramientas digitales.
             </p>
           </motion.div>
         </section>
 
         {/* Origin & Founder Story */}
         <section className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl mb-20">
-          <div className="bg-gradient-to-br from-[#060b18] via-slate-900/90 to-slate-950 border border-slate-800 rounded-3xl p-8 sm:p-12 relative overflow-hidden shadow-2xl">
-            <BorderBeam size={220} duration={8} colorFrom="#10b981" colorTo="#06b6d4" />
-            <div className="absolute -top-24 -right-24 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-            
+          <div className="bg-[#1d2721] border border-slate-700 rounded-3xl p-8 sm:p-12 relative overflow-hidden shadow-xl">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center relative z-10">
               <div className="md:col-span-4 flex flex-col items-center">
                 <div className="relative group">
-                  <div className="absolute -inset-1.5 rounded-3xl bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-500 blur-sm opacity-60 group-hover:opacity-100 transition duration-500" />
                   <div className="relative w-48 h-48 sm:w-56 sm:h-56 rounded-2xl overflow-hidden bg-slate-950 border border-slate-700 shadow-2xl">
                     <img
                       src="/images/marcelo-ifran-iproup.webp"
@@ -81,7 +75,7 @@ export default function AboutUs() {
                   Nuestra Historia
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-display font-bold text-white leading-tight">
-                  De la observación cotidiana en el hogar a un SaaS industrial
+                  De una necesidad cotidiana a una plataforma para operaciones industriales
                 </h2>
                 <p className="text-slate-300 leading-relaxed text-sm sm:text-base">
                   La idea de IfsinRem surgió en General Güemes, Salta, a partir de una situación cotidiana y real. Marcelo veía a su madre llegar exhausta de trabajar con carpetas repletas de fotocopias, planillas de entrega de EPP y pilas de comprobantes para cumplir con la normativa SRT 299/11.
@@ -90,7 +84,7 @@ export default function AboutUs() {
                   El problema implicaba horas interminables persiguiendo firmas manuscritas de los operarios, archivando biblioratos y enfrentando el estrés permanente de buscar registros en caso de una auditoría laboral o un peritaje judicial.
                 </p>
                 <p className="text-slate-300 leading-relaxed text-sm sm:text-base">
-                  Decidió transformar esa problemática en un producto tecnológico de alta precisión. Tras sus primeras implementaciones exitosas en empresas del Parque Industrial de General Güemes, IfsinRem escaló a más de 400 operarios activos y hoy lidera la digitalización para minería, obras de construcción pesada e industrias en todo el país.
+                  Decidió transformar esa problemática en un producto tecnológico. Desde esa experiencia, IfsinRem evolucionó hacia una plataforma para conectar la gestión de EPP entre depósitos, obras y equipos industriales.
                 </p>
               </div>
             </div>
@@ -99,7 +93,7 @@ export default function AboutUs() {
 
         {/* Media & Press Feature Section */}
         <section className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl mb-24">
-          <div className="p-6 sm:p-8 bg-gradient-to-r from-slate-900/90 via-[#070d1e] to-slate-900 border border-slate-800 rounded-3xl flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl">
+          <div className="p-6 sm:p-8 bg-[#1d2721] border border-slate-700 rounded-3xl flex flex-col md:flex-row items-center justify-between gap-6 shadow-lg">
             <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
               <div className="px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 shadow-md shrink-0 flex items-center justify-center">
                 <img
@@ -120,7 +114,7 @@ export default function AboutUs() {
               href={iproupUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-heading font-black text-xs transition-all shadow-md shadow-emerald-500/20 shrink-0 hover:scale-105"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-heading font-black text-xs transition-all shadow-md shadow-emerald-500/20 shrink-0 hover:scale-105"
             >
               <span>Leer nota en iProUP</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -172,8 +166,7 @@ export default function AboutUs() {
 
         {/* Corporate CTA */}
         <section className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
-          <div className="bg-gradient-to-r from-emerald-950/70 via-slate-900 to-slate-950 border border-emerald-500/40 rounded-3xl p-8 sm:p-12 text-center space-y-6 shadow-2xl relative overflow-hidden">
-            <BorderBeam size={200} duration={8} colorFrom="#10b981" colorTo="#06b6d4" />
+          <div className="bg-[#1d2721] border border-slate-700 rounded-3xl p-8 sm:p-12 text-center space-y-6 shadow-xl relative overflow-hidden">
             <h2 className="text-2xl sm:text-3xl font-display font-extrabold text-white">
               ¿Querés conocer cómo adaptar IfsinRem a tu empresa?
             </h2>
@@ -183,7 +176,7 @@ export default function AboutUs() {
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
               <a
                 href="/#agendar-demo"
-                className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-heading font-black px-8 py-4 rounded-xl text-sm shadow-lg shadow-emerald-500/25 transition-all flex items-center gap-2 hover:scale-105"
+                className="bg-emerald-500 hover:bg-emerald-600 text-white font-heading font-black px-8 py-4 rounded-xl text-sm shadow-lg shadow-emerald-500/25 transition-all flex items-center gap-2 hover:scale-105"
               >
                 <Calendar className="w-4 h-4" /> Agendar Asesoría en la Landing
               </a>

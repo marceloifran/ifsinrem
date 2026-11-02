@@ -1,137 +1,130 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
-    --foreground: 215 25% 15%;
+    --background: 210 14% 98%;
+    --foreground: 220 16% 14%;
 
     --card: 0 0% 100%;
-    --card-foreground: 215 25% 15%;
+    --card-foreground: 220 16% 14%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 215 25% 15%;
+    --popover-foreground: 220 16% 14%;
 
-    --primary: 195 84% 32%;
+    --primary: 145 22% 32%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 20% 96%;
-    --secondary-foreground: 215 25% 27%;
+    --secondary: 210 12% 95%;
+    --secondary-foreground: 220 14% 25%;
 
-    --muted: 210 15% 93%;
-    --muted-foreground: 215 15% 46%;
+    --muted: 210 12% 94%;
+    --muted-foreground: 220 10% 43%;
 
-    --accent: 195 60% 94%;
-    --accent-foreground: 195 84% 25%;
+    --accent: 145 14% 93%;
+    --accent-foreground: 145 22% 25%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 0 58% 48%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 210 20% 90%;
-    --input: 210 20% 90%;
-    --ring: 195 84% 32%;
+    --border: 210 12% 88%;
+    --input: 210 12% 88%;
+    --ring: 145 22% 38%;
 
     --radius: 0.75rem;
 
-    /* Status colors */
-    --status-success: 142 76% 36%;
-    --status-success-bg: 142 76% 95%;
-    --status-success-foreground: 142 76% 20%;
+    --status-success: 145 28% 35%;
+    --status-success-bg: 145 20% 94%;
+    --status-success-foreground: 145 30% 23%;
 
-    --status-warning: 38 92% 50%;
-    --status-warning-bg: 38 92% 95%;
-    --status-warning-foreground: 38 92% 25%;
+    --status-warning: 36 58% 44%;
+    --status-warning-bg: 38 38% 94%;
+    --status-warning-foreground: 35 45% 26%;
 
-    --status-danger: 0 84% 60%;
-    --status-danger-bg: 0 84% 96%;
-    --status-danger-foreground: 0 84% 30%;
-
-    /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(195 84% 32%) 0%, hsl(195 70% 40%) 100%);
-    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(210 20% 99%) 100%);
+    --status-danger: 0 58% 48%;
+    --status-danger-bg: 0 35% 96%;
+    --status-danger-foreground: 0 48% 31%;
 
     /* Shadows */
-    --shadow-sm: 0 1px 2px 0 hsl(215 25% 15% / 0.05);
-    --shadow-md: 0 4px 6px -1px hsl(215 25% 15% / 0.07), 0 2px 4px -2px hsl(215 25% 15% / 0.05);
-    --shadow-lg: 0 10px 15px -3px hsl(215 25% 15% / 0.08), 0 4px 6px -4px hsl(215 25% 15% / 0.05);
-    --shadow-card: 0 1px 3px 0 hsl(215 25% 15% / 0.04), 0 1px 2px -1px hsl(215 25% 15% / 0.04);
+    --shadow-sm: 0 1px 2px 0 hsl(220 16% 14% / 0.05);
+    --shadow-md: 0 4px 6px -1px hsl(220 16% 14% / 0.07), 0 2px 4px -2px hsl(220 16% 14% / 0.05);
+    --shadow-lg: 0 10px 15px -3px hsl(220 16% 14% / 0.08), 0 4px 6px -4px hsl(220 16% 14% / 0.05);
+    --shadow-card: 0 1px 3px 0 hsl(220 16% 14% / 0.04), 0 1px 2px -1px hsl(220 16% 14% / 0.04);
 
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 215 25% 27%;
-    --sidebar-primary: 195 84% 32%;
+    --sidebar-foreground: 220 14% 25%;
+    --sidebar-primary: 145 22% 32%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 195 60% 94%;
-    --sidebar-accent-foreground: 195 84% 25%;
-    --sidebar-border: 210 20% 92%;
-    --sidebar-ring: 195 84% 32%;
+    --sidebar-accent: 145 14% 93%;
+    --sidebar-accent-foreground: 145 22% 25%;
+    --sidebar-border: 210 12% 90%;
+    --sidebar-ring: 145 22% 38%;
 
     /* Shadcn Chart colors */
-    --chart-1: 160 84% 39%;
-    --chart-2: 38 92% 50%;
-    --chart-3: 195 84% 36%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
+    --chart-1: 145 22% 42%;
+    --chart-2: 36 58% 48%;
+    --chart-3: 195 20% 46%;
+    --chart-4: 270 12% 52%;
+    --chart-5: 350 28% 50%;
   }
 
   .dark {
-    --background: 215 25% 9%;
-    --foreground: 210 20% 96%;
+    --background: 220 14% 10%;
+    --foreground: 210 14% 93%;
 
-    --card: 215 25% 12%;
-    --card-foreground: 210 20% 96%;
+    --card: 220 13% 13%;
+    --card-foreground: 210 14% 93%;
 
-    --popover: 215 25% 12%;
-    --popover-foreground: 210 20% 96%;
+    --popover: 220 13% 13%;
+    --popover-foreground: 210 14% 93%;
 
-    --primary: 195 70% 50%;
-    --primary-foreground: 215 25% 9%;
+    --primary: 145 20% 54%;
+    --primary-foreground: 220 14% 10%;
 
-    --secondary: 215 20% 18%;
-    --secondary-foreground: 210 20% 90%;
+    --secondary: 220 10% 19%;
+    --secondary-foreground: 210 12% 88%;
 
-    --muted: 215 20% 18%;
-    --muted-foreground: 215 15% 60%;
+    --muted: 220 10% 18%;
+    --muted-foreground: 215 10% 63%;
 
-    --accent: 195 50% 20%;
-    --accent-foreground: 195 70% 70%;
+    --accent: 145 14% 21%;
+    --accent-foreground: 145 20% 76%;
 
-    --destructive: 0 62% 50%;
+    --destructive: 0 48% 50%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 215 20% 20%;
-    --input: 215 20% 20%;
-    --ring: 195 70% 50%;
+    --border: 220 10% 23%;
+    --input: 220 10% 23%;
+    --ring: 145 20% 54%;
 
-    --status-success: 142 70% 45%;
-    --status-success-bg: 142 50% 15%;
-    --status-success-foreground: 142 70% 70%;
+    --status-success: 145 24% 52%;
+    --status-success-bg: 145 16% 19%;
+    --status-success-foreground: 145 24% 76%;
 
-    --status-warning: 38 80% 55%;
-    --status-warning-bg: 38 50% 15%;
-    --status-warning-foreground: 38 80% 70%;
+    --status-warning: 36 48% 58%;
+    --status-warning-bg: 36 25% 19%;
+    --status-warning-foreground: 36 45% 76%;
 
-    --status-danger: 0 70% 55%;
-    --status-danger-bg: 0 50% 15%;
-    --status-danger-foreground: 0 70% 70%;
+    --status-danger: 0 48% 58%;
+    --status-danger-bg: 0 24% 19%;
+    --status-danger-foreground: 0 42% 76%;
 
     --sidebar-background: 215 25% 10%;
-    --sidebar-foreground: 210 20% 90%;
-    --sidebar-primary: 195 70% 50%;
-    --sidebar-primary-foreground: 215 25% 9%;
-    --sidebar-accent: 195 50% 18%;
-    --sidebar-accent-foreground: 195 70% 70%;
-    --sidebar-border: 215 20% 18%;
-    --sidebar-ring: 195 70% 50%;
+    --sidebar-foreground: 210 12% 88%;
+    --sidebar-primary: 145 20% 54%;
+    --sidebar-primary-foreground: 220 14% 10%;
+    --sidebar-accent: 145 14% 19%;
+    --sidebar-accent-foreground: 145 20% 76%;
+    --sidebar-border: 220 10% 21%;
+    --sidebar-ring: 145 20% 54%;
 
     /* Shadcn Chart colors */
-    --chart-1: 160 70% 45%;
-    --chart-2: 38 90% 55%;
-    --chart-3: 195 70% 50%;
-    --chart-4: 280 65% 65%;
-    --chart-5: 340 75% 60%;
+    --chart-1: 145 22% 58%;
+    --chart-2: 36 48% 62%;
+    --chart-3: 195 17% 61%;
+    --chart-4: 270 10% 65%;
+    --chart-5: 350 24% 62%;
   }
 }
 
@@ -146,7 +139,7 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+    font-family: 'Manrope', system-ui, sans-serif;
   }
 
   /* Prevent Radix UI Dialog / AlertDialog scroll lock layout shift (page jump) */
@@ -169,8 +162,23 @@
   h5,
   h6 {
     @apply font-semibold tracking-tight;
-    font-family: 'Space Grotesk', system-ui, sans-serif;
+    font-family: 'Manrope', system-ui, sans-serif;
   }
+}
+
+.landing-page h1,
+.landing-page .landing-heading {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+
+.landing-page .product-screen h1,
+.landing-page .product-screen h2,
+.landing-page .product-screen h3 {
+  font-family: 'Manrope', system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 @layer components {
@@ -357,7 +365,7 @@ html {
 
 .soundwave-bar {
   width: 4px;
-  background: linear-gradient(to top, #10b981, #34d399);
+  background: #58745e;
   border-radius: 9999px;
   animation: wave-bounce 1.2s ease-in-out infinite;
 }
@@ -461,9 +469,9 @@ body[style*="overflow"] {
   background: rgba(4, 6, 10, 0.35);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(16, 185, 129, 0.25);
+  background: rgba(69, 99, 77, 0.28);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(16, 185, 129, 0.45);
+  background: rgba(69, 99, 77, 0.45);
 }

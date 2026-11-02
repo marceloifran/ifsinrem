@@ -74,9 +74,6 @@ export const MonoRoundedFunnel: React.FC<MonoRoundedFunnelProps> = ({
         className
       )}
     >
-      {/* Background Glow */}
-      <div className="pointer-events-none absolute -right-16 -bottom-16 h-48 w-48 rounded-full bg-cyan-500/5 blur-3xl group-hover:bg-cyan-500/10 transition-all duration-500" />
-
       {/* Header */}
       <div className="flex items-start justify-between mb-5">
         <div>
@@ -113,7 +110,7 @@ export const MonoRoundedFunnel: React.FC<MonoRoundedFunnelProps> = ({
                     : "bg-slate-50/70 dark:bg-slate-950/50 border-slate-200/60 dark:border-slate-900"
                 )}
               >
-                {/* Gradient Rounded Bar */}
+                {/* Progress bar */}
                 <div className="flex items-center justify-between relative z-10 mb-2">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-slate-800 dark:text-white">
@@ -136,11 +133,7 @@ export const MonoRoundedFunnel: React.FC<MonoRoundedFunnelProps> = ({
                     initial={{ width: 0 }}
                     animate={{ width: `${widthPercent}%` }}
                     transition={{ duration: 0.6, delay: idx * 0.1 }}
-                    className={cn(
-                      "h-full rounded-full bg-gradient-to-r transition-all duration-300 shadow-sm",
-                      stage.colorFrom,
-                      stage.colorTo
-                    )}
+                    className="h-full rounded-full bg-primary transition-all duration-300"
                   />
                 </div>
 

@@ -713,7 +713,7 @@ export default function Dashboard() {
             </div>
 
             {/* AI Assistant Callout */}
-            <div className="bg-gradient-to-br from-emerald-500/10 to-purple-500/10 border border-emerald-500/30 rounded-2xl p-4 space-y-2">
+            <div className="bg-muted/50 border border-border rounded-2xl p-4 space-y-2">
               <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider block">
                 {t('dash.aiAssistant')}
               </span>

@@ -114,7 +114,7 @@ export default function Security() {
             <p className="text-slate-400 text-sm">Agendá una llamada con nuestro equipo técnico para resolver inquietudes antes de iniciar.</p>
             <a
               href="/#agendar-demo"
-              className="inline-flex items-center justify-center bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-6 py-3.5 rounded-xl text-sm transition-colors shadow-md"
+              className="inline-flex items-center justify-center bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-6 py-3.5 rounded-xl text-sm transition-colors shadow-md"
             >
               <Calendar className="w-4 h-4 mr-2" /> Ir al Calendario Embebido
             </a>

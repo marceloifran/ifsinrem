@@ -115,7 +115,7 @@ export function TransferDetailDialog({
             <div className="relative flex items-center justify-between">
               <div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-1 bg-border rounded-full" />
               <div
-                className={`absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-gradient-to-r from-blue-500 via-purple-500 to-emerald-500 rounded-full transition-all duration-500`}
+                className="absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-primary rounded-full transition-all duration-500"
                 style={{
                   width:
                     transfer.status === "borrador"

@@ -216,7 +216,7 @@ export function QRCameraScanner({
                   <div className="absolute -bottom-1 -left-1 w-5 h-5 border-b-4 border-l-4 border-emerald-400 rounded-bl-lg" />
                   <div className="absolute -bottom-1 -right-1 w-5 h-5 border-b-4 border-r-4 border-emerald-400 rounded-br-lg" />
 
-                  <div className="absolute left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent animate-bounce shadow-[0_0_12px_#34d399]" />
+                  <div className="absolute left-0 right-0 h-0.5 bg-emerald-400/70 animate-bounce" />
                 </div>
               </div>
 

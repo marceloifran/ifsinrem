@@ -278,7 +278,7 @@ export default function MobileReception() {
           <Button
             type="button"
             onClick={() => setIsScannerOpen(true)}
-            className="w-full h-12 bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm rounded-xl shadow-md flex items-center justify-center gap-2.5 transition-all hover:scale-[1.01]"
+            className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm rounded-xl shadow-sm flex items-center justify-center gap-2.5 transition-colors"
           >
             <Camera className="w-5 h-5 animate-pulse" />
             {t('recv.readyToScan')}

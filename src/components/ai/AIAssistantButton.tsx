@@ -1298,7 +1298,7 @@ export function AIAssistantButton() {
     <>
       <Button
         onClick={() => setOpen(true)}
-        className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-2xl z-50 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white border border-emerald-400/30 shadow-emerald-600/30 hover:scale-105 transition-all group"
+        className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg z-50 bg-primary hover:bg-primary/90 text-primary-foreground border border-border hover:scale-105 transition-all group"
         size="icon"
         title="Asistente de Operaciones IfsinRem"
       >
@@ -1311,7 +1311,7 @@ export function AIAssistantButton() {
           {/* Dialog Header */}
           <DialogHeader className="px-5 py-4 border-b border-slate-800/80 bg-[#090e1a]/90 backdrop-blur-md flex flex-row items-center justify-between space-y-0">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-inner">
+              <div className="w-9 h-9 rounded-xl bg-emerald-900/20 border border-emerald-700/30 flex items-center justify-center text-emerald-400">
                 <Sparkles className="w-5 h-5 text-emerald-400" />
               </div>
               <div className="text-left">
@@ -1353,7 +1353,7 @@ export function AIAssistantButton() {
             {messages.length === 0 ? (
               <div className="space-y-6 py-4">
                 <div className="text-center space-y-2 max-w-sm mx-auto pt-2">
-                  <div className="h-14 w-14 bg-gradient-to-br from-slate-900 to-[#0e1628] border border-slate-800 rounded-2xl flex items-center justify-center mx-auto shadow-inner text-emerald-400">
+                  <div className="h-14 w-14 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-center mx-auto text-emerald-400">
                     <Boxes className="w-7 h-7 text-emerald-400" />
                   </div>
                   <h3 className="font-bold text-white text-base">¡Hola! ¿Qué necesitás gestionar hoy?</h3>
@@ -1390,7 +1390,7 @@ export function AIAssistantButton() {
                     <div
                       className={`max-w-[88%] rounded-2xl px-4 py-2.5 text-sm ${
                         msg.role === "user"
-                          ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-br-xs shadow-md font-medium"
+                          ? "bg-emerald-700 text-white rounded-br-xs shadow-sm font-medium"
                           : "bg-slate-900/90 border border-slate-800/90 text-slate-100 rounded-bl-xs shadow-sm prose prose-sm dark:prose-invert max-w-none font-normal"
                       }`}
                     >
@@ -1414,7 +1414,7 @@ export function AIAssistantButton() {
 
                 {/* Pending Action Card */}
                 {pendingAction && !isLoading && (
-                  <div className="p-4 bg-gradient-to-b from-slate-900 to-emerald-950/20 border border-emerald-500/40 rounded-2xl space-y-3 shadow-xl">
+                  <div className="p-4 bg-slate-900 border border-emerald-700/40 rounded-2xl space-y-3 shadow-md">
                     <div className="flex items-center gap-2 text-xs font-bold text-emerald-400">
                       <Shield className="w-4 h-4 text-emerald-400 shrink-0" />
                       <span>Confirmación de Acción en Obra</span>
