@@ -55,23 +55,15 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useEPPItems, eppKeys } from "@/hooks/useEPPData";
 import { useQueryClient } from "@tanstack/react-query";
 import { ExcelImportModal } from "@/components/ExcelImportModal";
-import { 
-  getLocations 
-} from "@/services/locationService";
-import { 
-  getLocationStock, 
-  adjustLocationStock, 
-  getMovementsLog 
-} from "@/services/inventoryService";
-import { 
-  getTransfers 
-} from "@/services/transferService";
-import { 
-  Location, 
-  LocationStock, 
-  MovementLog, 
-  Transfer 
-} from "@/types/inventory";
+import { adjustLocationStock } from "@/services/inventoryService";
+import { LocationStock } from "@/types/inventory";
+import {
+  useOperationalLocations,
+  useOperationalStock,
+  useOperationalTransfers,
+  useOperationalMovements,
+  useInvalidateOperationalData,
+} from "@/hooks/useOperationalData";
 import {
   Search,
   Plus,
@@ -127,13 +119,13 @@ export default function EPPInventory() {
 
   const [activeTab, setActiveTab] = useState<string>("catalog");
 
-  // Locations & Location Stock State
-  const [locations, setLocations] = useState<Location[]>([]);
   const [selectedLocationId, setSelectedLocationId] = useState<string>("all");
-  const [locationStockData, setLocationStockData] = useState<LocationStock[]>([]);
-  const [inTransitTransfers, setInTransitTransfers] = useState<Transfer[]>([]);
-  const [movements, setMovements] = useState<MovementLog[]>([]);
-  const [isLoadingOperational, setIsLoadingOperational] = useState(false);
+  const { data: locations = [], isLoading: loadingLocations } = useOperationalLocations(companyId);
+  const { data: locationStockData = [], isLoading: loadingStock } = useOperationalStock(companyId);
+  const { data: inTransitTransfers = [], isLoading: loadingTransfers } = useOperationalTransfers(companyId, "en_transito");
+  const { data: movements = [], isLoading: loadingMovements } = useOperationalMovements(companyId, 50);
+  const isLoadingOperational = loadingLocations || loadingStock || loadingTransfers || loadingMovements;
+  const refreshOperationalData = useInvalidateOperationalData(companyId);
 
   // Stock Adjustment Modal
   const [adjustModalOpen, setAdjustModalOpen] = useState(false);
@@ -185,42 +177,17 @@ export default function EPPInventory() {
   const [certificationBody, setCertificationBody] = useState("IRAM 3620");
   const [certificationNumber, setCertificationNumber] = useState("");
 
-  // Load Operational Data (Locations, Stock, Movements)
-  const loadOperationalData = async () => {
-    if (!companyId) return;
-    setIsLoadingOperational(true);
-    try {
-      const [locs, stockList, transfersList, movs] = await Promise.all([
-        getLocations(companyId),
-        getLocationStock(companyId),
-        getTransfers(companyId, "en_transito"),
-        getMovementsLog(companyId, 50),
-      ]);
-      setLocations(locs);
-      setLocationStockData(stockList);
-      setInTransitTransfers(transfersList);
-      setMovements(movs);
-
-      // Check query param for location
-      const queryLoc = searchParams.get("location");
-      if (queryLoc) {
-        setSelectedLocationId(queryLoc);
-        setActiveTab("locations");
-      }
-    } catch (err) {
-      console.error("Error al cargar datos operacionales:", err);
-    } finally {
-      setIsLoadingOperational(false);
-    }
-  };
-
   useEffect(() => {
-    loadOperationalData();
-  }, [companyId, searchParams]);
+    const queryLoc = searchParams.get("location");
+    if (queryLoc) {
+      setSelectedLocationId(queryLoc);
+      setActiveTab("locations");
+    }
+  }, [searchParams]);
 
   const loadItems = async () => {
     await queryClient.invalidateQueries({ queryKey: eppKeys.all });
-    loadOperationalData();
+    await refreshOperationalData();
   };
 
   const handleLogout = async () => {
@@ -371,7 +338,7 @@ export default function EPPInventory() {
       });
       toast.success("Stock ajustado y registrado en la cadena de auditoría.");
       setAdjustModalOpen(false);
-      loadOperationalData();
+      refreshOperationalData();
     } catch (err: any) {
       console.error("Error al ajustar stock:", err);
       toast.error(err.message || "Error al ajustar inventario.");
@@ -416,14 +383,14 @@ export default function EPPInventory() {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs px-2.5 py-0.5 rounded-full font-medium flex items-center gap-1">
-                <Boxes className="w-3 h-3" /> Control de Stock & Materiales
+                <Boxes className="w-3 h-3" /> {language === 'en' ? "Stock & Materials Control" : "Control de Stock & Materiales"}
               </span>
             </div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-              Hub de Inventario y Movimientos
+              {language === 'en' ? "Inventory & Movement Hub" : "Hub de Inventario y Movimientos"}
             </h1>
             <p className="text-sm text-slate-400 dark:text-slate-500">
-              Controla el catálogo, existencias por sede física, mercadería en tránsito y trazabilidad.
+              {language === 'en' ? "Control catalog, stock by physical location, in-transit cargo and audit traceability." : "Controla el catálogo, existencias por sede física, mercadería en tránsito y trazabilidad."}
             </p>
           </div>
 
@@ -434,7 +401,7 @@ export default function EPPInventory() {
               className="gap-2 rounded-xl h-10 px-3.5 border-border font-medium text-xs sm:text-sm"
             >
               <Truck className="w-4 h-4 text-purple-400" />
-              Transferencias
+              {language === 'en' ? "Transfers" : "Transferencias"}
             </Button>
             {canManageInventario && (
               <>
@@ -450,7 +417,7 @@ export default function EPPInventory() {
                   onClick={handleOpenAdd}
                   className="bg-emerald-600 hover:bg-emerald-500 text-white gap-2 rounded-xl h-10 px-4 font-semibold text-xs sm:text-sm shadow-sm"
                 >
-                  <Plus size={16} /> Catalogar Ítem
+                  <Plus size={16} /> {language === 'en' ? "Catalog Item" : "Catalogar Ítem"}
                 </Button>
               </>
             )}
@@ -462,19 +429,19 @@ export default function EPPInventory() {
           <TabsList className="bg-card border border-border p-1 rounded-2xl grid grid-cols-2 sm:grid-cols-4 gap-1 h-auto">
             <TabsTrigger value="catalog" className="text-xs sm:text-sm py-2.5 rounded-xl gap-2 font-medium">
               <Boxes className="w-4 h-4 text-emerald-400" />
-              Catálogo General {loading ? "" : `(${items.length})`}
+              {language === 'en' ? "General Catalog" : "Catálogo General"} {loading ? "" : `(${items.length})`}
             </TabsTrigger>
             <TabsTrigger value="locations" className="text-xs sm:text-sm py-2.5 rounded-xl gap-2 font-medium">
               <Building2 className="w-4 h-4 text-blue-400" />
-              Stock por Sede {isLoadingOperational ? "" : `(${locations.length})`}
+              {language === 'en' ? "Stock by Location" : "Stock por Sede"} {isLoadingOperational ? "" : `(${locations.length})`}
             </TabsTrigger>
             <TabsTrigger value="in_transit" className="text-xs sm:text-sm py-2.5 rounded-xl gap-2 font-medium">
               <Truck className="w-4 h-4 text-purple-400" />
-              En Tránsito {isLoadingOperational ? "" : `(${inTransitCount})`}
+              {language === 'en' ? "In Transit" : "En Tránsito"} {isLoadingOperational ? "" : `(${inTransitCount})`}
             </TabsTrigger>
             <TabsTrigger value="movements" className="text-xs sm:text-sm py-2.5 rounded-xl gap-2 font-medium">
               <History className="w-4 h-4 text-amber-400" />
-              Trazabilidad Log {isLoadingOperational ? "" : `(${movements.length})`}
+              {language === 'en' ? "Traceability Log" : "Trazabilidad Log"} {isLoadingOperational ? "" : `(${movements.length})`}
             </TabsTrigger>
           </TabsList>
 
@@ -487,7 +454,7 @@ export default function EPPInventory() {
               <div className="relative sm:col-span-2">
                 <Search className="absolute left-3.5 top-3.5 h-4.5 w-4.5 text-muted-foreground" />
                 <Input
-                  placeholder="Buscar por nombre, modelo, marca o categoría..."
+                  placeholder={language === 'en' ? "Search by name, model, brand or category..." : "Buscar por nombre, modelo, marca o categoría..."}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="pl-10 h-11 bg-card border-border rounded-xl text-sm"
@@ -496,10 +463,10 @@ export default function EPPInventory() {
               <div>
                 <Select value={categoryFilter} onValueChange={setCategoryFilter}>
                   <SelectTrigger className="w-full h-11 px-3 rounded-xl border border-border bg-card text-xs sm:text-sm text-foreground">
-                    <SelectValue placeholder="Todas las categorías" />
+                    <SelectValue placeholder={language === 'en' ? "All categories" : "Todas las categorías"} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">Todas las categorías</SelectItem>
+                    <SelectItem value="all">{language === 'en' ? "All categories" : "Todas las categorías"}</SelectItem>
                     {CATEGORIES.map((cat) => (
                       <SelectItem key={cat.value} value={cat.value}>
                         {cat.label}
@@ -527,11 +494,15 @@ export default function EPPInventory() {
               ) : filteredItems.length === 0 ? (
                 <div className="p-12 text-center text-muted-foreground flex flex-col items-center justify-center">
                   <Boxes size={40} className="text-muted-foreground/40 mb-3" />
-                  <p className="font-semibold text-foreground text-base mb-1">No se encontraron artículos</p>
-                  <p className="text-xs text-muted-foreground mb-4">Cargá artículos a tu inventario para poder asignarlos o transferirlos.</p>
+                  <p className="font-semibold text-foreground text-base mb-1">
+                    {language === 'en' ? "No items found" : "No se encontraron artículos"}
+                  </p>
+                  <p className="text-xs text-muted-foreground mb-4">
+                    {language === 'en' ? "Add items to your inventory to assign or transfer them." : "Cargá artículos a tu inventario para poder asignarlos o transferirlos."}
+                  </p>
                   {canManageInventario && (
                     <Button onClick={handleOpenAdd} variant="outline" className="rounded-xl border-border">
-                      Catalogar Ítem
+                      {language === 'en' ? "Catalog Item" : "Catalogar Ítem"}
                     </Button>
                   )}
                 </div>
@@ -542,11 +513,11 @@ export default function EPPInventory() {
                     <Table>
                       <TableHeader className="bg-muted/40 border-b border-border">
                         <TableRow>
-                          <TableHead className="font-bold">Ítem / Descripción</TableHead>
-                          <TableHead className="font-bold">Marca / Modelo</TableHead>
-                          <TableHead className="font-bold">Tipo / Certificación</TableHead>
-                          <TableHead className="font-bold text-center">Stock Global</TableHead>
-                          <TableHead className="text-right font-bold">Acciones</TableHead>
+                          <TableHead className="font-bold">{language === 'en' ? "Item / Description" : "Ítem / Descripción"}</TableHead>
+                          <TableHead className="font-bold">{language === 'en' ? "Brand / Model" : "Marca / Modelo"}</TableHead>
+                          <TableHead className="font-bold">{language === 'en' ? "Type / Certification" : "Tipo / Certificación"}</TableHead>
+                          <TableHead className="font-bold text-center">{language === 'en' ? "Global Stock" : "Stock Global"}</TableHead>
+                          <TableHead className="text-right font-bold">{language === 'en' ? "Actions" : "Acciones"}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -569,7 +540,9 @@ export default function EPPInventory() {
                               </TableCell>
                               <TableCell>
                                 <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded border bg-emerald-500/10 text-emerald-400 border-emerald-500/20 whitespace-nowrap shrink-0">
-                                  {item.certified === "Si" ? "Homologado (IRAM/SRT)" : "Estándar"}
+                                  {item.certified === "Si" 
+                                    ? (language === "en" ? "Certified (IRAM/SRT)" : "Homologado (IRAM/SRT)") 
+                                    : (language === "en" ? "Standard" : "Estándar")}
                                 </span>
                               </TableCell>
                               <TableCell className="text-center">
@@ -588,7 +561,7 @@ export default function EPPInventory() {
                                       variant="ghost"
                                       size="icon"
                                       onClick={() => handleOpenEdit(item)}
-                                      title="Editar"
+                                      title={language === "en" ? "Edit" : "Editar"}
                                       className="h-8 w-8 text-muted-foreground hover:text-foreground"
                                     >
                                       <Edit2 size={13} />
@@ -597,14 +570,16 @@ export default function EPPInventory() {
                                       variant="ghost"
                                       size="icon"
                                       onClick={() => handleDelete(item.id, item.name)}
-                                      title="Eliminar"
+                                      title={language === "en" ? "Delete" : "Eliminar"}
                                       className="h-8 w-8 text-muted-foreground hover:text-red-400"
                                     >
                                       <Trash2 size={13} />
                                     </Button>
                                   </div>
                                 ) : (
-                                  <span className="text-xs text-muted-foreground">Solo lectura</span>
+                                  <span className="text-xs text-muted-foreground">
+                                    {language === "en" ? "Read only" : "Solo lectura"}
+                                  </span>
                                 )}
                               </TableCell>
                             </TableRow>
@@ -617,7 +592,7 @@ export default function EPPInventory() {
                   {/* Mobile Card Grid */}
                   <div className="block md:hidden divide-y divide-border">
                     {filteredItems.map((item) => {
-                      const catLabel = CATEGORIES.find((c) => c.value === item.category)?.label || "Otro";
+                      const catLabel = CATEGORIES.find((c) => c.value === item.category)?.label || (language === "en" ? "Other" : "Otro");
                       return (
                         <div key={item.id} className="p-4 space-y-3 bg-card">
                           <div className="flex items-start justify-between gap-2">
@@ -645,7 +620,9 @@ export default function EPPInventory() {
 
                           <div className="flex items-center justify-between pt-2 border-t border-border/50">
                             <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded border bg-emerald-500/10 text-emerald-400 border-emerald-500/20 whitespace-nowrap">
-                              {item.certified === "Si" ? "Homologado (IRAM/SRT)" : "Estándar"}
+                              {item.certified === "Si" 
+                                ? (language === "en" ? "Certified (IRAM/SRT)" : "Homologado (IRAM/SRT)") 
+                                : (language === "en" ? "Standard" : "Estándar")}
                             </span>
 
                             {canManageInventario ? (
@@ -656,7 +633,7 @@ export default function EPPInventory() {
                                   onClick={() => handleOpenEdit(item)}
                                   className="h-8 text-xs gap-1 rounded-xl text-muted-foreground hover:text-foreground"
                                 >
-                                  <Edit2 size={12} /> Editar
+                                  <Edit2 size={12} /> {language === "en" ? "Edit" : "Editar"}
                                 </Button>
                                 <Button
                                   variant="ghost"
@@ -668,7 +645,9 @@ export default function EPPInventory() {
                                 </Button>
                               </div>
                             ) : (
-                              <span className="text-xs text-muted-foreground">Solo lectura</span>
+                              <span className="text-xs text-muted-foreground">
+                                {language === "en" ? "Read only" : "Solo lectura"}
+                              </span>
                             )}
                           </div>
                         </div>
@@ -688,16 +667,18 @@ export default function EPPInventory() {
               <div className="flex items-center gap-2 w-full sm:w-auto">
                 <MapPin className="w-4 h-4 text-emerald-400" />
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Filtrar por Sede Física:
+                  {language === 'en' ? "Filter by Physical Location:" : "Filtrar por Sede Física:"}
                 </span>
               </div>
 
               <Select value={selectedLocationId} onValueChange={setSelectedLocationId}>
                 <SelectTrigger className="w-full sm:w-72 bg-background">
-                  <SelectValue placeholder="Selecciona una sede..." />
+                  <SelectValue placeholder={language === 'en' ? "Select a location..." : "Selecciona una sede..."} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Todas las Sedes {isLoadingOperational ? "" : `(${locations.length})`}</SelectItem>
+                  <SelectItem value="all">
+                    {language === 'en' ? "All Locations" : "Todas las Sedes"} {isLoadingOperational ? "" : `(${locations.length})`}
+                  </SelectItem>
                   {locations.map((loc) => (
                     <SelectItem key={loc.id} value={loc.id}>
                       {loc.name} {loc.code ? `(${loc.code})` : ""}
@@ -723,8 +704,12 @@ export default function EPPInventory() {
               ) : filteredLocationStock.length === 0 ? (
                 <div className="p-12 text-center text-muted-foreground">
                   <Building2 className="w-10 h-10 text-muted-foreground/40 mx-auto mb-2" />
-                  <p className="font-semibold text-foreground">No hay stock registrado en esta sede</p>
-                  <p className="text-xs mt-1">Realiza una transferencia hacia esta ubicación para registrar existencias.</p>
+                  <p className="font-semibold text-foreground">
+                    {language === 'en' ? "No stock recorded at this location" : "No hay stock registrado en esta sede"}
+                  </p>
+                  <p className="text-xs mt-1">
+                    {language === 'en' ? "Perform a transfer to this location to record inventory." : "Realiza una transferencia hacia esta ubicación para registrar existencias."}
+                  </p>
                 </div>
               ) : (
                 <>
@@ -733,11 +718,11 @@ export default function EPPInventory() {
                     <Table>
                       <TableHeader className="bg-muted/40 border-b border-border">
                         <TableRow>
-                          <TableHead className="font-bold">Sede / Ubicación</TableHead>
-                          <TableHead className="font-bold">Producto</TableHead>
-                          <TableHead className="font-bold">Tipo</TableHead>
-                          <TableHead className="font-bold text-center">Stock Físico</TableHead>
-                          <TableHead className="text-right font-bold">Ajuste de Pañol</TableHead>
+                          <TableHead className="font-bold">{language === 'en' ? "Location / Facility" : "Sede / Ubicación"}</TableHead>
+                          <TableHead className="font-bold">{language === 'en' ? "Product" : "Producto"}</TableHead>
+                          <TableHead className="font-bold">{language === 'en' ? "Type" : "Tipo"}</TableHead>
+                          <TableHead className="font-bold text-center">{language === 'en' ? "Physical Stock" : "Stock Físico"}</TableHead>
+                          <TableHead className="text-right font-bold">{language === 'en' ? "Toolroom Adjustment" : "Ajuste de Pañol"}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -770,7 +755,7 @@ export default function EPPInventory() {
                                   onClick={() => openAdjustModal(row)}
                                   className="h-8 text-xs gap-1 border-border"
                                 >
-                                  <SlidersHorizontal className="w-3 h-3" /> Ajustar Conteo
+                                  <SlidersHorizontal className="w-3 h-3" /> {language === 'en' ? "Adjust Count" : "Ajustar Conteo"}
                                 </Button>
                               )}
                             </TableCell>
@@ -810,7 +795,7 @@ export default function EPPInventory() {
                               onClick={() => openAdjustModal(row)}
                               className="w-full h-8 text-xs gap-1.5 border-border rounded-xl"
                             >
-                              <SlidersHorizontal className="w-3 h-3 text-emerald-400" /> Ajustar Conteo Físico
+                              <SlidersHorizontal className="w-3 h-3 text-emerald-400" /> {language === 'en' ? "Adjust Physical Count" : "Ajustar Conteo Físico"}
                             </Button>
                           </div>
                         )}
@@ -831,10 +816,12 @@ export default function EPPInventory() {
                 <div>
                   <h3 className="font-bold text-base text-foreground flex items-center gap-2">
                     <Truck className="w-5 h-5 text-purple-400" />
-                    Mercadería Viajando en Ruta
+                    {language === 'en' ? "Cargo In Transit" : "Mercadería Viajando en Ruta"}
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Materiales que salieron de un depósito origen y están pendientes de confirmación en destino.
+                    {language === 'en' 
+                      ? "Materials dispatched from origin warehouse pending confirmation at destination." 
+                      : "Materiales que salieron de un depósito origen y están pendientes de confirmación en destino."}
                   </p>
                 </div>
 
@@ -843,7 +830,7 @@ export default function EPPInventory() {
                   onClick={() => navigate("/transferencias")}
                   className="bg-purple-600 hover:bg-purple-500 text-white text-xs gap-1 rounded-xl h-9"
                 >
-                  Ver Transferencias <ArrowRight className="w-3.5 h-3.5" />
+                  {language === 'en' ? "View Transfers" : "Ver Transferencias"} <ArrowRight className="w-3.5 h-3.5" />
                 </Button>
               </div>
 
@@ -859,8 +846,12 @@ export default function EPPInventory() {
               ) : inTransitTransfers.length === 0 ? (
                 <div className="bg-background/40 border border-dashed border-border rounded-xl p-8 text-center">
                   <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto mb-2" />
-                  <p className="text-sm font-semibold text-foreground">No hay transferencias en tránsito actualmente</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Toda la mercadería despachada ha sido recibida en destino.</p>
+                  <p className="text-sm font-semibold text-foreground">
+                    {language === 'en' ? "No transfers currently in transit" : "No hay transferencias en tránsito actualmente"}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {language === 'en' ? "All dispatched items have been received at destination." : "Toda la mercadería despachada ha sido recibida en destino."}
+                  </p>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -877,7 +868,7 @@ export default function EPPInventory() {
                           <span className="text-emerald-400 font-bold">{t.destination_location_name}</span>
                         </div>
                         <span className="text-[11px] text-muted-foreground mt-0.5 block">
-                          Despachado: {new Date(t.created_at).toLocaleDateString()} · {t.items?.length || 0} ítems ({t.total_units_dispatched || 0} unidades)
+                          {language === 'en' ? "Dispatched" : "Despachado"}: {new Date(t.created_at).toLocaleDateString(language === 'en' ? "en-US" : "es-AR")} · {t.items?.length || 0} {language === 'en' ? "items" : "ítems"} ({t.total_units_dispatched || 0} {language === 'en' ? "units" : "unidades"})
                         </span>
                       </div>
 
@@ -886,7 +877,7 @@ export default function EPPInventory() {
                         onClick={() => navigate(`/recepcion/${t.tracking_code}`)}
                         className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs gap-1 w-full sm:w-auto rounded-xl h-9 font-semibold"
                       >
-                        Recibir en Campo <ArrowRight className="w-3 h-3" />
+                        {language === 'en' ? "Receive in Field" : "Recibir en Campo"} <ArrowRight className="w-3 h-3" />
                       </Button>
                     </div>
                   ))}
@@ -903,7 +894,7 @@ export default function EPPInventory() {
               <div className="p-4 bg-muted/40 border-b border-border">
                 <h3 className="font-bold text-sm text-foreground flex items-center gap-1.5">
                   <History className="w-4 h-4 text-amber-400" />
-                  Cadena de Custodia y Auditoría Inmutable de Movimientos
+                  {language === 'en' ? "Chain of Custody & Immutable Movement Audit" : "Cadena de Custodia y Auditoría Inmutable de Movimientos"}
                 </h3>
               </div>
 
@@ -922,8 +913,14 @@ export default function EPPInventory() {
               ) : movements.length === 0 ? (
                 <div className="p-12 text-center text-muted-foreground">
                   <History className="w-10 h-10 text-muted-foreground/40 mx-auto mb-2" />
-                  <p className="text-sm font-semibold">Sin registros de auditoría aún</p>
-                  <p className="text-xs mt-0.5">Los despachos, recepciones y entregas de EPP se registrarán automáticamente aquí.</p>
+                  <p className="text-sm font-semibold">
+                    {language === 'en' ? "No audit records yet" : "Sin registros de auditoría aún"}
+                  </p>
+                  <p className="text-xs mt-0.5">
+                    {language === 'en' 
+                      ? "Dispatches, receptions, and PPE deliveries will be automatically logged here." 
+                      : "Los despachos, recepciones y entregas de EPP se registrarán automáticamente aquí."}
+                  </p>
                 </div>
               ) : (
                 <>
@@ -932,19 +929,19 @@ export default function EPPInventory() {
                     <Table>
                       <TableHeader className="bg-muted/20 border-b border-border">
                         <TableRow>
-                          <TableHead className="font-bold">Fecha / Hora</TableHead>
-                          <TableHead className="font-bold">Tipo de Movimiento</TableHead>
-                          <TableHead className="font-bold">Producto / Material</TableHead>
-                          <TableHead className="font-bold text-center">Cantidad</TableHead>
-                          <TableHead className="font-bold">Origen &rarr; Destino</TableHead>
-                          <TableHead className="font-bold">Responsable</TableHead>
+                          <TableHead className="font-bold">{language === 'en' ? "Date / Time" : "Fecha / Hora"}</TableHead>
+                          <TableHead className="font-bold">{language === 'en' ? "Movement Type" : "Tipo de Movimiento"}</TableHead>
+                          <TableHead className="font-bold">{language === 'en' ? "Product / Material" : "Producto / Material"}</TableHead>
+                          <TableHead className="font-bold text-center">{language === 'en' ? "Quantity" : "Cantidad"}</TableHead>
+                          <TableHead className="font-bold">{language === 'en' ? "Origin → Destination" : "Origen → Destino"}</TableHead>
+                          <TableHead className="font-bold">{language === 'en' ? "Responsible" : "Responsable"}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {movements.map((m) => (
                           <TableRow key={m.id} className="hover:bg-muted/20 border-b border-border/50 text-xs">
                             <TableCell className="font-mono text-muted-foreground">
-                              {new Date(m.created_at).toLocaleString()}
+                              {new Date(m.created_at).toLocaleString(language === 'en' ? "en-US" : "es-AR")}
                             </TableCell>
                             <TableCell>
                               <span className="font-semibold text-foreground uppercase text-[10px] px-2 py-0.5 rounded bg-background border border-border">
@@ -969,7 +966,7 @@ export default function EPPInventory() {
                               )}
                             </TableCell>
                             <TableCell className="text-muted-foreground">
-                              {m.responsible_name || m.employee_name || "Sistema"}
+                              {m.responsible_name || m.employee_name || (language === 'en' ? "System" : "Sistema")}
                             </TableCell>
                           </TableRow>
                         ))}
@@ -986,7 +983,7 @@ export default function EPPInventory() {
                             {m.movement_type.replace(/_/g, " ")}
                           </span>
                           <span className="font-mono text-muted-foreground text-[11px]">
-                            {new Date(m.created_at).toLocaleDateString()} {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            {new Date(m.created_at).toLocaleDateString(language === 'en' ? "en-US" : "es-AR")} {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                           </span>
                         </div>
 
@@ -1006,7 +1003,7 @@ export default function EPPInventory() {
                         )}
 
                         <div className="text-[11px] text-muted-foreground pt-1 border-t border-border/40">
-                          Responsable: <strong className="text-foreground">{m.responsible_name || m.employee_name || "Sistema"}</strong>
+                          {language === 'en' ? "Responsible" : "Responsable"}: <strong className="text-foreground">{m.responsible_name || m.employee_name || (language === 'en' ? "System" : "Sistema")}</strong>
                         </div>
                       </div>
                     ))}
@@ -1023,23 +1020,25 @@ export default function EPPInventory() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <SlidersHorizontal className="w-5 h-5 text-emerald-400" />
-              Ajuste de Conteo Físico en Pañol
+              {language === 'en' ? "Physical Count Adjustment in Toolroom" : "Ajuste de Conteo Físico en Pañol"}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Ingresa la cantidad física real observada en el depósito para registrar la auditoría.
+              {language === 'en' 
+                ? "Enter the actual physical count observed in the warehouse to record the audit log." 
+                : "Ingresa la cantidad física real observada en el depósito para registrar la auditoría."}
             </DialogDescription>
           </DialogHeader>
 
           {stockToAdjust && (
             <form onSubmit={handleSaveAdjustment} className="space-y-4 py-2">
               <div className="bg-background/80 p-3 rounded-xl border border-border text-xs space-y-1">
-                <div>Sede: <strong className="text-foreground">{stockToAdjust.location_name}</strong></div>
-                <div>Producto: <strong className="text-foreground">{stockToAdjust.item_name}</strong></div>
-                <div>Stock registrado actual: <strong className="text-emerald-400">{stockToAdjust.quantity} {stockToAdjust.item_unit}</strong></div>
+                <div>{language === 'en' ? "Location" : "Sede"}: <strong className="text-foreground">{stockToAdjust.location_name}</strong></div>
+                <div>{language === 'en' ? "Product" : "Producto"}: <strong className="text-foreground">{stockToAdjust.item_name}</strong></div>
+                <div>{language === 'en' ? "Current recorded stock" : "Stock registrado actual"}: <strong className="text-emerald-400">{stockToAdjust.quantity} {stockToAdjust.item_unit}</strong></div>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="adj-qty">Nueva Cantidad Real en Mano *</Label>
+                <Label htmlFor="adj-qty">{language === 'en' ? "New Actual Quantity on Hand *" : "Nueva Cantidad Real en Mano *"}</Label>
                 <Input
                   id="adj-qty"
                   type="number"
@@ -1052,10 +1051,10 @@ export default function EPPInventory() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="adj-reason">Motivo del Ajuste *</Label>
+                <Label htmlFor="adj-reason">{language === 'en' ? "Adjustment Reason *" : "Motivo del Ajuste *"}</Label>
                 <Input
                   id="adj-reason"
-                  placeholder="Ej: Recuento físico, rotura accidental, donación..."
+                  placeholder={language === 'en' ? "e.g. Physical inventory count, accidental damage, donation..." : "Ej: Recuento físico, rotura accidental, donación..."}
                   value={adjustReason}
                   onChange={(e) => setAdjustReason(e.target.value)}
                   required
@@ -1064,10 +1063,10 @@ export default function EPPInventory() {
 
               <DialogFooter className="pt-2">
                 <Button type="button" variant="outline" onClick={() => setAdjustModalOpen(false)}>
-                  Cancelar
+                  {language === 'en' ? "Cancel" : "Cancelar"}
                 </Button>
                 <Button type="submit" disabled={isAdjusting} className="bg-emerald-600 hover:bg-emerald-500 text-white">
-                  {isAdjusting ? "Guardando..." : "Guardar Ajuste"}
+                  {isAdjusting ? (language === 'en' ? "Saving..." : "Guardando...") : (language === 'en' ? "Save Adjustment" : "Guardar Ajuste")}
                 </Button>
               </DialogFooter>
             </form>
@@ -1081,14 +1080,14 @@ export default function EPPInventory() {
           <DialogHeader>
             <DialogTitle>{t("inventory.catalogItem")}</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Completa los datos técnicos y de homologación del material o EPP.
+              {language === 'en' ? "Fill in the technical and certification details of the material or PPE." : "Completa los datos técnicos y de homologación del material o EPP."}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveAdd} className="space-y-4">
             <div>
               <Label>{t("inventory.colItem")} *</Label>
               <Input
-                placeholder="Ej. Casco de Seguridad Minero"
+                placeholder={language === 'en' ? "e.g. Hard Hat / Safety Helmet" : "Ej. Casco de Seguridad Minero"}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -1098,7 +1097,7 @@ export default function EPPInventory() {
               <Label>{t("inventory.category")}</Label>
               <Select value={category} onValueChange={setCategory}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Selecciona categoría..." />
+                  <SelectValue placeholder={language === 'en' ? "Select category..." : "Selecciona categoría..."} />
                 </SelectTrigger>
                 <SelectContent>
                   {CATEGORIES.map((cat) => (
@@ -1129,7 +1128,7 @@ export default function EPPInventory() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>Stock Inicial Global</Label>
+                <Label>{language === 'en' ? "Initial Global Stock" : "Stock Inicial Global"}</Label>
                 <Input
                   type="number"
                   min="0"
@@ -1144,18 +1143,18 @@ export default function EPPInventory() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Si">Homologado (Sí)</SelectItem>
-                    <SelectItem value="No">No</SelectItem>
+                    <SelectItem value="Si">{language === 'en' ? "Certified (Yes)" : "Homologado (Sí)"}</SelectItem>
+                    <SelectItem value="No">{language === 'en' ? "No" : "No"}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsOpenAdd(false)}>
-                Cancelar
+                {language === 'en' ? "Cancel" : "Cancelar"}
               </Button>
               <Button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                Guardar
+                {language === 'en' ? "Save" : "Guardar"}
               </Button>
             </DialogFooter>
           </form>
@@ -1168,7 +1167,7 @@ export default function EPPInventory() {
           <DialogHeader>
             <DialogTitle>{t("inventory.editItem")}</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Actualiza la información técnica, certificación o stock base del ítem.
+              {language === 'en' ? "Update technical data, certification or base stock of the item." : "Actualiza la información técnica, certificación o stock base del ítem."}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveEdit} className="space-y-4">
@@ -1184,7 +1183,7 @@ export default function EPPInventory() {
               <Label>{t("inventory.category")}</Label>
               <Select value={category} onValueChange={setCategory}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Selecciona categoría..." />
+                  <SelectValue placeholder={language === 'en' ? "Select category..." : "Selecciona categoría..."} />
                 </SelectTrigger>
                 <SelectContent>
                   {CATEGORIES.map((cat) => (
@@ -1213,10 +1212,10 @@ export default function EPPInventory() {
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsOpenEdit(false)}>
-                Cancelar
+                {language === 'en' ? "Cancel" : "Cancelar"}
               </Button>
               <Button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                Guardar Cambios
+                {language === 'en' ? "Save Changes" : "Guardar Cambios"}
               </Button>
             </DialogFooter>
           </form>
@@ -1227,15 +1226,15 @@ export default function EPPInventory() {
       <AlertDialog open={Boolean(itemToDelete)} onOpenChange={(open) => !open && setItemToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>¿Eliminar elemento?</AlertDialogTitle>
+            <AlertDialogTitle>{language === 'en' ? "Delete item?" : "¿Eliminar elemento?"}</AlertDialogTitle>
             <AlertDialogDescription>
-              ¿Seguro que deseas eliminar <strong>{itemToDelete?.name}</strong>?
+              {language === 'en' ? "Are you sure you want to delete" : "¿Seguro que deseas eliminar"} <strong>{itemToDelete?.name}</strong>?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel>{language === 'en' ? "Cancel" : "Cancelar"}</AlertDialogCancel>
             <AlertDialogAction onClick={confirmDelete} className="bg-red-600 hover:bg-red-700 text-white">
-              Eliminar
+              {language === 'en' ? "Delete" : "Eliminar"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

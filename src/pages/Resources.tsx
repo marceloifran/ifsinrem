@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
-import { openCalDemo } from "@/utils/cal";
 
 const articles = [
   {
@@ -98,12 +97,12 @@ export default function Resources() {
 
         {/* Callout */}
         <section className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
-          <div className="bg-gradient-to-r from-emerald-950/60 to-slate-900 border border-emerald-500/30 rounded-3xl p-8 text-center space-y-4">
+          <div className="bg-[#1d2721] border border-slate-700 rounded-3xl p-8 text-center space-y-4">
             <h2 className="text-2xl font-bold text-white">¿Querés asesoramiento para tu caso específico?</h2>
             <p className="text-slate-350 text-sm">Agendá una breve sesión comercial para ver la plataforma en funcionamiento.</p>
             <a
               href="/#agendar-demo"
-              className="inline-flex items-center justify-center bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-6 py-3.5 rounded-xl text-sm transition-colors shadow-md"
+              className="inline-flex items-center justify-center bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-6 py-3.5 rounded-xl text-sm transition-colors shadow-md"
             >
               <Calendar className="w-4 h-4 mr-2" /> Ir al Calendario Embebido
             </a>

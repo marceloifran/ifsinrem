@@ -10,7 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Transfer, TransferStatus } from "@/types/inventory";
 import { 
   TRANSFER_STATUS_CONFIG, 
-  generateTransferQR 
+  generateTransferQR,
+  getTransferEvidenceUrl,
 } from "@/services/transferService";
 import { 
   Truck, 
@@ -44,12 +45,40 @@ export function TransferDetailDialog({
 }: TransferDetailDialogProps) {
   const navigate = useNavigate();
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
+  const [evidenceUrls, setEvidenceUrls] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (transfer?.tracking_code) {
       generateTransferQR(transfer.tracking_code).then(setQrDataUrl);
     }
   }, [transfer?.tracking_code]);
+
+  useEffect(() => {
+    if (!open || !transfer) return;
+
+    let active = true;
+    setEvidenceUrls({});
+    const loadEvidence = async () => {
+      const entries = await Promise.all(
+        (transfer.exceptions || [])
+          .filter((exception) => exception.photo_evidence_url)
+          .map(async (exception) => [
+            exception.id,
+            await getTransferEvidenceUrl(exception.photo_evidence_url!),
+          ] as const),
+      );
+      if (active) setEvidenceUrls(Object.fromEntries(entries));
+    };
+
+    loadEvidence().catch((error) => {
+      console.error("Error al cargar las imágenes de evidencia de la transferencia:", error);
+      toast.error("No se pudieron cargar las imágenes de evidencia.");
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [open, transfer]);
 
   if (!transfer) return null;
 
@@ -115,7 +144,7 @@ export function TransferDetailDialog({
             <div className="relative flex items-center justify-between">
               <div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-1 bg-border rounded-full" />
               <div
-                className={`absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-gradient-to-r from-blue-500 via-purple-500 to-emerald-500 rounded-full transition-all duration-500`}
+                className="absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-primary rounded-full transition-all duration-500"
                 style={{
                   width:
                     transfer.status === "borrador"
@@ -295,6 +324,20 @@ export function TransferDetailDialog({
                       </span>
                     </div>
                     {ex.notes && <p className="text-muted-foreground mt-1">{ex.notes}</p>}
+                    {ex.photo_evidence_url && evidenceUrls[ex.id] && (
+                      <a
+                        href={evidenceUrls[ex.id]}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-2 inline-flex"
+                      >
+                        <img
+                          src={evidenceUrls[ex.id]}
+                          alt={`Evidencia de ${ex.exception_type}`}
+                          className="max-h-48 max-w-full rounded-lg border border-border object-contain"
+                        />
+                      </a>
+                    )}
                   </div>
                 ))}
               </div>

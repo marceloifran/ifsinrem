@@ -2,6 +2,7 @@ import React, { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { Activity, Info } from "lucide-react";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export interface ActivityDay {
   date: string; // YYYY-MM-DD
@@ -21,12 +22,16 @@ interface MonoActivityBlueProps {
 export const MonoActivityBlue: React.FC<MonoActivityBlueProps> = ({
   activityData,
   deliveries = [],
-  title = "MAPA DE ACTIVIDAD DEL SISTEMA",
-  subtitle = "Registro de entregas de EPP y constancias firmadas por fecha",
+  title,
+  subtitle,
   badgeLabel = "Sky Blue Grid",
   className,
 }) => {
+  const { language } = useLanguage();
   const [hoveredTile, setHoveredTile] = useState<{ date: string; count: number; x: number; y: number } | null>(null);
+
+  const displayTitle = title ?? (language === "en" ? "SYSTEM ACTIVITY HEATMAP" : "MAPA DE ACTIVIDAD DEL SISTEMA");
+  const displaySubtitle = subtitle ?? (language === "en" ? "Record of PPE deliveries and signed certificates by date" : "Registro de entregas de EPP y constancias firmadas por fecha");
 
   // Build grid of last 20 weeks (140 days) ending today
   const { gridDays, totalContributions, monthLabels } = useMemo(() => {
@@ -63,7 +68,7 @@ export const MonoActivityBlue: React.FC<MonoActivityBlueProps> = ({
       if (d.getMonth() !== currentMonth) {
         currentMonth = d.getMonth();
         const colIdx = Math.floor(i / 7);
-        const monthName = d.toLocaleDateString("es-AR", { month: "short" });
+        const monthName = d.toLocaleDateString(language === "en" ? "en-US" : "es-AR", { month: "short" });
         monthHeaderMap.push({
           label: monthName.charAt(0).toUpperCase() + monthName.slice(1, 3),
           colIndex: colIdx,
@@ -99,7 +104,7 @@ export const MonoActivityBlue: React.FC<MonoActivityBlueProps> = ({
     }
 
     return { gridDays: days, totalContributions: total, monthLabels: monthHeaderMap };
-  }, [activityData, deliveries]);
+  }, [activityData, deliveries, language]);
 
   // Group days by column (weeks)
   const columns = useMemo(() => {
@@ -111,17 +116,17 @@ export const MonoActivityBlue: React.FC<MonoActivityBlueProps> = ({
   }, [gridDays]);
 
   const levelStyles = {
-    0: "bg-slate-800/40 dark:bg-slate-900/60 border-slate-800/30 hover:border-slate-700",
-    1: "bg-sky-950/80 dark:bg-sky-950/60 border-sky-800/50 hover:bg-sky-900",
-    2: "bg-sky-600/90 dark:bg-sky-600 border-sky-500 hover:bg-sky-500 shadow-[0_0_6px_rgba(56,189,248,0.3)]",
-    3: "bg-sky-400 dark:bg-sky-400 border-sky-300 hover:bg-sky-300 shadow-[0_0_10px_rgba(56,189,248,0.6)]",
-    4: "bg-sky-300 dark:bg-sky-300 border-white hover:bg-white shadow-[0_0_14px_rgba(56,189,248,0.9)] animate-pulse",
+    0: "bg-slate-200/80 dark:bg-slate-900/60 border-slate-300/70 dark:border-slate-800/30 hover:border-slate-400 dark:hover:border-slate-700",
+    1: "bg-sky-200 dark:bg-sky-950/80 border-sky-300 dark:border-sky-800/50 hover:bg-sky-300 dark:hover:bg-sky-900",
+    2: "bg-sky-400 dark:bg-sky-600 border-sky-500 dark:border-sky-500 hover:bg-sky-500 shadow-[0_0_6px_rgba(56,189,248,0.3)]",
+    3: "bg-sky-500 dark:bg-sky-400 border-sky-400 dark:border-sky-300 hover:bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.6)]",
+    4: "bg-sky-600 dark:bg-sky-300 border-sky-700 dark:border-white hover:bg-sky-700 shadow-[0_0_14px_rgba(56,189,248,0.9)] animate-pulse",
   };
 
   return (
     <div
       className={cn(
-        "relative rounded-2xl border border-slate-800 bg-[#0b0f17] text-white p-6 shadow-xl flex flex-col justify-between overflow-hidden font-sans group transition-all duration-300",
+        "relative rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0b0f17] text-slate-900 dark:text-white p-6 shadow-sm dark:shadow-xl flex flex-col justify-between overflow-hidden font-sans group transition-all duration-300",
         className
       )}
     >
@@ -131,35 +136,35 @@ export const MonoActivityBlue: React.FC<MonoActivityBlueProps> = ({
       {/* Header */}
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2.5">
-          <span className="text-[11px] font-mono font-bold tracking-widest text-slate-400 uppercase">
-            {title}
+          <span className="text-[11px] font-mono font-bold tracking-widest text-slate-500 dark:text-slate-400 uppercase">
+            {displayTitle}
           </span>
-          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-sky-950 text-sky-400 border border-sky-800/60 shadow-sm">
+          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-sky-50 dark:bg-sky-950 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-800/60 shadow-sm">
             {badgeLabel}
           </span>
         </div>
       </div>
 
       {/* Subtitle & Big Counter */}
-      <p className="text-xs text-slate-400 mb-3 font-medium">
-        {subtitle}
+      <p className="text-xs text-slate-500 dark:text-slate-400 mb-3 font-medium">
+        {displaySubtitle}
       </p>
 
       <div className="flex items-baseline gap-2 mb-4">
-        <span className="text-4xl font-black text-white tracking-tight font-mono">
+        <span className="text-4xl font-black text-slate-900 dark:text-white tracking-tight font-mono">
           {totalContributions}
         </span>
-        <span className="text-xs text-slate-400 font-medium">
-          entregas registradas en los últimos 140 días
+        <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+          {language === "en" ? "deliveries logged in the last 140 days" : "entregas registradas en los últimos 140 días"}
         </span>
       </div>
 
       {/* Main Activity Heatmap Grid Box */}
-      <div className="relative rounded-xl border border-slate-800/80 bg-[#0f1420] p-5 shadow-inner">
+      <div className="relative rounded-xl border border-slate-200 dark:border-slate-800/80 bg-slate-50/80 dark:bg-[#0f1420] p-5 shadow-inner">
         {/* Month Labels Row */}
-        <div className="flex justify-between items-center mb-3 text-[10px] font-mono text-slate-400 px-1">
+        <div className="flex justify-between items-center mb-3 text-[10px] font-mono text-slate-500 dark:text-slate-400 px-1">
           {monthLabels.slice(0, 5).map((m, idx) => (
-            <span key={idx} className="text-slate-400 font-semibold">
+            <span key={idx} className="font-semibold">
               {m.label}
             </span>
           ))}
@@ -197,8 +202,8 @@ export const MonoActivityBlue: React.FC<MonoActivityBlueProps> = ({
         {/* Subtext */}
         <div className="text-center mt-4">
           <span className="text-[11px] font-mono text-slate-500 tracking-wide flex items-center justify-center gap-1">
-            <Activity size={12} className="text-sky-400" />
-            Hover tiles for metrics
+            <Activity size={12} className="text-sky-500 dark:text-sky-400" />
+            {language === "en" ? "Hover tiles for metrics" : "Pasa el cursor sobre los cuadros"}
           </span>
         </div>
       </div>
@@ -222,10 +227,10 @@ export const MonoActivityBlue: React.FC<MonoActivityBlueProps> = ({
           >
             {hoveredTile.count > 0 ? (
               <div className="font-bold text-sky-400">
-                {hoveredTile.count} {hoveredTile.count === 1 ? "entrega provista" : "entregas provistas"}
+                {hoveredTile.count} {hoveredTile.count === 1 ? (language === "en" ? "delivery logged" : "entrega provista") : (language === "en" ? "deliveries logged" : "entregas provistas")}
               </div>
             ) : (
-              <div className="font-medium text-slate-400">Sin entregas de EPP</div>
+              <div className="font-medium text-slate-400">{language === "en" ? "No PPE deliveries" : "Sin entregas de EPP"}</div>
             )}
             <div className="text-[10px] text-slate-400 mt-0.5">{hoveredTile.date}</div>
           </motion.div>
@@ -233,12 +238,12 @@ export const MonoActivityBlue: React.FC<MonoActivityBlueProps> = ({
       </AnimatePresence>
 
       {/* Footer */}
-      <div className="flex items-center justify-between mt-4 pt-3 border-t border-slate-800/80 text-[11px] font-mono text-slate-500">
-        <span className="flex items-center gap-1 text-[10px] text-slate-400">
-          <Info size={12} className="text-sky-400" />
-          Registra entregas de EPP y firmas procesadas por fecha
+      <div className="flex items-center justify-between mt-4 pt-3 border-t border-slate-200 dark:border-slate-800/80 text-[11px] font-mono text-slate-500">
+        <span className="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400">
+          <Info size={12} className="text-sky-500 dark:text-sky-400" />
+          {language === "en" ? "Records PPE deliveries and processed signatures by date" : "Registra entregas de EPP y firmas procesadas por fecha"}
         </span>
-        <span className="text-sky-400 font-bold tracking-wider">
+        <span className="text-sky-600 dark:text-sky-400 font-bold tracking-wider">
           IfsinRem Activity
         </span>
       </div>

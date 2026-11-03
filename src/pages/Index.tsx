@@ -1,1276 +1,1467 @@
-import { useNavigate, Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
 import {
+  ArrowDown,
   ArrowRight,
-  Shield,
-  CheckCircle2,
-  Zap,
-  Calendar,
-  FileSignature,
-  Users,
+  ArrowUpRight,
   Boxes,
-  Sparkles,
-  QrCode,
-  FileText,
-  Clock,
-  AlertTriangle,
   Building2,
-  TrendingUp,
-  Lock,
-  ChevronRight,
-  Mic,
-  FileCheck,
   Check,
-  Globe,
-  Smartphone,
-  ShieldCheck,
-  Award,
-  HardHat,
-  Factory,
-  Cpu,
-  Layers,
-  CheckSquare,
-  Activity,
+  ClipboardCheck,
+  FileText,
+  FileCheck2,
   FileSpreadsheet,
+  Factory,
+  HardHat,
+  History,
+  Menu,
+  PackageCheck,
+  PenLine,
+  QrCode,
+  ShieldCheck,
+  Signature,
+  Sparkles,
   Truck,
-  ScanLine,
   Warehouse,
-  Download,
-  ArrowRightLeft,
-  Search,
-  BadgeCheck
+  X,
+  Zap,
 } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import { motion, useInView, AnimatePresence } from "framer-motion";
-import { useRef, useState, useEffect } from "react";
 import Footer from "@/components/Footer";
 import LanguageSelector from "@/components/LanguageSelector";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { openCalDemo } from "@/utils/cal";
-import AnimatedBeamIfsinrem from "@/components/ui/AnimatedBeamIfsinrem";
+import { openCalendly } from "@/utils/calendly";
 
-// Amicro Micro-interaction Components
-import { TiltCard } from "@/components/ui/amicro/TiltCard";
-import { BorderBeam } from "@/components/ui/amicro/BorderBeam";
-import { ShimmerBadge } from "@/components/ui/amicro/ShimmerBadge";
-import KineticGrid from "@/components/ui/amicro/KineticGrid";
-import PressStorySection from "@/components/landing/PressStorySection";
+const iproupUrl =
+  "https://www.iproup.com/startups/71259-startup-saltena-digitaliza-entregas-de-elementos-de-seguridad-y-se-expande-por-el-mundo";
 
-// Smooth FadeIn with customizable spring motion
-function FadeIn({
-  children,
-  delay = 0,
-  y = 24,
-  className = "",
-}: {
-  children: React.ReactNode;
-  delay?: number;
-  y?: number;
-  className?: string;
-}) {
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: "-40px" });
-  return (
-    <motion.div
-      ref={ref}
-      initial={{ opacity: 0, y, scale: 0.98 }}
-      animate={inView ? { opacity: 1, y: 0, scale: 1 } : {}}
-      transition={{ duration: 0.65, delay, ease: [0.16, 1, 0.3, 1] }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
-// ─── INFINITE MARQUEE TICKER ──────────────────────────────────────────────────
-function MarqueeTicker() {
-  const { language } = useLanguage();
-  const items = [
-    language === 'en' ? "MULTI-SITE LOGISTICS & REAL-TIME STOCK" : "LOGÍSTICA MULTI-SEDE & CONTROL DE STOCK EN TIEMPO REAL",
-    language === 'en' ? "QR DIGITAL DISPATCHES & INTER-SITE TRANSFERS" : "REMITOS DIGITALES & DESPACHOS CON CÓDIGO QR",
-    language === 'en' ? "MOBILE FIELD INTAKE WITH CAMERA SCANNER" : "RECEPCIÓN MÓVIL EN CAMPO CON ESCÁNER ÓPTICO",
-    language === 'en' ? "RESOLUTION SRT N° 299/11 OFFICIAL COMPLIANCE" : "RESOLUCIÓN SRT N° 299/11 OFICIAL HOMOLOGADA",
-    language === 'en' ? "IN-SITU TOUCH SIGNATURE & SHA-256 SEAL" : "FIRMA DIGITAL EN PANTALLA TÁCTIL CON SELLO SHA-256",
-    language === 'en' ? "MASS EXCEL IMPORT & KARDEX TRACEABILITY" : "IMPORTACIÓN MASIVA EXCEL & TRAZABILIDAD KARDEX",
-    language === 'en' ? "PUBLIC QR INSPECTION WITHOUT PASSWORD" : "PORTAL PÚBLICO DE AUDITORÍA ART SIN CONTRASEÑA",
-  ];
+function ProductPreview({ language }: { language: "es" | "en" }) {
+  const isEnglish = language === "en";
 
   return (
-    <div className="py-3.5 bg-emerald-950/40 border-y border-emerald-500/20 overflow-hidden relative backdrop-blur-md">
-      <div className="flex whitespace-nowrap animate-marquee">
-        {[...items, ...items, ...items].map((item, index) => (
-          <div key={index} className="flex items-center gap-3 mx-6 text-xs font-mono font-bold tracking-widest text-emerald-400 uppercase">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-            <span>{item}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ─── 4-STEP INTERACTIVE SIMULATOR (FULL OPERATIONAL WORKFLOW) ─────────────────
-function FourStepInteractiveSimulator() {
-  const { language } = useLanguage();
-  const [activeStep, setActiveStep] = useState<0 | 1 | 2 | 3>(0);
-  const [scanned, setScanned] = useState(false);
-
-  // Auto cycle simulator steps every 8 seconds
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setActiveStep((prev) => ((prev + 1) % 4) as any);
-    }, 8000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const steps = [
-    {
-      id: 0,
-      sub: language === 'en' ? "CENTRALIZED MULTI-SITE INVENTORY" : "CONTROL MULTI-SEDE CENTRALIZADO",
-      title: language === 'en' ? "1. Multi-Site Stock & IRAM Catalog" : "1. Stock por Sedes & Catálogo IRAM",
-      desc: language === 'en'
-        ? "Real-time stock across Central Depots, Worksites, and Mining Camps. Automated minimum stock alerts & replenishment."
-        : "Visualizá el stock en tiempo real en Base Central, Obras y Yacimientos. Configurá stock mínimo con alertas automáticas de reposición.",
-      icon: Building2,
-    },
-    {
-      id: 1,
-      sub: language === 'en' ? "INTER-SITE DISPATCHES & TRANSFERS" : "TRANSFERENCIAS Y DESPACHOS ENTRE SEDES",
-      title: language === 'en' ? "2. Digital Dispatches & QR Tracking" : "2. Remitos Digitales con Código QR",
-      desc: language === 'en'
-        ? "Generate digital waybills between plants. Tracks carrier, dispatch status (Draft -> In Transit -> Received), and movement kardex."
-        : "Generá remitos de despacho con chofer, origen y destino. Seguimiento en vivo con estados Borrador, En Tránsito y Recibido.",
-      icon: Truck,
-    },
-    {
-      id: 2,
-      sub: language === 'en' ? "OPTICAL CAMERA SCAN IN THE FIELD" : "ESCANEO ÓPTICO IN-SITU EN CELULAR",
-      title: language === 'en' ? "3. Mobile Field Intake via Camera" : "3. Recepción en Terreno con Cámara",
-      desc: language === 'en'
-        ? "Storekeepers and site supervisors scan transfer QR codes with their phone camera. Instantly validates and adds items to local stock."
-        : "Los pañoleros y supervisores escanean el remito con la cámara de su celular. Acredita los elementos al stock de obra al instante.",
-      icon: Smartphone,
-    },
-    {
-      id: 3,
-      sub: language === 'en' ? "LEGAL COMPLIANCE & SHA-256 SEAL" : "BLINDAJE JURÍDICO & SELLO SHA-256",
-      title: language === 'en' ? "4. Touch E-Signature & Res. SRT 299/11" : "4. Firma Táctil & Formulario SRT 299/11",
-      desc: language === 'en'
-        ? "Workers sign on mobile/tablet. Captures GPS, IP, and timestamp to generate official SRT 299/11 PDF with public QR verification."
-        : "El operario firma en pantalla táctil con captura de GPS e IP. Genera la constancia oficial homologada por la SRT con sello inalterable.",
-      icon: FileSignature,
-    },
-  ];
-
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center max-w-6xl mx-auto">
-      
-      {/* Left Column: Interactive Step Selector Buttons */}
-      <div className="lg:col-span-6 space-y-4">
-        {steps.map((step) => {
-          const Icon = step.icon;
-          const isActive = activeStep === step.id;
-
-          return (
-            <motion.div
-              key={step.id}
-              onClick={() => setActiveStep(step.id as any)}
-              whileHover={{ scale: 1.02, x: 6 }}
-              whileTap={{ scale: 0.98 }}
-              className={`p-5 sm:p-6 rounded-2xl border transition-all duration-300 cursor-pointer relative overflow-hidden ${
-                isActive
-                  ? "bg-gradient-to-r from-emerald-950/80 via-slate-900 to-slate-900 border-emerald-500/70 shadow-2xl shadow-emerald-500/20"
-                  : "bg-slate-900/40 border-slate-800/80 hover:border-slate-700 hover:bg-slate-900/60"
-              }`}
-            >
-              {isActive && (
-                <motion.div
-                  layoutId="activeStepIndicator"
-                  className="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-emerald-400 via-teal-400 to-cyan-400"
-                  transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                />
-              )}
-
-              <div className="flex items-start gap-4">
-                <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-transform ${
-                  isActive
-                    ? "bg-emerald-500/25 border border-emerald-500/50 text-emerald-400 scale-110 shadow-lg shadow-emerald-500/20"
-                    : "bg-slate-950 border border-slate-800 text-slate-500"
-                }`}>
-                  <Icon className="w-5 h-5" />
-                </div>
-
-                <div className="space-y-1">
-                  <span className="text-[10px] font-mono font-bold tracking-widest text-emerald-400 uppercase block">
-                    {step.sub}
-                  </span>
-                  <h3 className={`text-base font-heading font-bold transition-colors ${isActive ? "text-white" : "text-slate-300"}`}>
-                    {step.title}
-                  </h3>
-                  <p className="text-xs font-sans text-slate-400 leading-relaxed pt-0.5">
-                    {step.desc}
-                  </p>
-                </div>
-              </div>
-            </motion.div>
-          );
-        })}
-      </div>
-
-      {/* Right Column: Dynamic Interactive Terminal / Visual Canvas */}
-      <div className="lg:col-span-6">
-        <div className="relative rounded-3xl bg-slate-950 border border-slate-800 shadow-2xl overflow-hidden min-h-[500px] flex flex-col">
-          <BorderBeam size={180} duration={6} colorFrom="#10b981" colorTo="#06b6d4" />
-
-          {/* Window Header */}
-          <div className="bg-slate-900/90 px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="flex gap-1.5">
-                <span className="w-3 h-3 rounded-full bg-rose-500/80 inline-block" />
-                <span className="w-3 h-3 rounded-full bg-amber-500/80 inline-block" />
-                <span className="w-3 h-3 rounded-full bg-emerald-500/80 inline-block" />
-              </div>
-              <span className="ml-2 text-xs font-mono text-slate-400">ifsinrem_ops_center.app</span>
-            </div>
-
-            <div className="flex items-center gap-2 text-[11px] font-mono text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-md border border-emerald-500/20">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>SISTEMA ACTIVO</span>
-            </div>
-          </div>
-
-          {/* Dynamic Interactive Stage Screen */}
-          <div className="p-6 sm:p-8 flex-grow flex flex-col items-center justify-center bg-gradient-to-b from-[#040814] via-[#02050c] to-[#040814] text-center relative overflow-hidden">
-            <AnimatePresence mode="wait">
-              
-              {/* STEP 0: Multi-Site Stock Control */}
-              {activeStep === 0 && (
-                <motion.div
-                  key="step0"
-                  initial={{ opacity: 0, y: 12, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -12, scale: 0.96 }}
-                  transition={{ duration: 0.3 }}
-                  className="space-y-4 w-full max-w-md"
-                >
-                  <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 text-left space-y-3 shadow-2xl">
-                    <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                      <span className="text-xs font-heading font-black text-white flex items-center gap-2">
-                        <Building2 className="w-4 h-4 text-emerald-400" />
-                        INVENTARIO POR SEDES & PAÑOLES
-                      </span>
-                      <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                        SINCRONIZADO
-                      </span>
-                    </div>
-
-                    <div className="space-y-2 text-xs font-mono">
-                      {/* Sede 1 */}
-                      <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-                            <Warehouse className="w-3.5 h-3.5" />
-                          </div>
-                          <div>
-                            <span className="font-bold text-white block text-[11px]">Base Central Logística</span>
-                            <span className="text-[9px] text-slate-400">Almacén Principal</span>
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <span className="text-emerald-400 font-bold text-xs block">450 u.</span>
-                          <span className="text-[9px] text-emerald-500">Stock Óptimo</span>
-                        </div>
-                      </div>
-
-                      {/* Sede 2 */}
-                      <div className="p-2.5 rounded-xl bg-slate-950 border border-amber-500/40 flex items-center justify-between">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-7 h-7 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
-                            <Factory className="w-3.5 h-3.5" />
-                          </div>
-                          <div>
-                            <span className="font-bold text-white block text-[11px]">Obra Yacimiento Norte</span>
-                            <span className="text-[9px] text-slate-400">Pañol de Campo</span>
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <span className="text-amber-400 font-bold text-xs block">18 u.</span>
-                          <span className="text-[9px] text-amber-400 font-bold">⚠️ Bajo Mínimo</span>
-                        </div>
-                      </div>
-
-                      {/* Sede 3 */}
-                      <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-7 h-7 rounded-lg bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
-                            <Building2 className="w-3.5 h-3.5" />
-                          </div>
-                          <div>
-                            <span className="font-bold text-white block text-[11px]">Depósito Puerto Seco</span>
-                            <span className="text-[9px] text-slate-400">Distribución</span>
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <span className="text-cyan-400 font-bold text-xs block">120 u.</span>
-                          <span className="text-[9px] text-slate-400">Normal</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-[10px] font-mono text-slate-400">
-                      <span>Artículos IRAM Catalogados: <b className="text-white">64</b></span>
-                      <span className="text-emerald-400 font-bold">✓ Alertas Activas</span>
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-
-              {/* STEP 1: Inter-Site Dispatches & QR Waybill */}
-              {activeStep === 1 && (
-                <motion.div
-                  key="step1"
-                  initial={{ opacity: 0, y: 12, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -12, scale: 0.96 }}
-                  transition={{ duration: 0.3 }}
-                  className="space-y-4 w-full max-w-md"
-                >
-                  <div className="bg-slate-900/95 border border-emerald-500/40 rounded-2xl p-4 text-left space-y-3 shadow-2xl">
-                    <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                      <div className="flex items-center gap-2">
-                        <Truck className="w-4 h-4 text-emerald-400" />
-                        <span className="text-xs font-heading font-black text-white">REMITO DE DESPACHO #REM-2026-8941</span>
-                      </div>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-amber-500/20 text-amber-400 border border-amber-500/30 font-bold animate-pulse">
-                        EN TRÁNSITO
-                      </span>
-                    </div>
-
-                    <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-2 text-xs">
-                      <div className="flex items-center justify-between text-slate-300 font-mono text-[11px]">
-                        <span>Base Central</span>
-                        <ArrowRight className="w-4 h-4 text-emerald-400 animate-pulse" />
-                        <span className="text-emerald-400 font-bold">Obra Yacimiento</span>
-                      </div>
-                      <div className="h-1 bg-slate-800 rounded-full overflow-hidden">
-                        <motion.div
-                          className="h-full bg-gradient-to-r from-emerald-500 to-teal-400"
-                          initial={{ width: "20%" }}
-                          animate={{ width: "80%" }}
-                          transition={{ duration: 2.5, repeat: Infinity, repeatType: "reverse" }}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5 text-[11px] font-mono">
-                      <div className="flex justify-between text-slate-400 bg-slate-950/60 p-2 rounded-lg border border-slate-800/80">
-                        <span className="text-white font-medium">📦 Casco Dieléctrico 3M (Cert. IRAM)</span>
-                        <span className="text-emerald-400 font-bold">x 30 u.</span>
-                      </div>
-                      <div className="flex justify-between text-slate-400 bg-slate-950/60 p-2 rounded-lg border border-slate-800/80">
-                        <span className="text-white font-medium">🥾 Calzado Seguridad N°42 Puntera</span>
-                        <span className="text-emerald-400 font-bold">x 20 u.</span>
-                      </div>
-                    </div>
-
-                    <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-[10px] font-mono">
-                      <span className="text-slate-400">Chofer: Juan Ramos (Camión #14)</span>
-                      <span className="text-emerald-400 font-bold flex items-center gap-1">
-                        <QrCode className="w-3.5 h-3.5" /> QR Emitido
-                      </span>
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-
-              {/* STEP 2: Mobile Field Camera Reception */}
-              {activeStep === 2 && (
-                <motion.div
-                  key="step2"
-                  initial={{ opacity: 0, y: 12, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -12, scale: 0.96 }}
-                  transition={{ duration: 0.3 }}
-                  className="space-y-4 w-full max-w-xs"
-                >
-                  <div className="relative mx-auto rounded-3xl border-2 border-slate-700 bg-slate-900 p-4 shadow-2xl space-y-3">
-                    {/* Mobile notch & header */}
-                    <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 border-b border-slate-800 pb-2">
-                      <span className="text-white font-bold flex items-center gap-1.5">
-                        <ScanLine className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
-                        Recepción Móvil
-                      </span>
-                      <span className="text-emerald-400">● Cámara Activa</span>
-                    </div>
-
-                    {/* Camera Viewfinder */}
-                    <div className="h-36 rounded-2xl bg-slate-950 border border-emerald-500/50 relative overflow-hidden flex items-center justify-center">
-                      <QrCode className="w-20 h-20 text-slate-600 opacity-60" />
-                      
-                      {/* Laser scanning line */}
-                      <motion.div
-                        className="absolute left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-lg shadow-emerald-400"
-                        animate={{ top: ["10%", "90%", "10%"] }}
-                        transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-                      />
-
-                      {/* Viewfinder Target Brackets */}
-                      <div className="absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-emerald-400" />
-                      <div className="absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 border-emerald-400" />
-                      <div className="absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 border-emerald-400" />
-                      <div className="absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-emerald-400" />
-                    </div>
-
-                    {/* Instant intake confirmation badge */}
-                    <div className="p-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-left space-y-1">
-                      <div className="flex items-center gap-1.5 text-emerald-400 font-heading font-black text-xs">
-                        <CheckCircle2 className="w-4 h-4" />
-                        <span>¡REMITO #8941 RECIBIDO!</span>
-                      </div>
-                      <p className="text-[10px] font-mono text-slate-300">
-                        +50 unidades acreditadas a Obra Yacimiento
-                      </p>
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-
-              {/* STEP 3: Touch E-Signature & Form 299/11 SRT */}
-              {activeStep === 3 && (
-                <motion.div
-                  key="step3"
-                  initial={{ opacity: 0, y: 12, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -12, scale: 0.96 }}
-                  transition={{ duration: 0.3 }}
-                  className="space-y-4 w-full max-w-md"
-                >
-                  <div className="bg-slate-900/95 border border-emerald-500/40 rounded-2xl p-4 text-left space-y-3 shadow-2xl">
-                    <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                      <span className="text-xs font-heading font-black text-white">FORMULARIO OFICIAL SRT 299/11</span>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-bold">
-                        FIRMADO & SELLADO
-                      </span>
-                    </div>
-
-                    <div className="space-y-2 text-xs font-mono">
-                      <div className="flex justify-between text-slate-300 font-semibold border-b border-slate-800/60 pb-1">
-                        <span>Constancia Digital:</span>
-                        <span className="text-emerald-400">#EPP-2026-4892</span>
-                      </div>
-                      <div className="flex justify-between text-slate-400 text-[11px]">
-                        <span>Trabajador:</span>
-                        <span className="text-white font-medium">Martín Pérez (Legajo #4820)</span>
-                      </div>
-                    </div>
-
-                    {/* Touch Signature Preview Sheet */}
-                    <div className="h-20 bg-white rounded-xl border border-slate-700 flex items-center justify-center relative overflow-hidden shadow-inner">
-                      <span className="text-slate-400 text-[9px] font-mono absolute top-1 left-2">Firma Operario:</span>
-                      <svg className="w-56 h-16 stroke-slate-950 fill-none stroke-2">
-                        <motion.path
-                          d="M 15 35 Q 35 10, 75 30 T 140 18 T 195 40"
-                          initial={{ pathLength: 0 }}
-                          animate={{ pathLength: 1 }}
-                          transition={{ duration: 1.8, ease: "easeInOut", repeat: Infinity, repeatDelay: 1 }}
-                        />
-                      </svg>
-                      <div className="absolute bottom-1 right-2 text-[9px] font-mono text-emerald-700 font-bold bg-emerald-100 px-1.5 py-0.5 rounded">
-                        ✓ SHA-256 MATCH
-                      </div>
-                    </div>
-
-                    <div className="pt-1 border-t border-slate-800 flex items-center justify-between text-[10px] font-mono text-slate-400">
-                      <span>GPS: 24.7859° S, 65.4117° W</span>
-                      <span className="text-emerald-400 font-bold">✓ Homologado SRT</span>
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-
-            </AnimatePresence>
-          </div>
-
-          {/* Bottom Bar Info */}
-          <div className="bg-slate-900/70 p-3.5 border-t border-slate-800 text-[11px] font-mono text-slate-400 flex items-center justify-between px-6">
-            <span className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-              <span>Plataforma operativa integral sin fisuras de auditoría</span>
+    <div className="product-screen relative mx-auto w-full max-w-2xl">
+      <div className="relative overflow-hidden rounded-2xl border border-slate-700 bg-[#202824] text-left shadow-xl shadow-black/15">
+        <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3 sm:px-5">
+          <div className="flex items-center gap-2.5">
+            <img src="/logo.png" alt="" className="h-7 w-7 rounded-lg" />
+            <span className="text-sm font-bold text-white">
+              ifsin<span className="text-emerald-400">rem</span>
             </span>
-            <span className="text-emerald-400 font-bold">Paso {activeStep + 1} de 4</span>
+            <span className="hidden rounded-md border border-slate-700 px-2 py-1 text-[10px] text-slate-400 sm:inline">
+              {isEnglish ? "OPERATIONS" : "OPERACIONES"}
+            </span>
+          </div>
+          <span className="flex items-center gap-1.5 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-medium text-emerald-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            {isEnglish ? "Overview" : "Vista general"}
+          </span>
+        </div>
+
+        <div className="grid min-h-[310px] sm:grid-cols-[150px_1fr]">
+          <aside className="hidden border-r border-slate-800 p-4 sm:block">
+            <p className="mb-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              {isEnglish ? "Workspace" : "Espacio de trabajo"}
+            </p>
+            <div className="space-y-1.5 text-xs">
+              {[
+                { icon: Warehouse, label: isEnglish ? "Locations" : "Ubicaciones", active: true },
+                { icon: Boxes, label: isEnglish ? "Inventory" : "Inventario", active: false },
+                { icon: Truck, label: isEnglish ? "Transfers" : "Transferencias", active: false },
+                { icon: ClipboardCheck, label: isEnglish ? "Deliveries" : "Entregas", active: false },
+              ].map(({ icon: ItemIcon, label, active }) => {
+                return (
+                  <div
+                    key={label}
+                    className={`flex items-center gap-2 rounded-lg px-2.5 py-2 ${
+                      active
+                        ? "bg-emerald-400/10 text-emerald-300"
+                        : "text-slate-400"
+                    }`}
+                  >
+                    <ItemIcon className="h-3.5 w-3.5" />
+                    {label}
+                  </div>
+                );
+              })}
+            </div>
+          </aside>
+
+          <div className="p-4 sm:p-6">
+            <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-xs text-slate-400">
+                  {isEnglish ? "Operations" : "Operaciones"} /{" "}
+                  {isEnglish ? "Overview" : "Resumen"}
+                </p>
+                <h2 className="mt-1 text-lg font-semibold text-white">
+                  {isEnglish ? "A clear view of your operation" : "Una operación a la vista"}
+                </h2>
+              </div>
+              <span className="rounded-lg border border-slate-700 px-2.5 py-1.5 text-[10px] text-slate-300">
+                {isEnglish ? "All locations" : "Todas las sedes"}
+              </span>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              {[
+                {
+                  icon: Warehouse,
+                  label: isEnglish ? "Stock by location" : "Stock por ubicación",
+                  value: isEnglish ? "Centralized" : "Centralizado",
+                },
+                {
+                  icon: Truck,
+                  label: isEnglish ? "Transfers" : "Movimientos",
+                  value: isEnglish ? "Traceable" : "Trazables",
+                },
+                {
+                  icon: FileCheck2,
+                  label: isEnglish ? "Deliveries" : "Entregas",
+                  value: isEnglish ? "Documented" : "Documentadas",
+                },
+              ].map(({ icon: Icon, label, value }) => (
+                <div
+                  key={label}
+                  className="rounded-xl border border-slate-700 bg-[#29332d] p-3"
+                >
+                  <Icon className="mb-3 h-4 w-4 text-emerald-400" />
+                  <p className="text-[10px] text-slate-400">{label}</p>
+                  <p className="mt-1 text-xs font-medium text-white">{value}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-4 rounded-xl border border-slate-700 bg-[#252e29] p-3.5 sm:p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <p className="text-xs font-medium text-white">
+                  {isEnglish ? "Operational flow" : "Circuito operativo"}
+                </p>
+                <span className="text-[10px] text-slate-500">
+                  {isEnglish ? "Illustrative view" : "Vista ilustrativa"}
+                </span>
+              </div>
+              <div className="space-y-2.5">
+                {[
+                  {
+                    icon: PackageCheck,
+                    title: isEnglish ? "Stock organized by location" : "Stock organizado por sede",
+                    state: isEnglish ? "Inventory" : "Inventario",
+                  },
+                  {
+                    icon: QrCode,
+                    title: isEnglish ? "Dispatch with digital waybill" : "Despacho con remito digital",
+                    state: isEnglish ? "In transit" : "En tránsito",
+                  },
+                  {
+                    icon: Signature,
+                    title: isEnglish ? "Delivery recorded for a worker" : "Entrega registrada por trabajador",
+                    state: isEnglish ? "Documented" : "Documentada",
+                  },
+                ].map(({ icon: Icon, title, state }) => (
+                  <div
+                    key={title}
+                    className="flex items-center gap-3 rounded-lg border border-slate-700 bg-[#202824] px-3 py-2.5"
+                  >
+                    <Icon className="h-4 w-4 shrink-0 text-emerald-400" />
+                    <span className="min-w-0 flex-1 truncate text-[11px] text-slate-300">
+                      {title}
+                    </span>
+                    <span className="shrink-0 rounded-full bg-slate-800 px-2 py-1 text-[9px] text-slate-300">
+                      {state}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </div>
-
+      <p className="relative mt-3 text-center text-[11px] text-slate-500">
+        {isEnglish
+          ? "Illustrative interface · No customer or performance data shown"
+          : "Interfaz ilustrativa · No representa datos de clientes ni métricas"}
+      </p>
     </div>
+  );
+}
+
+function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
+  const isEnglish = language === "en";
+  const sectionRef = useRef<HTMLElement>(null);
+  const isInView = useInView(sectionRef, { margin: "-100px" });
+  const reduceMotion = useReducedMotion();
+  const [activeStep, setActiveStep] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+
+  const steps = isEnglish
+    ? [
+        {
+          icon: Boxes,
+          label: "Inventory",
+          title: "Stock by location",
+          description: "See PPE catalog and stock organized by warehouse or worksite.",
+        },
+        {
+          icon: Truck,
+          label: "Dispatch",
+          title: "Digital transfers",
+          description: "Follow a dispatch from its origin to the receiving location.",
+        },
+        {
+          icon: QrCode,
+          label: "Receiving",
+          title: "Mobile receiving",
+          description: "Confirm the shipment at the worksite using its tracking code or QR.",
+        },
+        {
+          icon: Signature,
+          label: "Delivery",
+          title: "Worker delivery records",
+          description: "Keep each PPE delivery and its electronic signature together.",
+        },
+      ]
+    : [
+        {
+          icon: Boxes,
+          label: "Inventario",
+          title: "Stock por ubicación",
+          description: "Consultá el catálogo y el stock organizado por depósito u obra.",
+        },
+        {
+          icon: Truck,
+          label: "Despacho",
+          title: "Transferencias digitales",
+          description: "Seguí un despacho desde su origen hasta la sede que lo recibe.",
+        },
+        {
+          icon: QrCode,
+          label: "Recepción",
+          title: "Recepción móvil",
+          description: "Confirmá la carga en obra con el código de seguimiento o el QR.",
+        },
+        {
+          icon: Signature,
+          label: "Entrega",
+          title: "Registro por trabajador",
+          description: "Mantené cada entrega de EPP junto a su firma electrónica.",
+        },
+      ];
+
+  useEffect(() => {
+    if (!isInView || isPaused || reduceMotion) return;
+
+    const timer = window.setInterval(() => {
+      setActiveStep((current) => (current + 1) % steps.length);
+    }, 5600);
+
+    return () => window.clearInterval(timer);
+  }, [isInView, isPaused, reduceMotion, steps.length]);
+
+  const currentStep = steps[activeStep];
+  const ScreenIcon = currentStep.icon;
+
+  return (
+    <section
+      ref={sectionRef}
+      id="demo-operativa"
+      className="scroll-mt-20 border-y border-[#d9ddd6] bg-[#eceee9] py-16 sm:py-24"
+      onPointerEnter={() => setIsPaused(true)}
+      onPointerLeave={() => setIsPaused(false)}
+      onFocus={() => setIsPaused(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setIsPaused(false);
+        }
+      }}
+    >
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-10 max-w-2xl">
+          <p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">
+            {isEnglish ? "A look inside the platform" : "Un recorrido por la plataforma"}
+          </p>
+          <h2 className="landing-heading mt-4 text-3xl tracking-tight text-slate-950 sm:text-4xl">
+            {isEnglish
+              ? "From distributed stock to a documented delivery."
+              : "Del stock distribuido a una entrega documentada."}
+          </h2>
+          <p className="mt-4 max-w-xl text-base leading-7 text-slate-600">
+            {isEnglish
+              ? "Explore the main steps. This guided preview reflects real IfsinRem workflows and uses illustrative data."
+              : "Recorré las etapas principales. Esta demo representa flujos reales de IfsinRem con datos ilustrativos."}
+          </p>
+        </div>
+
+        <div className="grid gap-8 lg:grid-cols-[0.72fr_1.28fr] lg:items-center">
+          <div className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0" role="tablist" aria-label={isEnglish ? "Operational workflow" : "Flujo operativo"}>
+            {steps.map(({ icon: Icon, label, title }, index) => (
+              <button
+                key={label}
+                type="button"
+                role="tab"
+                id={`flow-tab-${index}`}
+                aria-selected={activeStep === index}
+                aria-controls="flow-screen"
+                onClick={() => setActiveStep(index)}
+                className={`flex h-[88px] w-[13rem] shrink-0 items-center rounded-xl border p-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 lg:h-[88px] lg:w-full ${
+                  activeStep === index
+                    ? "border-[#9eaaa0] bg-[#f8f8f5] shadow-sm"
+                    : "border-transparent bg-transparent hover:border-[#cbd1ca] hover:bg-[#f3f4f0]"
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                    activeStep === index
+                      ? "bg-emerald-100 text-emerald-800"
+                      : "bg-[#f8f8f5] text-slate-600"
+                  }`}>
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <span>
+                    <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                      {index + 1}. {label}
+                    </span>
+                    <span className="mt-1 line-clamp-2 block text-sm font-semibold text-slate-900">{title}</span>
+                  </span>
+                </span>
+              </button>
+            ))}
+            <p className="hidden px-4 pt-1 text-xs text-slate-500 lg:block">
+              {isEnglish ? "Select a step or let the preview advance." : "Elegí una etapa o dejá avanzar la demo."}
+            </p>
+          </div>
+
+          <div className="product-screen overflow-hidden rounded-2xl border border-[#cbd1ca] bg-[#f8f8f5] shadow-lg shadow-slate-900/10">
+            <div className="flex items-center justify-between border-b border-[#d9ddd6] bg-[#f1f2ed] px-4 py-3 sm:px-5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <img src="/logo.png" alt="" className="h-7 w-7 rounded-lg" />
+                <span className="truncate text-sm font-bold text-slate-900">
+                  ifsin<span className="text-emerald-700">rem</span>
+                </span>
+                <span className="hidden border-l border-slate-300 pl-2.5 text-xs text-slate-500 sm:inline">
+                  {isEnglish ? "Operations" : "Operaciones"}
+                </span>
+              </div>
+              <span className="shrink-0 rounded-md border border-slate-300 bg-white px-2 py-1 text-[10px] font-medium text-slate-600">
+                {isEnglish ? "Product tour" : "Demo de producto"}
+              </span>
+            </div>
+
+            <div className="grid min-h-[410px] sm:grid-cols-[150px_1fr]">
+              <aside className="hidden border-r border-[#d9ddd6] bg-[#f1f2ed] p-4 sm:block">
+                <p className="mb-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                  {isEnglish ? "Workspace" : "Espacio de trabajo"}
+                </p>
+                <div className="space-y-1">
+                  {steps.map(({ icon: Icon, label }, index) => (
+                    <div
+                      key={label}
+                      className={`flex items-center gap-2 rounded-md px-2 py-2 text-[11px] ${
+                        activeStep === index
+                          ? "bg-emerald-50 font-medium text-emerald-800"
+                          : "text-slate-500"
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      {label}
+                    </div>
+                  ))}
+                </div>
+              </aside>
+
+              <div className="min-w-0 p-4 sm:p-6">
+                <div className="mb-4 flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[11px] text-slate-500">
+                      {isEnglish ? "Operational management" : "Gestión operativa"} / {currentStep.label}
+                    </p>
+                    <h3 className="mt-1 truncate text-base font-semibold text-slate-950 sm:text-lg">
+                      {currentStep.title}
+                    </h3>
+                  </div>
+                  <span className="shrink-0 rounded-full border border-slate-300 bg-slate-50 px-2.5 py-1 text-[10px] text-slate-600">
+                    {isEnglish ? "Example data" : "Datos de ejemplo"}
+                  </span>
+                </div>
+
+                <p className="mb-4 text-xs leading-5 text-slate-600 sm:text-sm">{currentStep.description}</p>
+
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={activeStep}
+                    id="flow-screen"
+                    role="tabpanel"
+                    aria-labelledby={`flow-tab-${activeStep}`}
+                    initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
+                    transition={{ duration: reduceMotion ? 0 : 0.2 }}
+                    className="min-h-[220px]"
+                  >
+                    {activeStep === 0 && (
+                      <div className="overflow-hidden rounded-lg border border-slate-200">
+                        <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3 py-2.5">
+                          <span className="text-xs font-semibold text-slate-800">
+                            {isEnglish ? "Inventory by location" : "Inventario por ubicación"}
+                          </span>
+                          <Warehouse className="h-4 w-4 text-slate-500" />
+                        </div>
+                        <div className="grid grid-cols-[1.2fr_1fr_auto] gap-3 border-b border-slate-100 px-3 py-2 text-[10px] font-medium uppercase tracking-wide text-slate-500">
+                          <span>{isEnglish ? "Item" : "Elemento"}</span>
+                          <span>{isEnglish ? "Location" : "Ubicación"}</span>
+                          <span>{isEnglish ? "Status" : "Estado"}</span>
+                        </div>
+                        {[
+                          [isEnglish ? "Safety helmet" : "Casco de protección", isEnglish ? "Central warehouse" : "Depósito central"],
+                          [isEnglish ? "Cut-resistant gloves" : "Guantes anticorte", isEnglish ? "Worksite" : "Obra"],
+                        ].map(([item, location]) => (
+                          <div key={item} className="grid grid-cols-[1.2fr_1fr_auto] items-center gap-3 border-b border-slate-100 px-3 py-3 last:border-0">
+                            <span className="truncate text-xs font-medium text-slate-800">{item}</span>
+                            <span className="truncate text-[11px] text-slate-600">{location}</span>
+                            <span className="rounded-full bg-emerald-50 px-2 py-1 text-[9px] text-emerald-800">
+                              {isEnglish ? "Recorded" : "Registrado"}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {activeStep === 1 && (
+                      <div className="rounded-lg border border-slate-200 p-4">
+                        <div className="flex items-center justify-between gap-3">
+                          <div>
+                            <p className="text-[10px] uppercase tracking-wide text-slate-500">
+                              {isEnglish ? "Digital waybill" : "Remito digital"}
+                            </p>
+                            <p className="mt-1 text-sm font-semibold text-slate-900">
+                              {isEnglish ? "Warehouse transfer" : "Transferencia entre sedes"}
+                            </p>
+                          </div>
+                          <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] text-amber-800">
+                            {isEnglish ? "In transit" : "En tránsito"}
+                          </span>
+                        </div>
+                        <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-md bg-slate-50 p-3">
+                          <div>
+                            <p className="text-[9px] uppercase text-slate-500">{isEnglish ? "Origin" : "Origen"}</p>
+                            <p className="mt-1 text-xs font-medium text-slate-800">{isEnglish ? "Central warehouse" : "Depósito central"}</p>
+                          </div>
+                          <ArrowRight className="h-4 w-4 text-slate-400" />
+                          <div>
+                            <p className="text-[9px] uppercase text-slate-500">{isEnglish ? "Destination" : "Destino"}</p>
+                            <p className="mt-1 text-xs font-medium text-slate-800">{isEnglish ? "North worksite" : "Obra Norte"}</p>
+                          </div>
+                        </div>
+                        <div className="mt-3 flex items-center gap-2 text-[11px] text-slate-600">
+                          <QrCode className="h-4 w-4 text-slate-500" />
+                          {isEnglish ? "Tracking code linked to the dispatch" : "Código QR asociado al despacho"}
+                        </div>
+                      </div>
+                    )}
+
+                    {activeStep === 2 && (
+                      <div className="flex min-h-[190px] flex-col items-center justify-center rounded-lg border border-slate-200 bg-[#f9faf9] p-5 text-center">
+                        <span className="rounded-xl border border-slate-200 bg-white p-3 text-slate-700">
+                          <QrCode className="h-7 w-7" />
+                        </span>
+                        <p className="mt-3 text-sm font-semibold text-slate-900">
+                          {isEnglish ? "Receive at the worksite" : "Recibir materiales en obra"}
+                        </p>
+                        <p className="mt-1 max-w-xs text-xs leading-5 text-slate-600">
+                          {isEnglish
+                            ? "Scan the dispatch QR or enter its tracking code to review and confirm the shipment."
+                            : "Escaneá el QR del despacho o ingresá el código para revisar y confirmar la recepción."}
+                        </p>
+                        <span className="mt-4 inline-flex items-center gap-2 rounded-md bg-slate-800 px-3 py-2 text-[11px] font-medium text-white">
+                          <QrCode className="h-3.5 w-3.5" />
+                          {isEnglish ? "Open QR scanner" : "Abrir escáner QR"}
+                        </span>
+                      </div>
+                    )}
+
+                    {activeStep === 3 && (
+                      <div className="rounded-lg border border-slate-200 p-4">
+                        <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+                          <ClipboardCheck className="h-4 w-4 text-slate-600" />
+                          <span className="text-xs font-semibold text-slate-900">
+                            {isEnglish ? "PPE delivery record" : "Constancia de entrega de EPP"}
+                          </span>
+                        </div>
+                        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                          <div className="rounded-md bg-slate-50 p-3">
+                            <p className="text-[9px] uppercase tracking-wide text-slate-500">
+                              {isEnglish ? "Worker" : "Trabajador"}
+                            </p>
+                            <p className="mt-1 text-xs font-medium text-slate-800">
+                              {isEnglish ? "Demonstration worker" : "Trabajador de demostración"}
+                            </p>
+                          </div>
+                          <div className="rounded-md bg-slate-50 p-3">
+                            <p className="text-[9px] uppercase tracking-wide text-slate-500">
+                              {isEnglish ? "Item delivered" : "Elemento entregado"}
+                            </p>
+                            <p className="mt-1 text-xs font-medium text-slate-800">
+                              {isEnglish ? "Safety helmet" : "Casco de protección"}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="mt-3 flex items-center justify-between rounded-md border border-dashed border-slate-300 px-3 py-2.5">
+                          <span className="flex items-center gap-2 text-[11px] text-slate-600">
+                            <Signature className="h-4 w-4" />
+                            {isEnglish ? "Electronic signature" : "Firma electrónica"}
+                          </span>
+                          <span className="text-[10px] text-slate-500">
+                            {isEnglish ? "Recorded with delivery" : "Asociada a la entrega"}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </motion.div>
+                </AnimatePresence>
+
+                <div className="mt-4 flex items-center gap-1.5" aria-hidden="true">
+                  {steps.map((step, index) => (
+                    <span
+                      key={step.label}
+                      className={`h-1 rounded-full transition-all ${
+                        activeStep === index ? "w-8 bg-emerald-700" : "w-3 bg-slate-200"
+                      }`}
+                    />
+                  ))}
+                  <span className="ml-auto text-[10px] text-slate-500">
+                    {activeStep + 1} / {steps.length}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function EppAutofillDemo({ language }: { language: "es" | "en" }) {
+  const isEnglish = language === "en";
+  const sectionRef = useRef<HTMLElement>(null);
+  const isInView = useInView(sectionRef, { once: false, margin: "-80px" });
+  const reduceMotion = useReducedMotion();
+  const [fieldIndex, setFieldIndex] = useState(0);
+  const [characterIndex, setCharacterIndex] = useState(0);
+
+  const fields = useMemo(
+    () =>
+      isEnglish
+        ? [
+            { label: "PPE name", value: "Industrial safety helmet", icon: HardHat },
+            { label: "Category", value: "Head protection", icon: Boxes },
+            { label: "Brand", value: "Delta Plus", icon: Building2 },
+            { label: "Size", value: "Universal", icon: PackageCheck },
+            { label: "Available stock", value: "24 units", icon: Warehouse },
+            { label: "Minimum stock", value: "6 units", icon: ClipboardCheck },
+          ]
+        : [
+            { label: "Nombre del EPP", value: "Casco de seguridad industrial", icon: HardHat },
+            { label: "Categoría", value: "Protección craneal", icon: Boxes },
+            { label: "Marca", value: "Delta Plus", icon: Building2 },
+            { label: "Talle", value: "Universal", icon: PackageCheck },
+            { label: "Stock disponible", value: "24 unidades", icon: Warehouse },
+            { label: "Stock mínimo", value: "6 unidades", icon: ClipboardCheck },
+          ],
+    [isEnglish],
+  );
+
+  useEffect(() => {
+    if (!isInView || reduceMotion) return;
+
+    let timeout: number;
+    if (fieldIndex >= fields.length) {
+      timeout = window.setTimeout(() => {
+        setFieldIndex(0);
+        setCharacterIndex(0);
+      }, 2400);
+    } else if (characterIndex < fields[fieldIndex].value.length) {
+      timeout = window.setTimeout(() => setCharacterIndex((index) => index + 1), 38);
+    } else {
+      timeout = window.setTimeout(() => {
+        setFieldIndex((index) => index + 1);
+        setCharacterIndex(0);
+      }, 420);
+    }
+
+    return () => window.clearTimeout(timeout);
+  }, [characterIndex, fieldIndex, fields, isInView, reduceMotion]);
+
+  return (
+    <section
+      ref={sectionRef}
+      id="demo-epp"
+      className="scroll-mt-20 border-b border-[#d9ddd6] bg-[#f7f6f2] py-16 sm:py-24"
+    >
+      <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:px-8">
+        <div className="max-w-lg">
+          <p className="text-sm font-semibold uppercase tracking-wider text-emerald-800">
+            {isEnglish ? "See a PPE record come together" : "Mirá cómo se completa una ficha de EPP"}
+          </p>
+          <h2 className="landing-heading mt-4 text-3xl tracking-tight text-slate-950 sm:text-4xl">
+            {isEnglish
+              ? "Product information, organized as you enter it."
+              : "Los datos del elemento, ordenados paso a paso."}
+          </h2>
+          <p className="mt-4 text-base leading-7 text-slate-600">
+            {isEnglish
+              ? "This illustrative preview shows a PPE item being entered, from its name and category to stock levels."
+              : "Esta vista ilustrativa muestra la carga de un EPP: nombre, categoría, marca y niveles de stock."}
+          </p>
+          <p className="mt-4 text-xs leading-5 text-slate-500">
+            {isEnglish
+              ? "Example data only. The animation does not create or save a real product."
+              : "Datos de ejemplo. La animación no crea ni guarda un producto real."}
+          </p>
+        </div>
+
+        <div className="overflow-hidden rounded-2xl border border-[#cbd1ca] bg-[#fdfdfa] shadow-xl shadow-slate-900/10">
+          <div className="flex items-center justify-between border-b border-[#d9ddd6] bg-[#f0f1ec] px-5 py-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#dfe8df] text-emerald-900">
+                <PackageCheck className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-slate-900">
+                  {isEnglish ? "New PPE item" : "Nuevo elemento de EPP"}
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  {isEnglish ? "Inventory · Example form" : "Inventario · Formulario de ejemplo"}
+                </p>
+              </div>
+            </div>
+            <span className="rounded-full border border-[#d1d6cf] bg-[#fafaf7] px-2.5 py-1 text-[10px] font-medium text-slate-600">
+              {isEnglish ? "Illustrative" : "Ilustrativo"}
+            </span>
+          </div>
+
+          <div className="p-5 sm:p-7">
+            <div className="mb-5 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-slate-800">
+                  {isEnglish ? "Item details" : "Datos del elemento"}
+                </p>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  {isEnglish ? "Fields fill in automatically" : "Los campos se completan automáticamente"}
+                </p>
+              </div>
+              <span className="text-[11px] font-medium tabular-nums text-slate-500">
+                {Math.min(fieldIndex + (fieldIndex < fields.length && characterIndex > 0 ? 1 : 0), fields.length)} / {fields.length}
+              </span>
+            </div>
+
+            <div className="mb-6 h-1.5 overflow-hidden rounded-full bg-[#e6e8e2]" aria-hidden="true">
+              <motion.div
+                className="h-full rounded-full bg-emerald-800"
+                animate={{ width: reduceMotion ? "100%" : `${(fieldIndex / fields.length) * 100}%` }}
+                transition={{ duration: reduceMotion ? 0 : 0.3 }}
+              />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              {fields.map(({ label, value, icon: Icon }, index) => {
+                const fieldValue = reduceMotion
+                  ? value
+                  : index < fieldIndex
+                    ? value
+                    : index === fieldIndex
+                      ? value.slice(0, characterIndex)
+                      : "";
+                const isFilled = fieldValue.length === value.length;
+
+                return (
+                  <motion.div
+                    key={label}
+                    initial={false}
+                    animate={{ opacity: index <= fieldIndex || reduceMotion ? 1 : 0.58 }}
+                    transition={{ duration: 0.2 }}
+                    className={index === 0 ? "sm:col-span-2" : ""}
+                  >
+                    <label className="mb-1.5 block text-[11px] font-medium text-slate-600">
+                      {label}
+                    </label>
+                    <div className={`flex h-11 items-center gap-2.5 rounded-lg border px-3 transition-colors ${
+                      isFilled
+                        ? "border-[#b8c5b8] bg-[#f7f9f5]"
+                        : "border-[#d9ddd6] bg-[#fafaf7]"
+                    }`}>
+                      <Icon className="h-4 w-4 shrink-0 text-slate-500" />
+                      <span className={`min-w-0 flex-1 truncate text-sm ${
+                        fieldValue ? "font-medium text-slate-800" : "text-slate-400"
+                      }`}>
+                        {fieldValue || (isEnglish ? "Waiting for input…" : "Esperando carga…")}
+                        {!reduceMotion && index === fieldIndex && fieldIndex < fields.length && (
+                          <motion.span
+                            aria-hidden="true"
+                            animate={{ opacity: [1, 0, 1] }}
+                            transition={{ duration: 0.8, repeat: Infinity }}
+                            className="ml-px inline-block h-4 w-px translate-y-0.5 bg-emerald-800"
+                          />
+                        )}
+                      </span>
+                      {isFilled && <Check className="h-4 w-4 shrink-0 text-emerald-800" />}
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
+
+            <div className="mt-6 flex items-center justify-between border-t border-[#e5e7e1] pt-4">
+              <span className="text-[11px] text-slate-500">
+                {isEnglish ? "Stock unit: pieces" : "Unidad de stock: unidades"}
+              </span>
+              <span className="inline-flex items-center gap-2 rounded-lg bg-[#304638] px-4 py-2.5 text-xs font-semibold text-white">
+                <Check className="h-3.5 w-3.5" />
+                {isEnglish ? "Save item" : "Guardar elemento"}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
+  const isEnglish = language === "en";
+  const sectionRef = useRef<HTMLElement>(null);
+  const isInView = useInView(sectionRef, { once: false, margin: "-80px" });
+  const reduceMotion = useReducedMotion();
+  const [phase, setPhase] = useState(0);
+
+  const deliveredItems = isEnglish
+    ? [
+        { name: "Industrial safety helmet", detail: "Universal · Class B", quantity: "1" },
+        { name: "Cut-resistant gloves", detail: "Size 9 · Pair", quantity: "1" },
+        { name: "Protective glasses", detail: "Clear lens", quantity: "1" },
+        { name: "Reflective vest", detail: "Size L", quantity: "1" },
+      ]
+    : [
+        { name: "Casco de seguridad industrial", detail: "Universal · Clase B", quantity: "1" },
+        { name: "Guantes anticorte", detail: "Talle 9 · Par", quantity: "1" },
+        { name: "Antiparras de protección", detail: "Lente transparente", quantity: "1" },
+        { name: "Chaleco reflectivo", detail: "Talle L", quantity: "1" },
+      ];
+
+  useEffect(() => {
+    if (reduceMotion) {
+      setPhase(5);
+      return;
+    }
+    if (!isInView) return;
+
+    const timer = window.setTimeout(
+      () => setPhase((current) => (current >= 5 ? 0 : current + 1)),
+      phase >= 5 ? 2800 : phase === 0 ? 700 : 950,
+    );
+
+    return () => window.clearTimeout(timer);
+  }, [isInView, phase, reduceMotion]);
+
+  const visibleItems = reduceMotion ? deliveredItems.length : Math.max(0, Math.min(phase - 1, deliveredItems.length));
+  const signatureVisible = reduceMotion || phase >= 5;
+
+  return (
+    <section
+      ref={sectionRef}
+      id="demo-firma"
+      className="scroll-mt-20 border-b border-[#d9ddd6] bg-[#eceee9] py-16 sm:py-24"
+    >
+      <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:px-8">
+        <div className="max-w-lg lg:order-2">
+          <p className="text-sm font-semibold uppercase tracking-wider text-emerald-800">
+            {isEnglish ? "Delivery and signature, together" : "Entrega y firma, en una misma constancia"}
+          </p>
+          <h2 className="landing-heading mt-4 text-3xl tracking-tight text-slate-950 sm:text-4xl">
+            {isEnglish
+              ? "Every item delivered appears on the signed record."
+              : "Cada elemento entregado queda reflejado en el documento firmado."}
+          </h2>
+          <p className="mt-4 text-base leading-7 text-slate-600">
+            {isEnglish
+              ? "Watch a sample delivery record fill with worker details and PPE items, then receive a simulated electronic signature."
+              : "Mirá cómo se completa una constancia con los datos del trabajador y el detalle de EPP entregados, antes de incorporar una firma electrónica simulada."}
+          </p>
+          <p className="mt-4 text-xs leading-5 text-slate-500">
+            {isEnglish
+              ? "Illustrative data and signature. This preview does not create a delivery or represent a legal certificate."
+              : "Datos y firma ilustrativos. Esta vista no registra una entrega ni representa un certificado legal."}
+          </p>
+        </div>
+
+        <div className="overflow-hidden rounded-2xl border border-[#cbd1ca] bg-[#fdfdfa] shadow-xl shadow-slate-900/10 lg:order-1">
+          <div className="flex items-center justify-between border-b border-[#d9ddd6] bg-[#f0f1ec] px-5 py-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#dfe8df] text-emerald-900">
+                <FileText className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-slate-900">
+                  {isEnglish ? "PPE delivery record" : "Constancia de entrega de EPP"}
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  {isEnglish ? "Delivery · Sample document" : "Entrega · Documento de ejemplo"}
+                </p>
+              </div>
+            </div>
+            <span className={`rounded-full border px-2.5 py-1 text-[10px] font-medium ${
+              signatureVisible
+                ? "border-[#b8c5b8] bg-[#e8efe7] text-emerald-900"
+                : "border-[#d1d6cf] bg-[#fafaf7] text-slate-600"
+            }`}>
+              {signatureVisible
+                ? isEnglish ? "Signed · Example" : "Firmada · Ejemplo"
+                : isEnglish ? "In progress" : "En proceso"}
+            </span>
+          </div>
+
+          <div className="p-5 sm:p-7">
+            <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-[#e5e7e1] pb-4">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                  {isEnglish ? "Delivered to" : "Entregado a"}
+                </p>
+                <motion.p
+                  initial={false}
+                  animate={{ opacity: phase >= 1 || reduceMotion ? 1 : 0.35 }}
+                  className="mt-1 text-sm font-semibold text-slate-900"
+                >
+                  {phase >= 1 || reduceMotion
+                    ? isEnglish ? "Lucía Fernández" : "Lucía Fernández"
+                    : isEnglish ? "Completing recipient…" : "Completando destinatario…"}
+                </motion.p>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  {phase >= 1 || reduceMotion
+                    ? isEnglish ? "Employee · Worksite North" : "Trabajadora · Obra Norte"
+                    : isEnglish ? "Employee details" : "Datos del trabajador"}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                  {isEnglish ? "Date" : "Fecha"}
+                </p>
+                <p className="mt-1 text-xs font-medium text-slate-800">
+                  {isEnglish ? "02 Nov 2026" : "02 nov 2026"}
+                </p>
+              </div>
+            </div>
+
+            <div className="overflow-hidden rounded-lg border border-[#d9ddd6]">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 bg-[#f0f1ec] px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 sm:grid-cols-[minmax(0,1fr)_100px_58px]">
+                <span>{isEnglish ? "PPE item" : "Elemento de EPP"}</span>
+                <span className="hidden sm:block">{isEnglish ? "Details" : "Detalle"}</span>
+                <span className="text-right">{isEnglish ? "Qty." : "Cant."}</span>
+              </div>
+              {deliveredItems.map((item, index) => {
+                const isVisible = index < visibleItems;
+                return (
+                  <motion.div
+                    key={item.name}
+                    initial={false}
+                    animate={{ opacity: isVisible ? 1 : 0.38, backgroundColor: isVisible ? "#fdfdfa" : "#f7f7f3" }}
+                    transition={{ duration: reduceMotion ? 0 : 0.35 }}
+                    className="grid min-h-[54px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-[#e5e7e1] px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_100px_58px]"
+                  >
+                    <span className={`text-xs ${isVisible ? "font-medium text-slate-800" : "text-slate-400"}`}>
+                      {isVisible ? item.name : isEnglish ? "Awaiting item…" : "Esperando elemento…"}
+                    </span>
+                    <span className="hidden text-[10px] text-slate-500 sm:block">
+                      {isVisible ? item.detail : "—"}
+                    </span>
+                    <span className="text-right text-xs font-medium tabular-nums text-slate-700">
+                      {isVisible ? item.quantity : "—"}
+                    </span>
+                  </motion.div>
+                );
+              })}
+              <div className="flex items-center justify-between border-t border-[#d9ddd6] bg-[#f7f7f3] px-3 py-2.5">
+                <span className="text-[11px] font-semibold text-slate-700">
+                  {isEnglish ? "Total items" : "Total de elementos"}
+                </span>
+                <span className="text-xs font-semibold tabular-nums text-slate-800">
+                  {visibleItems} {isEnglish ? (visibleItems === 1 ? "item" : "items") : (visibleItems === 1 ? "elemento" : "elementos")}
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_1.1fr] sm:items-end">
+              <p className="text-[11px] leading-5 text-slate-500">
+                {isEnglish
+                  ? "The recipient confirms receipt of the items listed above."
+                  : "La persona receptora confirma la recepción de los elementos detallados arriba."}
+              </p>
+              <div className="rounded-lg border border-dashed border-[#cbd1ca] bg-[#fafaf7] px-3 py-2">
+                <div className="mb-1 flex items-center justify-between">
+                  <span className="text-[10px] font-medium text-slate-600">
+                    {isEnglish ? "Recipient signature" : "Firma del trabajador"}
+                  </span>
+                  {signatureVisible && (
+                    <span className="inline-flex items-center gap-1 text-[9px] font-medium text-emerald-800">
+                      <Check className="h-3 w-3" />
+                      {isEnglish ? "Captured" : "Registrada"}
+                    </span>
+                  )}
+                </div>
+                <div className="flex h-12 items-center justify-center">
+                  {signatureVisible ? (
+                    <svg
+                      viewBox="0 0 240 64"
+                      role="img"
+                      aria-label={isEnglish ? "Illustrative electronic signature" : "Firma electrónica ilustrativa"}
+                      className="h-12 w-full max-w-[220px]"
+                    >
+                      <motion.path
+                        d="M12 43 C24 42 27 19 34 21 C40 23 25 48 32 49 C38 50 48 28 54 30 C59 32 44 49 51 49 C60 50 69 27 76 29 C83 31 66 49 75 49 C83 49 90 40 95 39 C102 37 97 48 105 48 C116 49 122 35 129 36 C136 37 128 47 137 47 C147 47 155 32 161 33 C167 34 158 45 166 45 C175 45 183 36 190 35 C198 34 194 43 202 43 C211 43 216 36 228 33"
+                        fill="none"
+                        stroke="#304638"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        initial={{ pathLength: 0 }}
+                        animate={{ pathLength: 1 }}
+                        transition={{ duration: reduceMotion ? 0 : 1.4, ease: "easeInOut" }}
+                      />
+                    </svg>
+                  ) : (
+                    <span className="inline-flex items-center gap-2 text-[10px] text-slate-400">
+                      <PenLine className="h-3.5 w-3.5" />
+                      {isEnglish ? "Signature will appear after confirming items" : "La firma aparece al confirmar los elementos"}
+                    </span>
+                  )}
+                </div>
+                <p className="border-t border-[#e5e7e1] pt-1.5 text-center text-[9px] text-slate-500">
+                  {signatureVisible
+                    ? isEnglish ? "Lucía Fernández · illustrative signature" : "Lucía Fernández · firma ilustrativa"
+                    : isEnglish ? "Signature area" : "Área de firma"}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 flex items-center justify-between border-t border-[#e5e7e1] pt-4">
+              <span className="text-[10px] text-slate-500" aria-live="polite">
+                {signatureVisible
+                  ? isEnglish ? "Record complete · 4 PPE items listed" : "Constancia completa · 4 elementos detallados"
+                  : isEnglish ? "Adding delivery details…" : "Agregando el detalle de entrega…"}
+              </span>
+              <span className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[10px] font-semibold ${
+                signatureVisible ? "bg-[#304638] text-white" : "bg-[#e6e8e2] text-slate-500"
+              }`}>
+                {signatureVisible ? <Check className="h-3 w-3" /> : <PenLine className="h-3 w-3" />}
+                {signatureVisible
+                  ? isEnglish ? "Signed record" : "Constancia firmada"
+                  : isEnglish ? "Preparing record" : "Preparando constancia"}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
 export default function Index() {
   const { language, t } = useLanguage();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const isEnglish = language === "en";
+
+  const navItems = [
+    { href: "#problema", label: isEnglish ? "The challenge" : "El desafío" },
+    { href: "#solucion", label: isEnglish ? "Platform" : "La plataforma" },
+    { href: "#demo-operativa", label: isEnglish ? "Product tour" : "Ver el producto" },
+    { href: "#como-funciona", label: isEnglish ? "How it works" : "Cómo funciona" },
+    { href: "#sectores", label: isEnglish ? "Industries" : "Sectores" },
+  ];
+
+  const pillars = [
+    {
+      icon: Boxes,
+      title: isEnglish ? "Stock and inventory" : "Stock e inventario",
+      description: isEnglish
+        ? "Know what is available in each location and keep track of inventory movements."
+        : "Conocé las existencias en cada sede y seguí los movimientos entre depósitos y obras.",
+      outcome: isEnglish
+        ? "A shared view of distributed stock."
+        : "Una misma vista del stock distribuido.",
+    },
+    {
+      icon: Truck,
+      title: isEnglish ? "Dispatch and receiving" : "Despachos y recepción",
+      description: isEnglish
+        ? "Coordinate transfers with digital waybills and confirm receipt from mobile devices."
+        : "Coordiná transferencias con remitos digitales y registrá la recepción desde el celular.",
+      outcome: isEnglish
+        ? "Know what was sent and received."
+        : "Sabé qué se envió y qué se recibió.",
+    },
+    {
+      icon: ClipboardCheck,
+      title: isEnglish ? "Worker deliveries" : "Entregas a trabajadores",
+      description: isEnglish
+        ? "Record PPE deliveries, sizes, replacements and electronic signatures."
+        : "Registrá entregas de EPP, talles, recambios y firmas electrónicas.",
+      outcome: isEnglish
+        ? "A delivery history by worker."
+        : "Un historial de entregas por persona.",
+    },
+    {
+      icon: History,
+      title: isEnglish ? "Traceability and records" : "Trazabilidad y registros",
+      description: isEnglish
+        ? "Find movements, delivery records and related documents when your team needs them."
+        : "Consultá movimientos, constancias y documentación cuando tu equipo la necesita.",
+      outcome: isEnglish
+        ? "Information connected to the operation."
+        : "Información conectada con la operación.",
+    },
+  ];
+
+  const steps = isEnglish
+    ? [
+        "Organize workers, locations, warehouses and inventory.",
+        "Register dispatches and transfers with digital waybills.",
+        "Receive materials on site using QR codes and mobile devices.",
+        "Record PPE deliveries and their corresponding documents.",
+        "Consult stock, history and records from one place.",
+      ]
+    : [
+        "Organizá trabajadores, sedes, depósitos y existencias.",
+        "Registrá despachos y movimientos con remitos digitales.",
+        "Recibí materiales en obra con códigos QR y dispositivos móviles.",
+        "Documentá las entregas de EPP y sus constancias.",
+        "Consultá stock, historial y registros desde un mismo lugar.",
+      ];
+
+  const capabilities = [
+    {
+      icon: Sparkles,
+      title: isEnglish ? "AI-assisted records" : "Registros con asistencia de IA",
+      description: isEnglish
+        ? "Create operational records and obligations using text, documents or voice."
+        : "Creá registros y obligaciones operativas a partir de texto, documentos o voz.",
+    },
+    {
+      icon: QrCode,
+      title: isEnglish ? "QR codes" : "Códigos QR",
+      description: isEnglish
+        ? "Identify dispatches and access related information with a scan."
+        : "Identificá despachos y accedé a la información vinculada mediante un escaneo.",
+    },
+    {
+      icon: FileCheck2,
+      title: isEnglish ? "Electronic signature" : "Firma electrónica",
+      description: isEnglish
+        ? "Capture a signature on screen as part of the delivery record."
+        : "Registrá una firma en pantalla como parte de la constancia de entrega.",
+    },
+    {
+      icon: FileSpreadsheet,
+      title: isEnglish ? "Excel import" : "Importación desde Excel",
+      description: isEnglish
+        ? "Bring existing worker or inventory data into the platform in bulk."
+        : "Incorporá datos existentes de trabajadores o inventario de forma masiva.",
+    },
+  ];
+
+  const sectors = [
+    { icon: HardHat, name: isEnglish ? "Construction and worksites" : "Construcción y obras" },
+    { icon: Factory, name: isEnglish ? "Industry and manufacturing" : "Industria y manufactura" },
+    { icon: Building2, name: isEnglish ? "Mining operations" : "Minería y yacimientos" },
+    { icon: Zap, name: isEnglish ? "Energy and industrial services" : "Energía y servicios industriales" },
+  ];
 
   return (
-    <div className="min-h-screen bg-[#02050e] text-slate-100 font-sans selection:bg-emerald-500 selection:text-slate-950 overflow-x-hidden">
-      
-      {/* Background Glow Mesh & Animated Floating Orbs */}
-      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[600px] bg-gradient-to-b from-emerald-500/15 via-teal-500/10 to-transparent rounded-full blur-[140px] animate-glow-pulse" />
-        <div className="absolute top-[35%] -left-32 w-96 h-96 bg-cyan-500/10 rounded-full blur-[120px] animate-float" />
-        <div className="absolute top-[70%] -right-32 w-96 h-96 bg-emerald-500/10 rounded-full blur-[120px] animate-float" style={{ animationDelay: "2s" }} />
-      </div>
+    <div className="landing-page min-h-screen overflow-x-hidden bg-[#f7f6f2] text-slate-900">
+      <header className="sticky top-0 z-50 border-b border-[#dfe1da] bg-[#f7f6f2]/95 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+          <Link to="/" className="flex items-center gap-2.5" aria-label="IfsinRem, inicio">
+            <img src="/logo.png" alt="" className="h-9 w-9 rounded-xl" />
+            <span className="text-xl font-bold tracking-tight text-slate-950">
+              ifsin<span className="text-emerald-600">rem</span>
+            </span>
+          </Link>
 
-      {/* ─── HEADER BAR ────────────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-40 bg-[#02050e]/90 backdrop-blur-xl border-b border-slate-800/80">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-20">
-            
-            {/* Logo */}
-            <Link to="/" className="flex items-center gap-3 group">
-              <div className="h-10 w-10 rounded-xl overflow-hidden border border-emerald-500/40 flex items-center justify-center bg-slate-950 shadow-lg shadow-emerald-500/10 group-hover:border-emerald-400 transition-colors">
-                <img src="/logo.png" alt="IfsinRem" className="h-full w-full object-cover" />
-              </div>
-              <span className="text-2xl font-display font-black text-white tracking-tight">
-                ifsin<span className="text-emerald-400">rem</span>
-              </span>
-            </Link>
-
-            {/* Center Navigation Links (Desktop) */}
-            <nav className="hidden lg:flex items-center gap-6 text-xs font-mono font-semibold text-slate-300">
-              <a href="#modulos" className="hover:text-emerald-400 transition-colors">
-                {language === 'en' ? "Platform Modules" : "Módulos"}
-              </a>
-              <a href="#como-funciona" className="hover:text-emerald-400 transition-colors">
-                {language === 'en' ? "How it Works" : "Cómo funciona"}
-              </a>
-              <a href="#sectores" className="hover:text-emerald-400 transition-colors">
-                {language === 'en' ? "Industries" : "Sectores"}
-              </a>
-              <a href="#seguridad-criptografica" className="hover:text-emerald-400 transition-colors">
-                {language === 'en' ? "Legal Security" : "Seguridad & SRT"}
-              </a>
-              <a href="#prensa-historia" className="hover:text-emerald-400 transition-colors">
-                {language === 'en' ? "Press & Story" : "Prensa & Historia"}
-              </a>
-              <a href="#agendar-demo" className="text-emerald-400 hover:text-emerald-300 font-bold transition-colors">
-                {language === 'en' ? "Demo" : "Agendar Demo"}
-              </a>
-            </nav>
-
-            {/* Header Right Actions */}
-            <div className="flex items-center gap-4">
-              <LanguageSelector />
-
-              <Link
-                to="/auth"
-                className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-white font-heading font-bold text-sm transition-colors shadow-md hover:border-emerald-500/50"
+          <nav className="hidden items-center gap-7 md:flex" aria-label={isEnglish ? "Main navigation" : "Navegación principal"}>
+            {navItems.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="text-sm font-medium text-slate-600 transition-colors hover:text-emerald-700"
               >
-                {t('header.login')}
-              </Link>
-            </div>
+                {item.label}
+              </a>
+            ))}
+          </nav>
 
+          <div className="flex items-center gap-2">
+            <LanguageSelector />
+            <Link
+              to="/auth"
+              className="hidden rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 sm:inline-flex"
+            >
+              {t("header.login")}
+            </Link>
+            <button
+              type="button"
+              onClick={openCalendly}
+              className="hidden items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 sm:inline-flex"
+            >
+              {isEnglish ? "Request a consultation" : "Solicitar diagnóstico"}
+              <ArrowUpRight className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-700 md:hidden"
+              aria-label={mobileMenuOpen ? (isEnglish ? "Close menu" : "Cerrar menú") : (isEnglish ? "Open menu" : "Abrir menú")}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-navigation"
+              onClick={() => setMobileMenuOpen((open) => !open)}
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
           </div>
         </div>
+        {mobileMenuOpen && (
+          <nav
+            id="mobile-navigation"
+            className="border-t border-[#dfe1da] bg-[#f7f6f2] px-4 py-4 md:hidden"
+            aria-label={isEnglish ? "Mobile navigation" : "Navegación móvil"}
+          >
+            <div className="mx-auto flex max-w-7xl flex-col gap-1">
+              {navItems.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  {item.label}
+                </a>
+              ))}
+              <Link
+                to="/auth"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                {t("header.login")}
+              </Link>
+              <button
+                type="button"
+                onClick={openCalendly}
+                className="mt-2 inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-3 text-sm font-semibold text-white"
+              >
+                {isEnglish ? "Request an operational review" : "Solicitar diagnóstico operativo"}
+                <ArrowUpRight className="h-4 w-4" />
+              </button>
+            </div>
+          </nav>
+        )}
       </header>
 
-      {/* Marquee Ticker */}
-      <MarqueeTicker />
-
-      <main className="relative z-10">
-        
-        {/* ─── HERO SECTION WITH KINETIC GRID & FLOATING GLASS BADGES ─────── */}
-        <KineticGrid globalColor="emerald" className="pt-16 pb-20 sm:pt-24 sm:pb-28 text-center border-b border-slate-800/80">
-          
-          {/* Floating Glass Micro Badges */}
-          <div className="hidden lg:block pointer-events-none">
-            <motion.div
-              animate={{ y: [0, -12, 0] }}
-              transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute top-28 left-8 p-3.5 rounded-2xl bg-slate-900/80 border border-emerald-500/30 backdrop-blur-xl shadow-2xl flex items-center gap-3 text-xs font-mono text-slate-200 z-20 pointer-events-auto"
-            >
-              <div className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
-                <Building2 className="w-4 h-4" />
-              </div>
-              <div className="text-left">
-                <span className="font-bold block text-white">Logística Multi-Sede</span>
-                <span className="text-[10px] text-emerald-400">Stock & Remitos QR en Vivo</span>
-              </div>
-            </motion.div>
-
-            <motion.div
-              animate={{ y: [0, 12, 0] }}
-              transition={{ duration: 6, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-              className="absolute top-36 right-8 p-3.5 rounded-2xl bg-slate-900/80 border border-teal-500/30 backdrop-blur-xl shadow-2xl flex items-center gap-3 text-xs font-mono text-slate-200 z-20 pointer-events-auto"
-            >
-              <div className="w-8 h-8 rounded-lg bg-teal-500/20 border border-teal-500/40 flex items-center justify-center text-teal-400">
-                <ShieldCheck className="w-4 h-4" />
-              </div>
-              <div className="text-left">
-                <span className="font-bold block text-white">Res. SRT N° 299/11</span>
-                <span className="text-[10px] text-teal-300">Firma Táctil & Sello SHA-256</span>
-              </div>
-            </motion.div>
-          </div>
-
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-            
-            <FadeIn>
-              <ShimmerBadge className="mb-8 font-mono text-xs tracking-wider">
-                {language === 'en'
-                  ? "FULL ENTERPRISE OPERATIONS | MULTI-DEPOT LOGISTICS & LEGAL SAFETY"
-                  : "PLATAFORMA OPERATIVA INTEGRAL | LOGÍSTICA MULTI-SEDE & FIRMA DIGITAL SRT 299/11"
-                }
-              </ShimmerBadge>
-            </FadeIn>
-
-            <FadeIn delay={0.1}>
-              <h1 className="text-4xl sm:text-6xl md:text-7xl font-display font-black text-white tracking-tight leading-[1.08] mb-6">
-                {language === 'en' ? (
+      <main>
+        <section className="relative isolate overflow-hidden bg-[#17231c] text-white">
+          <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-10 lg:px-8 lg:py-24">
+            <div className="max-w-xl">
+              <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-xs font-medium text-emerald-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                {isEnglish
+                  ? "Operational management and PPE traceability"
+                  : "Gestión operativa y trazabilidad de EPP"}
+              </p>
+              <h1 className="text-4xl leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
+                {isEnglish ? (
                   <>
-                    Full control of multi-site stock, QR dispatches &{" "}
-                    <span className="font-serif italic font-normal text-emerald-400 border-b-2 border-emerald-400/30 pb-0.5">
-                      PPE delivery with legal validity.
-                    </span>
+                    Your PPE operation,{" "}
+                    <span className="text-emerald-400">organized end to end.</span>
                   </>
                 ) : (
                   <>
-                    Control total de stock por sedes, remitos QR y{" "}
-                    <span className="font-serif italic font-normal text-emerald-400 border-b-2 border-emerald-400/30 pb-0.5">
-                      entregas con firma legal inalterable.
-                    </span>
+                    Tu operación de EPP,{" "}
+                    <span className="text-emerald-400">organizada de punta a punta.</span>
                   </>
                 )}
               </h1>
-            </FadeIn>
-
-            <FadeIn delay={0.2}>
-              <p className="text-base sm:text-xl text-slate-300 max-w-3xl mx-auto font-sans leading-relaxed mb-8">
-                {language === 'en'
-                  ? "Centralize multi-depot inventory, track inter-site transfers via QR waybills, scan receipts on mobile in the field, and issue official SRT 299/11 certificates signed on touch screens."
-                  : "Centralizá el inventario de múltiples bases y obras, despachá remitos digitales con código QR, recibí mercadería en campo con la cámara de tu celular y emití constancias oficiales SRT 299/11 firmadas en pantalla táctil."
-                }
+              <p className="mt-6 max-w-lg text-base leading-7 text-slate-300 sm:text-lg">
+                {isEnglish
+                  ? "Bring stock, deliveries, transfers between locations and documentation together. Know what each warehouse holds, what each worker receives and where every record is."
+                  : "Centralizá stock, entregas, movimientos entre sedes y documentación. Sabé qué tiene cada depósito, qué recibe cada trabajador y dónde encontrar cada registro."}
               </p>
-            </FadeIn>
-
-            {/* Quick Enterprise Badges Bar */}
-            <FadeIn delay={0.25}>
-              <div className="pt-6 border-t border-slate-800/80 grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono font-semibold text-slate-300">
-                <div className="flex items-center justify-center gap-2 p-3.5 rounded-xl bg-slate-900/50 border border-slate-800/80 hover:border-emerald-500/40 transition-colors">
-                  <Building2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>{language === 'en' ? "Multi-Site Inventory" : "Gestión Multi-Sede"}</span>
-                </div>
-                <div className="flex items-center justify-center gap-2 p-3.5 rounded-xl bg-slate-900/50 border border-slate-800/80 hover:border-emerald-500/40 transition-colors">
-                  <Truck className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>{language === 'en' ? "QR Digital Dispatches" : "Remitos Digitales QR"}</span>
-                </div>
-                <div className="flex items-center justify-center gap-2 p-3.5 rounded-xl bg-slate-900/50 border border-slate-800/80 hover:border-emerald-500/40 transition-colors">
-                  <Smartphone className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>{language === 'en' ? "Mobile Camera Scanner" : "Recepción Móvil en Campo"}</span>
-                </div>
-                <div className="flex items-center justify-center gap-2 p-3.5 rounded-xl bg-slate-900/50 border border-slate-800/80 hover:border-emerald-500/40 transition-colors">
-                  <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>{language === 'en' ? "Res. SRT N° 299/11" : "Res. SRT N° 299/11 Oficial"}</span>
-                </div>
-              </div>
-            </FadeIn>
-
-          </div>
-        </KineticGrid>
-
-        {/* ─── SECCIÓN SEPARADA: IFSinRem EN OPERACIONES REALES ─── */}
-        <section id="obras-destacadas" className="py-16 bg-[#02050e] border-b border-slate-800/80 relative">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-            <FadeIn>
-              <div className="rounded-3xl border border-slate-800/90 bg-[#060a17]/90 p-8 sm:p-12 shadow-2xl space-y-8 backdrop-blur-xl">
-                
-                {/* Header Title & Subtitle */}
-                <div className="text-center space-y-3 max-w-3xl mx-auto">
-                  <h2 className="text-2xl sm:text-4xl font-display font-black text-white tracking-tight">
-                    {language === 'en' ? "IFSinRem in real operations" : "IFSinRem en operaciones reales"}
-                  </h2>
-                  <p className="text-slate-300 font-sans text-sm sm:text-base leading-relaxed">
-                    {language === 'en'
-                      ? "IFSinRem was used in worksites of the following companies to digitize personnel management, generate QR credentials, and record operational documentation."
-                      : "IFSinRem fue utilizado en obras de las siguientes empresas para digitalizar la gestión del personal, generar credenciales con código QR y registrar documentación operativa."
-                    }
-                  </p>
-                </div>
-
-                {/* 2-Column Cards Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                  
-                  {/* Card 1: TECHINT & SACDE */}
-                  <div className="rounded-2xl border border-slate-800/90 bg-[#030611] p-6 flex items-center justify-center min-h-[150px] shadow-lg group hover:border-slate-700 transition-colors">
-                    <img
-                      src="/logos/logo-techint-sacde.png"
-                      alt="TECHINT & SACDE"
-                      className="max-h-12 sm:max-h-14 max-w-[220px] object-contain filter grayscale contrast-125 opacity-80 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-300"
-                    />
-                  </div>
-
-                  {/* Card 2: SAMJIN BMI UTE */}
-                  <div className="rounded-2xl border border-slate-800/90 bg-[#030611] p-6 flex items-center justify-center min-h-[150px] shadow-lg group hover:border-slate-700 transition-colors">
-                    <img
-                      src="/logos/logo-samjin-bmi.png"
-                      alt="SAMJIN BMI UTE"
-                      className="max-h-12 sm:max-h-14 max-w-[220px] object-contain filter grayscale contrast-125 opacity-80 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-300"
-                    />
-                  </div>
-
-                </div>
-
-              </div>
-            </FadeIn>
-          </div>
-        </section>
-
-        {/* ─── SECCIÓN: METRICAS Y PRUEBA SOCIAL EN TERRENO REAL ───────────────── */}
-        <section id="prueba-social" className="py-20 bg-slate-950/90 border-y border-slate-800/80">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
-            
-            <FadeIn className="text-center max-w-3xl mx-auto mb-14">
-              <span className="text-emerald-400 font-mono font-bold text-xs uppercase tracking-widest bg-emerald-500/10 px-3.5 py-1.5 rounded-full border border-emerald-500/20">
-                {language === 'en' ? "OPERATIONAL METRICS" : "METRICAS DE OPERACIÓN"}
-              </span>
-              <h2 className="text-3xl sm:text-5xl font-display font-black text-white mt-4 mb-4">
-                {language === 'en' ? (
-                  <>
-                    Battle-tested performance in{" "}
-                    <span className="font-serif italic font-normal text-emerald-400">demanding operations</span>
-                  </>
-                ) : (
-                  <>
-                    Desempeño verificado en{" "}
-                    <span className="font-serif italic font-normal text-emerald-400">operaciones de campo</span>
-                  </>
-                )}
-              </h2>
-              <p className="text-slate-400 font-sans text-base sm:text-lg">
-                {language === 'en'
-                  ? "Designed for mining and construction environments where zero paper loss and audit safety are essential."
-                  : "Diseñado para yacimientos y obras donde la velocidad, la cero pérdida de papeles y la seguridad ante inspecciones son esenciales."
-                }
+              <p className="mt-4 text-sm font-medium text-slate-400">
+                {isEnglish
+                  ? "For industrial companies, construction teams and distributed operations."
+                  : "Para empresas industriales, constructoras y operaciones con varias sedes."}
               </p>
-            </FadeIn>
-
-            {/* Metrics Counters Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {[
-                {
-                  metric: "+400",
-                  label: language === 'en' ? "Active Workers per Site" : "Operarios Activos en Obra",
-                  desc: language === 'en' ? "Simultaneous signature collection without server lag or bottlenecks." : "Gestión simultánea de firmas en obras y yacimientos sin latencia ni cuellos de botella."
-                },
-                {
-                  metric: "+200",
-                  label: language === 'en' ? "Signed PPE Receipts" : "Constancias EPP Firmadas",
-                  desc: language === 'en' ? "Legally validated receipts with touch signature, GPS coordinates, and IP." : "Constancias de indumentaria y protección con firma táctil, IP y GPS inalterable."
-                },
-                {
-                  metric: "100%",
-                  label: language === 'en' ? "ART & SRT Compliance" : "Validez Legal SRT 299/11",
-                  desc: language === 'en' ? "Approved by labor inspectors and insurance auditors via instant QR scan." : "Cumplimiento garantizado ante la Superintendencia de Riesgos del Trabajo y ART."
-                },
-                {
-                  metric: "0.4s",
-                  label: language === 'en' ? "Voice Dictation Speed" : "Dictado por Voz en Campo",
-                  desc: language === 'en' ? "Hands-free field equipment logging without manual typing." : "Carga ultra rápida por voz de cascos, calzado y marcas sin escribir a mano."
-                },
-              ].map((stat, idx) => (
-                <FadeIn key={idx} delay={0.08 * idx}>
-                  <TiltCard
-                    spotlightColor="rgba(16, 185, 129, 0.25)"
-                    borderColor="rgba(16, 185, 129, 0.35)"
-                    className="p-6 h-full flex flex-col justify-between space-y-4 bg-slate-900/60 border-slate-800"
-                  >
-                    <div>
-                      <div className="text-4xl sm:text-5xl font-mono font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 tracking-tight mb-2">
-                        {stat.metric}
-                      </div>
-                      <h3 className="text-base font-heading font-bold text-white mb-2">{stat.label}</h3>
-                      <p className="text-slate-400 font-sans text-xs leading-relaxed">{stat.desc}</p>
-                    </div>
-                  </TiltCard>
-                </FadeIn>
-              ))}
-            </div>
-
-          </div>
-        </section>
-
-        {/* ─── SECCIÓN: PRENSA iProUP & HISTORIA DEL FUNDADOR ───────────────── */}
-        <PressStorySection />
-
-        {/* ─── SECCIÓN: MÓDULOS OPERATIVOS DE LA PLATAFORMA (BENTO GRID) ──── */}
-        <section id="modulos" className="py-24 border-b border-slate-800/80 bg-gradient-to-b from-[#02050e] via-[#040918] to-[#02050e]">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
-            
-            <FadeIn className="text-center max-w-3xl mx-auto mb-16">
-              <span className="text-emerald-400 font-mono font-bold text-xs uppercase tracking-widest bg-emerald-500/10 px-3.5 py-1.5 rounded-full border border-emerald-500/20">
-                {language === 'en' ? "COMPLETE PLATFORM ARCHITECTURE" : "ARQUITECTURA MODULAR OPERATIVA"}
-              </span>
-              <h2 className="text-3xl sm:text-5xl font-display font-black text-white mt-4 mb-6">
-                {language === 'en' ? (
-                  <>
-                    An integrated ecosystem for{" "}
-                    <span className="font-serif italic font-normal text-emerald-400">total operational control</span>
-                  </>
-                ) : (
-                  <>
-                    Un ecosistema integrado para el{" "}
-                    <span className="font-serif italic font-normal text-emerald-400">control operativo total</span>
-                  </>
-                )}
-              </h2>
-              <p className="text-slate-400 font-sans text-base sm:text-lg">
-                {language === 'en'
-                  ? "From central warehouses to remote worksite sign-offs: complete digital tracking with zero paper loss."
-                  : "Desde el depósito central hasta la firma in-situ en el yacimiento: trazabilidad punta a punta sin pérdida de papeles."
-                }
-              </p>
-            </FadeIn>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[
-                {
-                  icon: Warehouse,
-                  tag: language === 'en' ? "MULTI-SITE LOGISTICS" : "LOGÍSTICA MULTI-SEDE",
-                  title: language === 'en' ? "Real-Time Multi-Depot Stock" : "Stock por Sedes & Almacenes",
-                  desc: language === 'en'
-                    ? "Manage inventory across base stations, mining projects, and satellite tool rooms. Set automatic minimum thresholds and restocking alerts."
-                    : "Controlá existencias en tiempo real por base central, obras y pañoles remotos. Configurá puntos de reorden y alertas automáticas de stock mínimo.",
-                  badges: [language === 'en' ? "Depots & Worksites" : "Bases & Obras", language === 'en' ? "Auto Reorder" : "Puntos de Reorden", language === 'en' ? "Live Sync" : "Stock en Vivo"]
-                },
-                {
-                  icon: Truck,
-                  tag: language === 'en' ? "INTER-SITE TRANSFERS" : "DESPACHOS & TRANSFERENCIAS",
-                  title: language === 'en' ? "Digital Dispatches with QR" : "Remitos Digitales con QR",
-                  desc: language === 'en'
-                    ? "Issue official digital waybills between facilities. Track carrier, vehicle, itemized manifest, and live status (Draft -> In Transit -> Delivered)."
-                    : "Emití remitos electrónicos entre sedes con asignación de transportista, vehículo y manifiesto detallado. Trazabilidad Borrador, En Tránsito y Recibido.",
-                  badges: [language === 'en' ? "QR Waybills" : "Remito con QR", language === 'en' ? "Status Tracking" : "Estados en Vivo", language === 'en' ? "Kardex Movement" : "Kardex Inalterable"]
-                },
-                {
-                  icon: ScanLine,
-                  tag: language === 'en' ? "MOBILE FIELD INTAKE" : "RECEPCIÓN MÓVIL EN CAMPO",
-                  title: language === 'en' ? "Optical Camera Scanner" : "Recepción con Cámara Móvil",
-                  desc: language === 'en'
-                    ? "Site supervisors scan transfer QR codes directly using their phone or tablet camera. Instantly validates contents and credits local stock."
-                    : "Los pañoleros en obra escanean el QR del remito con la cámara de su celular. Valida la carga recibida e ingresa automáticamente el stock sin tipear.",
-                  badges: [language === 'en' ? "Camera Optical Scan" : "Escaneo Óptico", language === 'en' ? "Instant In-Situ Intake" : "Ingreso Inmediato", language === 'en' ? "Zero Manual Entry" : "0 Carga Manual"]
-                },
-                {
-                  icon: FileSignature,
-                  tag: language === 'en' ? "LEGAL COMPLIANCE" : "VALIDEZ LEGAL SRT 299/11",
-                  title: language === 'en' ? "Touch E-Sign & SHA-256 Seal" : "Firma Táctil & Planilla Oficial",
-                  desc: language === 'en'
-                    ? "Official Resolution SRT 299/11 grid format. Captures touch signature, site IP, GPS coordinates, and binds an immutable SHA-256 hash."
-                    : "Planilla oficial con cuadrícula obligatoria de la Resolución SRT 299/11. Firma manuscrita en pantalla, geolocalización GPS y sello criptográfico SHA-256.",
-                  badges: [language === 'en' ? "Res. SRT 299/11" : "Res. SRT N° 299/11", language === 'en' ? "SHA-256 Hash" : "Sello Criptográfico", language === 'en' ? "Public QR Audit" : "Portal QR Público"]
-                },
-                {
-                  icon: Users,
-                  tag: language === 'en' ? "WORKFORCE MANAGEMENT" : "PADRÓN DE OPERARIOS",
-                  title: language === 'en' ? "Worker Profile & Delivery Log" : "Padrón & Historial por Legajo",
-                  desc: language === 'en'
-                    ? "Centralized worker database with assigned depot, job role, apparel sizes, and full historical log of delivered safety gear and renewals."
-                    : "Ficha digital de cada trabajador con sede asignada, puesto, talles de indumentaria y trazabilidad completa de todos los EPPs entregados.",
-                  badges: [language === 'en' ? "Digital File" : "Ficha por Legajo", language === 'en' ? "Size Management" : "Control de Talles", language === 'en' ? "Renewal Reminders" : "Alertas de Recambio"]
-                },
-                {
-                  icon: FileSpreadsheet,
-                  tag: language === 'en' ? "INTEGRATIONS & EXCEL" : "IMPORTACIÓN & REPORTES",
-                  title: language === 'en' ? "Mass Excel Import & Reports" : "Carga Masiva Excel & Reportes",
-                  desc: language === 'en'
-                    ? "Download ready-to-use templates to upload hundreds of inventory items or workers in 1 click. Export legal audit books in PDF and Excel."
-                    : "Descargá plantillas oficiales para cargar cientos de artículos o personal en segundos. Exportá libros de entrega y planillas listas para la ART.",
-                  badges: [language === 'en' ? "Excel Templates" : "Plantillas Excel", language === 'en' ? "1-Click Bulk Upload" : "Carga en 1 Clic", language === 'en' ? "PDF/XLS Exports" : "Exportación Oficial"]
-                },
-              ].map((mod, idx) => (
-                <FadeIn key={idx} delay={0.08 * idx}>
-                  <TiltCard
-                    spotlightColor="rgba(16, 185, 129, 0.25)"
-                    borderColor="rgba(16, 185, 129, 0.4)"
-                    className="p-7 h-full flex flex-col justify-between space-y-5 bg-slate-900/60 border-slate-800"
-                  >
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-                          <mod.icon className="w-6 h-6" />
-                        </div>
-                        <span className="text-[10px] font-mono font-bold tracking-widest text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20 uppercase">
-                          {mod.tag}
-                        </span>
-                      </div>
-
-                      <h3 className="text-xl font-heading font-bold text-white">{mod.title}</h3>
-                      <p className="text-slate-300 font-sans text-xs sm:text-sm leading-relaxed">{mod.desc}</p>
-                    </div>
-
-                    <div className="pt-4 border-t border-slate-800/80 flex flex-wrap gap-2">
-                      {mod.badges.map((b, bi) => (
-                        <span key={bi} className="px-2.5 py-1 rounded-md text-[11px] font-mono bg-slate-950 text-slate-300 border border-slate-800">
-                          ✓ {b}
-                        </span>
-                      ))}
-                    </div>
-                  </TiltCard>
-                </FadeIn>
-              ))}
-            </div>
-
-          </div>
-        </section>
-
-        {/* ─── SECCIÓN: SECTORES INDUSTRIALES (MINERÍA, CONSTRUCCIÓN, ENERGÍA) ──── */}
-        <section id="sectores" className="py-24 border-b border-slate-800/80">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
-            
-            <FadeIn className="text-center max-w-3xl mx-auto mb-16">
-              <span className="text-emerald-400 font-mono font-bold text-xs uppercase tracking-widest bg-emerald-500/10 px-3.5 py-1.5 rounded-full border border-emerald-500/20">
-                {language === 'en' ? "INDUSTRY FOCUS" : "SECTORES DE APLICACIÓN"}
-              </span>
-              <h2 className="text-3xl sm:text-5xl font-display font-black text-white mt-4 mb-6">
-                {language === 'en' ? (
-                  <>
-                    Engineered for{" "}
-                    <span className="font-serif italic font-normal text-emerald-400">high-rigor industries</span>
-                  </>
-                ) : (
-                  <>
-                    Construido para sectores de{" "}
-                    <span className="font-serif italic font-normal text-emerald-400">alta exigencia</span>
-                  </>
-                )}
-              </h2>
-              <p className="text-slate-400 font-sans text-base sm:text-lg">
-                {language === 'en'
-                  ? "Where physical paperwork fails and legal accountability demands bulletproof technology."
-                  : "Donde el papel físico falla y la responsabilidad legal requiere tecnología blindada."
-                }
-              </p>
-            </FadeIn>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {[
-                {
-                  icon: HardHat,
-                  tag: language === 'en' ? "MINING & EXTRACTION" : "MINERÍA Y YACIMIENTOS",
-                  title: language === 'en' ? "High-altitude & Off-grid Mining Operations" : "Minería y Operaciones de Altura",
-                  desc: language === 'en'
-                    ? "Works seamlessly in remote mining operations and field camps. Registrations sync receipts automatically when connected."
-                    : "Operatividad ininterrumpida en campamentos remotos. Permite registrar entregas y firmas de forma rápida con sincronización automática.",
-                  badges: [language === 'en' ? "Mobile Field Sync" : "Sincronización en Terreno", language === 'en' ? "Hands-free Voice" : "Dictado por Voz", language === 'en' ? "GPS Seal" : "GPS Inalterable"]
-                },
-                {
-                  icon: Building2,
-                  tag: language === 'en' ? "LARGE SCALE CONSTRUCTION" : "OBRAS Y CONSTRUCCIÓN",
-                  title: language === 'en' ? "Heavy Construction & 400+ Worker Worksites" : "Obras y Construcción de Gran Envergadura",
-                  desc: language === 'en'
-                    ? "Eliminate queues at site entry. Supervisors issue footwear and helmets in seconds, generating instant digital forms."
-                    : "Eliminá las filas de entrega en el ingreso a obra. Los supervisores emiten calzado e indumentaria en segundos con firma táctil.",
-                  badges: [language === 'en' ? "Mass Upload" : "Control Masivo", language === 'en' ? "Instant Forms" : "Firma en Tablet", language === 'en' ? "0 Bottlenecks" : "Sin Demoras"]
-                },
-                {
-                  icon: Factory,
-                  tag: language === 'en' ? "HEAVY INDUSTRY & MANUFACTURING" : "INDUSTRIA PESADA Y MANUFACTURA",
-                  title: language === 'en' ? "Manufacturing Plants & Certification Control" : "Plantas Industriales y Control IRAM/IQC",
-                  desc: language === 'en'
-                    ? "Strict tracking of dielectric boots, respirators, and harnesses certificates. Prevent expired equipment usage with preventive alerts."
-                    : "Seguimiento estricto de números de certificado IRAM e IQC para cascos, arneses y antiparras. Prevení el uso de elementos vencidos.",
-                  badges: [language === 'en' ? "IRAM Tracking" : "Certificados IRAM", language === 'en' ? "Expiration Alerts" : "Alerta de Vencimiento", language === 'en' ? "Audit Trail" : "Trazabilidad Total"]
-                },
-                {
-                  icon: Zap,
-                  tag: language === 'en' ? "ENERGY & UTILITIES" : "ENERGÍA Y PETRÓLEO",
-                  title: language === 'en' ? "Energy & Public Services Infrastructure" : "Energía, Gas y Servicios Públicos",
-                  desc: language === 'en'
-                    ? "Pass labor audits instantly. Auditors scan printed or digital QR codes to verify authenticity in real time without calling IT."
-                    : "Superá auditorías de ART y SRT en segundos. Los inspectores escanean el QR público y validan la autenticidad sin requerir clave.",
-                  badges: [language === 'en' ? "Public QR Portal" : "Portal QR Público", language === 'en' ? "SRT Audit Ready" : "Aprobado ART/SRT", language === 'en' ? "SHA-256 Seal" : "Hash Criptográfico"]
-                },
-              ].map((sec, idx) => (
-                <FadeIn key={idx} delay={0.1 * idx}>
-                  <TiltCard
-                    spotlightColor="rgba(16, 185, 129, 0.2)"
-                    borderColor="rgba(16, 185, 129, 0.35)"
-                    className="p-8 h-full flex flex-col justify-between space-y-6 bg-slate-900/50 border-slate-800"
-                  >
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-                          <sec.icon className="w-6 h-6" />
-                        </div>
-                        <span className="text-[10px] font-mono font-bold tracking-widest text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20 uppercase">
-                          {sec.tag}
-                        </span>
-                      </div>
-
-                      <h3 className="text-xl font-heading font-bold text-white">{sec.title}</h3>
-                      <p className="text-slate-300 font-sans text-sm leading-relaxed">{sec.desc}</p>
-                    </div>
-
-                    <div className="pt-4 border-t border-slate-800/80 flex flex-wrap gap-2">
-                      {sec.badges.map((b, bi) => (
-                        <span key={bi} className="px-2.5 py-1 rounded-md text-[11px] font-mono bg-slate-950 text-slate-300 border border-slate-800">
-                          ✓ {b}
-                        </span>
-                      ))}
-                    </div>
-                  </TiltCard>
-                </FadeIn>
-              ))}
-            </div>
-
-          </div>
-        </section>
-
-        {/* ─── SECCIÓN: CÓMO FUNCIONA (SIMULADOR DE 4 PASOS) ────────────────── */}
-        <section id="como-funciona" className="py-24 bg-slate-950/80 border-b border-slate-800/80">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
-            <FadeIn className="text-center max-w-3xl mx-auto mb-16">
-              <span className="text-emerald-400 font-mono font-bold text-xs uppercase tracking-widest bg-emerald-500/10 px-3.5 py-1.5 rounded-full border border-emerald-500/20">
-                {language === 'en' ? "SIMULATION DEMO" : "EXPERIENCIA INTERACTIVA EN VIVO"}
-              </span>
-              <h2 className="text-3xl sm:text-5xl font-display font-black text-white mt-4 mb-6">
-                {language === 'en' ? (
-                  <>
-                    How does IfsinRem work{" "}
-                    <span className="font-serif italic font-normal text-emerald-400">in the field?</span>
-                  </>
-                ) : (
-                  <>
-                    ¿Cómo funciona IfsinRem{" "}
-                    <span className="font-serif italic font-normal text-emerald-400">en el terreno?</span>
-                  </>
-                )}
-              </h2>
-              <p className="text-slate-400 font-sans text-base sm:text-lg">
-                {language === 'en'
-                  ? "Designed for field operators and executive directors. Select each module to test the interactive simulation."
-                  : "Diseñado para supervisores de obra y directores corporativos. Seleccioná cada módulo para probar la simulación."
-                }
-              </p>
-            </FadeIn>
-
-            <FadeIn delay={0.2}>
-              <FourStepInteractiveSimulator />
-            </FadeIn>
-          </div>
-        </section>
-
-        {/* ─── SECCIÓN: BLINDAJE CRIPTOGRÁFICO Y SEGURIDAD LEGAL ───────────────── */}
-        <section id="seguridad-criptografica" className="py-24 bg-gradient-to-b from-[#02050e] via-[#050c1e] to-[#02050e] border-b border-slate-800/80">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
-            
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-              
-              <div className="lg:col-span-6 space-y-6">
-                <FadeIn>
-                  <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                    <ShieldCheck className="w-4 h-4 text-emerald-400" /> {language === 'en' ? "ENTERPRISE SECURITY & LEGAL SHIELD" : "BLINDAJE CRIPTOGRÁFICO Y AUDITORÍA"}
-                  </span>
-                  <h2 className="text-3xl sm:text-5xl font-display font-black text-white tracking-tight leading-tight mt-4">
-                    {language === 'en' ? (
-                      <>
-                        Unshakeable legal evidence &{" "}
-                        <span className="font-serif italic font-normal text-emerald-400">maximum digital traceability</span>
-                      </>
-                    ) : (
-                      <>
-                        Evidencia legal inalterable y{" "}
-                        <span className="font-serif italic font-normal text-emerald-400">máxima trazabilidad digital</span>
-                      </>
-                    )}
-                  </h2>
-                  <p className="text-slate-300 font-sans text-base leading-relaxed">
-                    {language === 'en'
-                      ? "Every signed receipt generates an immutable SHA-256 hash containing timestamp, geolocation, IP, and worker ID. Public QR code verification lets auditors inspect authenticity without user credentials."
-                      : "Cada planilla firmada genera un Hash SHA-256 inmutable que concatena sello de tiempo, coordenadas GPS, IP y metadata del trabajador. El código QR permite a inspectores certificar autenticidad sin necesidad de claves."
-                    }
-                  </p>
-                </FadeIn>
-
-                <FadeIn delay={0.2}>
-                  <div className="space-y-4 pt-2">
-                    {[
-                      {
-                        title: language === 'en' ? "SHA-256 Digital Hashing" : "Sello Criptográfico SHA-256",
-                        desc: language === 'en' ? "Generates a unique fingerprint for each receipt, preventing post-signature modifications." : "Genera una huella digital única e inmodificable por cada constancia de entrega."
-                      },
-                      {
-                        title: language === 'en' ? "Open QR Public Inspection Portal" : "Portal QR de Verificación Pública",
-                        desc: language === 'en' ? "Inspectors scan the PDF QR code to view the live verification badge on an official URL." : "Los inspectores escanean el QR del PDF impreso y comprueban la insignia verde de validez en tiempo real."
-                      },
-                      {
-                        title: language === 'en' ? "Multi-Tenant Row Level Security (RLS)" : "Aislamiento de Datos Multi-Tenant (RLS)",
-                        desc: language === 'en' ? "Strict PostgreSQL database policies guarantee your company data remains isolated." : "Políticas strictly de base de datos PostgreSQL garantizan el aislamiento absoluto entre empresas."
-                      },
-                    ].map((secItem, sidx) => (
-                      <div key={sidx} className="flex items-start gap-3.5 p-4 rounded-xl bg-slate-900/60 border border-slate-800 hover:border-emerald-500/40 transition-colors">
-                        <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
-                          <CheckCircle2 className="w-5 h-5" />
-                        </div>
-                        <div>
-                          <h4 className="text-sm font-heading font-bold text-white">{secItem.title}</h4>
-                          <p className="text-xs font-sans text-slate-400 leading-relaxed mt-0.5">{secItem.desc}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </FadeIn>
-              </div>
-
-              <div className="lg:col-span-6">
-                <FadeIn delay={0.3}>
-                  <div className="bg-slate-950 p-6 sm:p-8 rounded-3xl border border-emerald-500/40 shadow-2xl relative overflow-hidden space-y-6">
-                    <BorderBeam size={180} duration={8} colorFrom="#10b981" colorTo="#06b6d4" />
-
-                    <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-                      <div className="flex items-center gap-2">
-                        <Shield className="w-5 h-5 text-emerald-400" />
-                        <span className="text-sm font-mono font-bold text-white">REPORTE_CRIPTOGRAFICO_SRT29911.PDF</span>
-                      </div>
-                      <span className="px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-400 text-[10px] font-mono border border-emerald-500/30 font-bold">
-                        VERIFICADO
-                      </span>
-                    </div>
-
-                    <div className="space-y-3 font-mono text-xs text-slate-300">
-                      <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 space-y-1">
-                        <span className="text-[10px] text-slate-500 uppercase">HASH SHA-256 PAYLOAD:</span>
-                        <p className="text-emerald-400 break-all text-[11px]">
-                          e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-                        </p>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-3 text-[11px]">
-                        <div className="p-3 bg-slate-900 rounded-xl border border-slate-800">
-                          <span className="text-slate-500 block text-[10px]">TIMESTAMP UTC:</span>
-                          <span className="text-white font-semibold">2026-08-13 12:24:10</span>
-                        </div>
-                        <div className="p-3 bg-slate-900 rounded-xl border border-slate-800">
-                          <span className="text-slate-500 block text-[10px]">COORDENADAS GPS:</span>
-                          <span className="text-white font-semibold">24.7859° S, 65.4117° W</span>
-                        </div>
-                      </div>
-
-                      <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 flex items-center justify-between">
-                        <span className="text-slate-400">RESOLUCIÓN OFICIAL SRT:</span>
-                        <span className="text-emerald-400 font-bold">Res. SRT N° 299/11</span>
-                      </div>
-                    </div>
-
-                    <div className="pt-2 text-center">
-                      <span className="text-xs font-mono text-slate-400">
-                        {language === 'en'
-                          ? "✓ Validador público accesible sin instalar software adicional"
-                          : "✓ Validador público accesible desde cualquier teléfono o computadora"
-                        }
-                      </span>
-                    </div>
-                  </div>
-                </FadeIn>
-              </div>
-
-            </div>
-
-          </div>
-        </section>
-
-        {/* ─── SECCIÓN: ANIMATED BEAM DATA PIPELINE IFSINREM ───────────────── */}
-        <AnimatedBeamIfsinrem />
-
-        {/* ─── SECCIÓN DEDICADA: AGENDAR DEMO / ASESORÍA CON CAL.COM (INLINE EMBED) ─── */}
-        <section id="agendar-demo" className="py-24 bg-[#040816] border-b border-slate-800/80 relative overflow-hidden">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-            <FadeIn>
-              <div className="rounded-3xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/40 via-slate-900/90 to-[#040816] p-6 sm:p-10 shadow-2xl relative overflow-hidden space-y-6">
-                <BorderBeam size={220} duration={8} colorFrom="#10b981" colorTo="#06b6d4" />
-                
-                <div className="space-y-2 text-center max-w-2xl mx-auto">
-                  <span className="text-emerald-400 font-mono font-bold text-xs uppercase tracking-widest bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 inline-block">
-                    {language === 'en' ? "INTERACTIVE SCHEDULING" : "ASESORÍA PERSONALIZADA"}
-                  </span>
-                  <h2 className="text-2xl sm:text-4xl font-display font-black text-white tracking-tight">
-                    {language === 'en' ? "Schedule a live demo on Cal.com" : "Agendá una reunión o demo en vivo"}
-                  </h2>
-                  <p className="text-slate-300 font-sans text-xs sm:text-sm leading-relaxed">
-                    {language === 'en'
-                      ? "Coordinate a 1-on-1 session with our engineering team directly below."
-                      : "Coordiná una sesión 1-a-1 con nuestro equipo técnico seleccionando fecha y horario directamente aquí abajo."
-                    }
-                  </p>
-                </div>
-
-                {/* Embedded Cal.com Calendar Widget */}
-                <div className="w-full rounded-2xl overflow-hidden border border-slate-800 bg-[#080c14] shadow-inner min-h-[620px]">
-                  <iframe
-                    src="https://cal.com/ifsinrem?embed=true"
-                    className="w-full h-[620px] border-0"
-                    title="Agendar Asesoría en Cal.com"
-                  />
-                </div>
-              </div>
-            </FadeIn>
-          </div>
-        </section>
-
-        {/* ─── SECCIÓN: CTA FINAL PARA INGRESAR A LA PLATAFORMA ───────────────── */}
-        <section id="acceso-plataforma" className="py-24 bg-gradient-to-b from-[#02050e] to-[#040918]">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-            <div className="bg-gradient-to-br from-emerald-950/80 via-slate-900 to-[#040918] border border-emerald-500/40 rounded-3xl p-8 sm:p-12 text-center space-y-8 shadow-2xl relative overflow-hidden">
-              <BorderBeam size={200} duration={8} colorFrom="#10b981" colorTo="#06b6d4" />
-
-              <div className="space-y-4">
-                <span className="text-emerald-400 font-mono font-bold text-xs uppercase tracking-widest bg-emerald-500/10 px-3.5 py-1.5 rounded-full border border-emerald-500/20">
-                  {language === 'en' ? "DIGITAL MANAGEMENT PLATFORM" : "GESTIÓN DOCUMENTAL DIGITAL"}
-                </span>
-                <h2 className="text-3xl sm:text-5xl font-display font-black text-white tracking-tight leading-tight">
-                  {language === 'en' ? (
-                    <>
-                      Ready to digitize{" "}
-                      <span className="font-serif italic font-normal text-emerald-400">your company's safety?</span>
-                    </>
-                  ) : (
-                    <>
-                      ¿Listo para digitalizar{" "}
-                      <span className="font-serif italic font-normal text-emerald-400">la seguridad de tu empresa?</span>
-                    </>
-                  )}
-                </h2>
-                <p className="text-slate-300 font-sans text-base sm:text-lg max-w-xl mx-auto">
-                  {language === 'en'
-                    ? "Access the platform with your corporate credentials to manage personnel and PPE deliveries."
-                    : "Ingresá a la plataforma con tus credenciales corporativas para la gestión digital de personal y entregas de EPP."
-                  }
-                </p>
-              </div>
-
-              <div className="pt-2 flex justify-center">
-                <Link
-                  to="/auth"
-                  className="bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-400 hover:brightness-110 text-slate-950 font-heading font-black text-base px-8 py-4 rounded-2xl shadow-2xl shadow-emerald-500/30 transition-all flex items-center justify-center gap-2 hover:scale-105"
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={openCalendly}
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
                 >
-                  {language === 'en' ? "Access Platform" : "Ingresar a la Plataforma"} <ArrowRight className="w-5 h-5" />
-                </Link>
+                  {isEnglish ? "Request an operational review" : "Solicitar diagnóstico operativo"}
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+                <a
+                  href="#demo-operativa"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-slate-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:border-slate-400 hover:bg-white/5"
+                >
+                  {isEnglish ? "See how it works" : "Ver cómo funciona"}
+                  <ArrowDown className="h-4 w-4" />
+                </a>
               </div>
+              <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-400">
+                {[isEnglish ? "Stock by location" : "Stock por sede", isEnglish ? "QR dispatches" : "Despachos con QR", isEnglish ? "Worker delivery history" : "Historial por trabajador"].map((item) => (
+                  <span key={item} className="inline-flex items-center gap-1.5">
+                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    {item}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <ProductPreview language={language} />
+          </div>
+        </section>
 
-              <div className="pt-4 flex flex-wrap items-center justify-center gap-6 text-xs font-mono text-slate-300">
-                <span className="flex items-center gap-1.5"><Shield className="w-4 h-4 text-emerald-400" /> {language === 'en' ? "Res. SRT N° 299/11 Official" : "Cumplimiento Res. SRT N° 299/11"}</span>
-                <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-400" /> {language === 'en' ? "SHA-256 Crypto Seal" : "Sello Criptográfico Inalterable"}</span>
-                <span className="flex items-center gap-1.5"><Lock className="w-4 h-4 text-emerald-400" /> {language === 'en' ? "Data isolation & encryption" : "Aislamiento y cifrado de datos"}</span>
-              </div>
+        <OperationalFlowDemo language={language} />
+        <EppAutofillDemo language={language} />
+        <SignedDeliveryDemo language={language} />
+
+        <section id="problema" className="scroll-mt-20 bg-[#eceee9] py-20 sm:py-24">
+          <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[0.85fr_1.15fr] lg:items-start lg:px-8">
+            <div className="max-w-lg">
+              <p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">
+                {isEnglish ? "When operations grow" : "Cuando la operación crece"}
+              </p>
+              <h2 className="landing-heading mt-4 text-3xl tracking-tight text-slate-950 sm:text-4xl">
+                {isEnglish
+                  ? "Spreadsheets stop being enough."
+                  : "Las planillas dejan de alcanzar."}
+              </h2>
+              <p className="mt-5 text-base leading-7 text-slate-600">
+                {isEnglish
+                  ? "When information is spread across files, messages and paper records, it becomes harder to coordinate the work and answer simple questions."
+                  : "Cuando la información queda repartida entre archivos, mensajes y papeles, coordinar el trabajo y responder preguntas simples se vuelve más difícil."}
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {(isEnglish
+                ? [
+                    "Not knowing how much stock is in each warehouse.",
+                    "Losing sight of transfers between worksites.",
+                    "Spending time searching for receipts and signatures.",
+                    "Coordinating deliveries through WhatsApp and Excel.",
+                    "Taking too long to find a worker's delivery history.",
+                    "Keeping operational information in separate places.",
+                  ]
+                : [
+                    "No saber cuánto stock hay en cada depósito.",
+                    "Perder visibilidad de los movimientos entre obras.",
+                    "Invertir tiempo en buscar constancias y firmas.",
+                    "Coordinar entregas por WhatsApp y Excel.",
+                    "Tardar en consultar el historial de un trabajador.",
+                    "Tener información operativa en distintos lugares.",
+                  ]
+              ).map((item) => (
+                <div key={item} className="flex gap-3 rounded-xl border border-[#d9ddd6] bg-[#f8f8f5] p-4">
+                  <span className="mt-0.5 h-fit rounded-full bg-amber-50 p-1.5 text-amber-700">
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
+                  <p className="text-sm leading-6 text-slate-700">{item}</p>
+                </div>
+              ))}
             </div>
           </div>
         </section>
 
+        <section id="solucion" className="scroll-mt-20 bg-[#f7f6f2] py-20 sm:py-24">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mx-auto mb-12 max-w-2xl text-center">
+              <p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">
+                {isEnglish ? "One connected operation" : "Una operación conectada"}
+              </p>
+              <h2 className="landing-heading mt-4 text-3xl tracking-tight text-slate-950 sm:text-4xl">
+                {isEnglish
+                  ? "The entire PPE workflow, connected."
+                  : "Todo el circuito operativo de EPP, conectado."}
+              </h2>
+              <p className="mt-4 text-base leading-7 text-slate-600">
+                {isEnglish
+                  ? "Connect inventory, movements, worker deliveries and supporting records in one place."
+                  : "Conectá inventario, movimientos, entregas a trabajadores y sus registros en un mismo lugar."}
+              </p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {pillars.map(({ icon: Icon, title, description, outcome }) => (
+                <article key={title} className="rounded-2xl border border-[#d9ddd6] bg-[#fdfdfa] p-6 shadow-sm shadow-slate-900/[0.05]">
+                  <span className="inline-flex rounded-xl bg-emerald-50 p-3 text-emerald-700">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <h3 className="mt-5 text-lg font-semibold text-slate-950">{title}</h3>
+                  <p className="mt-3 text-sm leading-6 text-slate-600">{description}</p>
+                  <p className="mt-5 border-t border-slate-100 pt-4 text-xs font-semibold text-emerald-800">
+                    {outcome}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="como-funciona" className="scroll-mt-20 bg-[#e9ece6] py-20 sm:py-24">
+          <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:px-8">
+            <div className="max-w-lg">
+              <p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">
+                {isEnglish ? "A clear process" : "Un proceso claro"}
+              </p>
+              <h2 className="landing-heading mt-4 text-3xl tracking-tight text-slate-950 sm:text-4xl">
+                {isEnglish ? "From the warehouse to the worker." : "Del depósito al trabajador."}
+              </h2>
+              <p className="mt-5 text-base leading-7 text-slate-600">
+                {isEnglish
+                  ? "Follow the flow your team already knows, with the information connected at each stage."
+                  : "Seguí el circuito que tu equipo ya conoce, con la información conectada en cada etapa."}
+              </p>
+              <a href="#agendar-demo" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-emerald-800 hover:text-emerald-700">
+                {isEnglish ? "Talk through your workflow" : "Revisemos tu circuito operativo"}
+                <ArrowRight className="h-4 w-4" />
+              </a>
+            </div>
+            <ol className="space-y-3">
+              {steps.map((step, index) => (
+                <li key={step} className="flex gap-4 rounded-xl border border-[#d6dbd3] bg-[#f8f8f5] p-4 sm:items-center sm:p-5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-semibold text-white">
+                    {index + 1}
+                  </span>
+                  <span className="text-sm leading-6 text-slate-700 sm:text-base">{step}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section id="tecnologia" className="scroll-mt-20 bg-[#f7f6f2] py-20 sm:py-24">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mb-10 max-w-2xl">
+              <p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">
+                {isEnglish ? "Tools in service of the work" : "Herramientas al servicio del trabajo"}
+              </p>
+              <h2 className="landing-heading mt-4 text-3xl tracking-tight text-slate-950 sm:text-4xl">
+                {isEnglish ? "Technology for real operations." : "Tecnología aplicada a operaciones reales."}
+              </h2>
+              <p className="mt-4 text-base leading-7 text-slate-600">
+                {isEnglish
+                  ? "Useful capabilities that help reduce manual steps and keep records close to the process."
+                  : "Capacidades concretas para reducir pasos manuales y mantener los registros cerca del proceso."}
+              </p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {capabilities.map(({ icon: Icon, title, description }) => (
+                <article key={title} className="flex gap-4 rounded-xl border border-slate-200 p-5">
+                  <span className="h-fit rounded-lg bg-slate-100 p-2.5 text-slate-700">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <h3 className="font-semibold text-slate-950">{title}</h3>
+                    <p className="mt-2 text-sm leading-6 text-slate-600">{description}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+            <p className="mt-5 text-xs leading-5 text-slate-500">
+              {isEnglish
+                ? "The platform supports records related to Resolution SRT 299/11. This description does not make a claim about legal validity."
+                : "La plataforma permite gestionar registros vinculados a la Resolución SRT 299/11. Esta descripción no implica una afirmación sobre su validez legal."}
+            </p>
+          </div>
+        </section>
+
+        <section id="sectores" className="scroll-mt-20 border-y border-[#d9ddd6] bg-[#eceee9] py-16 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mb-8 max-w-2xl">
+              <p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">
+                {isEnglish ? "Built for distributed work" : "Pensada para operaciones distribuidas"}
+              </p>
+              <h2 className="landing-heading mt-4 text-3xl tracking-tight text-slate-950 sm:text-4xl">
+                {isEnglish
+                  ? "Wherever PPE moves between people and locations."
+                  : "Donde el EPP se mueve entre personas y sedes."}
+              </h2>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {sectors.map(({ icon: Icon, name }) => (
+                <div key={name} className="flex items-center gap-3 rounded-xl border border-[#d9ddd6] bg-[#f8f8f5] p-4">
+                  <Icon className="h-5 w-5 shrink-0 text-emerald-700" />
+                  <span className="text-sm font-medium text-slate-800">{name}</span>
+                </div>
+              ))}
+            </div>
+            <p className="mt-5 text-sm leading-6 text-slate-600">
+              {isEnglish
+                ? "Different industries, similar operational challenges: distributed stock, field transfers and records that need to be easy to find."
+                : "Distintos sectores, desafíos operativos compartidos: stock distribuido, movimientos en campo y registros que deben encontrarse fácilmente."}
+            </p>
+          </div>
+        </section>
+
+        <section id="confianza" className="scroll-mt-20 bg-[#f7f6f2] py-16 sm:py-20">
+          <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
+            <div className="max-w-2xl">
+              <div className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-800">
+                <ShieldCheck className="h-4 w-4" />
+                {isEnglish ? "A practical approach" : "Una mirada operativa"}
+              </div>
+              <h2 className="landing-heading text-2xl tracking-tight text-slate-950 sm:text-3xl">
+                {isEnglish
+                  ? "Designed around how PPE is managed across a real operation."
+                  : "Diseñada alrededor de cómo se gestiona el EPP en una operación real."}
+              </h2>
+              <p className="mt-4 text-base leading-7 text-slate-600">
+                {isEnglish
+                  ? "IfsinRem brings day-to-day inventory and delivery workflows together, from the warehouse to the worksite."
+                  : "IfsinRem conecta circuitos cotidianos de inventario y entrega, desde el depósito hasta el frente de trabajo."}
+              </p>
+            </div>
+            <a
+              href={iproupUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-800 transition-colors hover:border-emerald-600 hover:text-emerald-800"
+            >
+              {isEnglish ? "Read the iProUP story" : "Leer la nota en iProUP"}
+              <ArrowUpRight className="h-4 w-4" />
+            </a>
+          </div>
+        </section>
+
+        <section id="agendar-demo" className="scroll-mt-20 bg-[#17231c] py-16 text-white sm:py-20">
+          <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
+            <div className="max-w-2xl">
+              <p className="text-sm font-semibold uppercase tracking-wider text-emerald-400">
+                {isEnglish ? "Start with your operation" : "Empecemos por tu operación"}
+              </p>
+              <h2 className="landing-heading mt-4 text-3xl tracking-tight sm:text-4xl">
+                {isEnglish
+                  ? "How much time does your team spend managing PPE manually?"
+                  : "¿Cuánto tiempo pierde hoy tu equipo gestionando EPP manualmente?"}
+              </h2>
+              <p className="mt-4 text-base leading-7 text-slate-300">
+                {isEnglish
+                  ? "See how IfsinRem can help organize stock, document deliveries and trace your operation."
+                  : "Conocé cómo IfsinRem puede ayudarte a organizar el stock, documentar las entregas y dar trazabilidad a tu operación."}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={openCalendly}
+              className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
+            >
+              {isEnglish ? "Request an operational review" : "Solicitar diagnóstico operativo"}
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        </section>
       </main>
 
       <Footer />

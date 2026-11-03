@@ -1,8 +1,10 @@
 import { Linkedin, Mail, Instagram, Phone, MapPin, ExternalLink } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const Footer = () => {
+  const { t, language } = useLanguage();
   const year = new Date().getFullYear();
   const iproupUrl = "https://www.iproup.com/startups/71259-startup-saltena-digitaliza-entregas-de-elementos-de-seguridad-y-se-expande-por-el-mundo";
 
@@ -26,7 +28,7 @@ const Footer = () => {
 
             {/* Description */}
             <p className="text-sm text-slate-400 leading-relaxed font-normal">
-              Reimaginando la gestión de personal, control de entregas de EPP y cumplimiento legal en la era digital.
+              {t('footer.description')}
             </p>
 
             {/* Contact Details List (Email, Phone, Location with Icons) */}
@@ -57,11 +59,13 @@ const Footer = () => {
 
           {/* Center Column: Quick Navigation Links */}
           <div className="md:col-span-3 space-y-3 text-sm">
-            <h4 className="font-heading font-bold text-white text-xs uppercase tracking-wider">Enlaces</h4>
+            <h4 className="font-heading font-bold text-white text-xs uppercase tracking-wider">
+              {t('footer.quickLinks')}
+            </h4>
             <ul className="space-y-2 text-xs">
               <li>
                 <Link to="/nosotros" className="hover:text-emerald-400 transition-colors">
-                  Sobre Nosotros & Historia
+                  {language === 'en' ? 'About Us & Our Story' : 'Sobre Nosotros & Historia'}
                 </Link>
               </li>
               <li>
@@ -71,18 +75,18 @@ const Footer = () => {
                   rel="noopener noreferrer"
                   className="hover:text-emerald-400 transition-colors inline-flex items-center gap-1 text-slate-300"
                 >
-                  <span>Nota en iProUP</span>
+                  <span>{language === 'en' ? 'iProUP Press Article' : 'Nota en iProUP'}</span>
                   <ExternalLink size={12} className="text-slate-500" />
                 </a>
               </li>
               <li>
                 <a href="/#agendar-demo" className="hover:text-emerald-400 transition-colors">
-                  Agendar Demostración
+                  {language === 'en' ? 'Schedule a Demo' : 'Agendar Demostración'}
                 </a>
               </li>
               <li>
                 <Link to="/seguridad" className="hover:text-emerald-400 transition-colors">
-                  Privacidad & Seguridad
+                  {language === 'en' ? 'Privacy & Security' : 'Privacidad & Seguridad'}
                 </Link>
               </li>
             </ul>
@@ -115,11 +119,15 @@ const Footer = () => {
 
         {/* Bottom copyright line */}
         <div className="border-t border-slate-900 mt-14 pt-8 text-xs text-slate-600 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p>© {year} IfsinRem Technologies. Todos los derechos reservados.</p>
+          <p>© {year} IfsinRem Technologies. {t('footer.copyright')}</p>
           <div className="flex items-center gap-4">
-            <Link to="/nosotros" className="hover:text-slate-400 transition-colors">Nosotros</Link>
+            <Link to="/nosotros" className="hover:text-slate-400 transition-colors">
+              {language === 'en' ? 'About Us' : 'Nosotros'}
+            </Link>
             <span>·</span>
-            <Link to="/seguridad" className="hover:text-slate-400 transition-colors">Privacidad & Seguridad</Link>
+            <Link to="/seguridad" className="hover:text-slate-400 transition-colors">
+              {language === 'en' ? 'Privacy & Security' : 'Privacidad & Seguridad'}
+            </Link>
           </div>
         </div>
       </div>

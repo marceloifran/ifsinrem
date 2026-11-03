@@ -92,7 +92,7 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
   // Grouped Navigation Items
   const navGroups = [
     {
-      title: "Operaciones",
+      title: t("nav.groupOperations") || "Operaciones",
       items: [
         ...(checkRolePermission(effectiveRole, "view_dashboard", companyId) ? [{
           path: "/dashboard",
@@ -123,7 +123,7 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
       ],
     },
     {
-      title: "Personal & Seguridad",
+      title: t("nav.groupStaff") || "Personal & Seguridad",
       items: [
         ...(checkRolePermission(effectiveRole, "view_operarios", companyId) ? [{
           path: "/operarios",
@@ -138,7 +138,7 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
       ],
     },
     {
-      title: "Administración",
+      title: t("nav.groupAdmin") || "Administración",
       items: [
         ...(isUserAdminOrOwner ? [{
           path: "/usuarios",
@@ -175,7 +175,7 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
                   ifsin<span className="text-emerald-500 font-extrabold">rem</span>
                 </span>
                 <span className="text-[10px] text-muted-foreground tracking-wider uppercase font-semibold">
-                  Operaciones Físicas
+                  {t("nav.physicalOperations") || "Operaciones Físicas"}
                 </span>
               </div>
             )}

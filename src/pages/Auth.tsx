@@ -198,31 +198,14 @@ const Auth = () => {
   if (user && !hasInviteUrlParam) return null;
 
   return (
-    <div className="min-h-screen bg-[#04060a] text-slate-100 flex relative overflow-hidden">
+    <div className="min-h-screen bg-[#151a17] text-slate-100 flex relative overflow-hidden">
       
       {/* Top right language selector */}
       <div className="absolute top-4 right-4 z-50">
         <LanguageSelector />
       </div>
 
-      {/* Cyberpunk Grid Background */}
-      <div 
-        className="pointer-events-none absolute inset-0 opacity-[0.03]" 
-        style={{
-          backgroundImage: `linear-gradient(to right, #10b981 1px, transparent 1px), linear-gradient(to bottom, #10b981 1px, transparent 1px)`,
-          backgroundSize: "35px 35px"
-        }}
-      />
-
-      {/* Left side - Futuristic Branding */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-b from-[#060914] to-[#04060a] p-12 flex-col justify-between relative overflow-hidden border-r border-slate-900">
-        
-        {/* Glow rings */}
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-1/4 left-1/4 w-80 h-80 bg-emerald-500/[0.04] rounded-full blur-[100px]" />
-          <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-teal-500/[0.04] rounded-full blur-[120px]" />
-        </div>
-
+      <div className="hidden lg:flex lg:w-1/2 bg-[#111713] p-12 flex-col justify-between relative overflow-hidden border-r border-slate-800">
         <div className="relative z-10">
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-xl overflow-hidden shadow-md border border-emerald-500/30 flex items-center justify-center bg-slate-950/80">
@@ -281,9 +264,7 @@ const Auth = () => {
 
       {/* Right side - Form */}
       <div className="flex-1 flex items-center justify-center p-6 sm:p-12 relative z-10">
-        <div className="w-full max-w-md bg-[#070b14]/50 border border-slate-850 backdrop-blur-2xl rounded-3xl p-8 shadow-2xl relative overflow-hidden">
-          
-          <div className="absolute top-0 right-0 w-40 h-40 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
+        <div className="w-full max-w-md bg-[#1b211d] border border-slate-700 rounded-3xl p-8 shadow-xl relative overflow-hidden">
 
           <div className="lg:hidden flex items-center gap-2 mb-8 justify-center">
             <div className="h-8 w-8 rounded-lg overflow-hidden shadow-md border border-emerald-500/30 flex items-center justify-center bg-slate-950/80">

@@ -2,7 +2,6 @@ import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
-import { VitePWA } from "vite-plugin-pwa";
 
 function localResendPlugin() {
   return {
@@ -62,51 +61,39 @@ export default defineConfig(({ mode }) => ({
     react(),
     localResendPlugin(),
     mode === "development" && componentTagger(),
-    VitePWA({
-      registerType: 'autoUpdate',
-      injectRegister: 'auto',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
-      manifest: {
-        name: 'IfsinRem',
-        short_name: 'IfsinRem',
-        description: 'Gestión Inteligente de Vencimientos para Estudios Contables',
-        theme_color: '#0D9488',
-        background_color: '#ffffff',
-        display: 'standalone',
-        scope: '/',
-        start_url: '/',
-        icons: [
-          {
-            src: 'pwa-192x192.png',
-            sizes: '192x192',
-            type: 'image/png'
-          },
-          {
-            src: 'pwa-512x512.png',
-            sizes: '512x512',
-            type: 'image/png'
-          },
-          {
-            src: 'pwa-512x512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'any maskable'
-          }
-        ]
-      },
-      workbox: {
-        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, // 4MB
-        globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
-      },
-      devOptions: {
-        enabled: true,
-      }
-    })
   ].filter(Boolean),
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('jspdf') || id.includes('html2canvas') || id.includes('jspdf-autotable') || id.includes('canvg')) {
+              return 'pdf-vendor';
+            }
+            if (id.includes('recharts') || id.includes('d3-')) {
+              return 'charts-vendor';
+            }
+            if (id.includes('html5-qrcode')) {
+              return 'scanner-vendor';
+            }
+            if (id.includes('cobe')) {
+              return 'globe-vendor';
+            }
+            if (id.includes('@radix-ui') || id.includes('lucide-react') || id.includes('framer-motion')) {
+              return 'ui-vendor';
+            }
+            if (id.includes('@supabase') || id.includes('@tanstack')) {
+              return 'data-vendor';
+            }
+          }
+        },
+      },
+    },
+    chunkSizeWarningLimit: 800,
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
   },
 }));
-

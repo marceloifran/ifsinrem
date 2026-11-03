@@ -8,7 +8,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
-import { openCalDemo } from "@/utils/cal";
+import { openCalendly } from "@/utils/calendly";
 
 export default function Contact() {
   const navigate = useNavigate();
@@ -70,17 +70,26 @@ export default function Contact() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
             {/* Left Col: Info */}
             <div className="lg:col-span-5 space-y-8">
-              <div className="bg-gradient-to-br from-emerald-950/40 to-slate-900 border border-emerald-500/20 rounded-3xl p-8 space-y-6">
+              <div className="bg-[#1d2721] border border-slate-700 rounded-3xl p-8 space-y-6">
                 <h3 className="text-xl font-bold text-white">¿Preferís agendar directo?</h3>
                 <p className="text-slate-400 text-sm leading-relaxed">
-                  Podés elegir el día y hora que mejor te quede para reunirnos por videollamada mediante nuestra agenda en Cal.com.
+                  Podés elegir el día y hora que mejor te quede para reunirnos por videollamada mediante nuestra agenda en Calendly.
                 </p>
-                <a
-                  href="/#agendar-demo"
-                  className="w-full flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold py-4 rounded-xl text-sm shadow-md transition-colors"
-                >
-                  <Calendar className="w-4 h-4" /> Ir al Calendario Embebido en la Landing
-                </a>
+                <div className="flex flex-col gap-3">
+                  <a
+                    href="/#agendar-demo"
+                    className="w-full flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3.5 rounded-xl text-sm shadow-md transition-colors"
+                  >
+                    <Calendar className="w-4 h-4" /> Ir al Calendario en la Landing
+                  </a>
+                  <button
+                    type="button"
+                    onClick={openCalendly}
+                    className="w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-emerald-400 font-semibold py-3 rounded-xl text-xs border border-emerald-500/20 transition-colors cursor-pointer"
+                  >
+                    Abrir agenda en ventana modal
+                  </button>
+                </div>
               </div>
 
               <div className="space-y-6 px-2">
@@ -181,7 +190,7 @@ export default function Contact() {
                 <Button
                   type="submit"
                   disabled={submitting}
-                  className="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold py-6 rounded-xl cursor-pointer"
+                  className="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-6 rounded-xl cursor-pointer"
                 >
                   {submitting ? "Enviando..." : (
                     <>

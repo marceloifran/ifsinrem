@@ -108,7 +108,7 @@ export default function VerifyDelivery() {
         <motion.div
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
-          className="rounded-3xl border border-emerald-500/30 bg-gradient-to-b from-emerald-500/10 via-emerald-950/20 to-[#080d16] p-6 text-center shadow-xl shadow-emerald-950/30 relative overflow-hidden"
+          className="rounded-3xl border border-border bg-card text-card-foreground p-6 text-center shadow-sm relative overflow-hidden"
         >
           <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/15 border border-emerald-500/30 mb-4 text-emerald-400">
             <ShieldCheck size={36} />

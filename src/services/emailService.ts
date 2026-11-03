@@ -151,7 +151,7 @@ function generateAlertHtml(
 
             <!-- CTA Button -->
             <div style="text-align: center; margin: 28px 0 20px 0;">
-              <a href="${targetUrl}" style="display: inline-block; background: linear-gradient(135deg, #0D9488 0%, #059669 100%); color: #FFFFFF; padding: 13px 32px; text-decoration: none; border-radius: 8px; font-weight: 700; font-size: 14px; box-shadow: 0 4px 6px -1px rgba(13, 148, 136, 0.25);">
+              <a href="${targetUrl}" style="display: inline-block; background: #45634d; color: #FFFFFF; padding: 13px 32px; text-decoration: none; border-radius: 8px; font-weight: 700; font-size: 14px; box-shadow: 0 4px 6px -1px rgba(32, 47, 37, 0.18);">
                 Acceder a la Plataforma
               </a>
             </div>
@@ -227,7 +227,7 @@ function generateInvitationHtml(
 
             <!-- CTA -->
             <div style="text-align: center; margin: 32px 0 24px 0;">
-              <a href="${inviteLink}" style="display: inline-block; background: linear-gradient(135deg, #0D9488 0%, #059669 100%); color: #FFFFFF; padding: 13px 32px; text-decoration: none; border-radius: 8px; font-weight: 700; font-size: 14px; box-shadow: 0 4px 6px -1px rgba(13, 148, 136, 0.25);">
+              <a href="${inviteLink}" style="display: inline-block; background: #45634d; color: #FFFFFF; padding: 13px 32px; text-decoration: none; border-radius: 8px; font-weight: 700; font-size: 14px; box-shadow: 0 4px 6px -1px rgba(32, 47, 37, 0.18);">
                 Completar Registro
               </a>
             </div>
@@ -434,4 +434,3 @@ export async function sendTestNotificationEmail(
         isTestEmail: true,
     });
 }
-

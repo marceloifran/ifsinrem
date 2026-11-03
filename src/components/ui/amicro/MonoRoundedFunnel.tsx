@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { Filter, CheckCircle2, AlertCircle, Shield, ArrowDown } from "lucide-react";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export interface FunnelStage {
   label: string;
@@ -28,37 +29,41 @@ export const MonoRoundedFunnel: React.FC<MonoRoundedFunnelProps> = ({
   signed,
   pending,
   complianceRate,
-  title = "Flujo de Firmas y Cumplimiento",
-  subtitle = "Funnel de conversión de entregas desde la creación hasta la firma digital",
+  title,
+  subtitle,
   className,
   isDark = true,
 }) => {
+  const { language } = useLanguage();
   const [activeStage, setActiveStage] = useState<number | null>(null);
+
+  const displayTitle = title ?? (language === "en" ? "Signature & Compliance Funnel" : "Flujo de Firmas y Cumplimiento");
+  const displaySubtitle = subtitle ?? (language === "en" ? "Conversion pipeline of deliveries through digital signature" : "Funnel de conversión de entregas desde la creación hasta la firma digital");
 
   const stages: FunnelStage[] = [
     {
-      label: "1. Entregas Registradas",
+      label: language === "en" ? "1. Registered Deliveries" : "1. Entregas Registradas",
       count: total,
-      sublabel: "Total de elementos provistos en sistema",
+      sublabel: language === "en" ? "Total items provided in system" : "Total de elementos provistos en sistema",
       colorFrom: "from-cyan-500",
       colorTo: "to-blue-600",
-      badge: "100% Creadas",
+      badge: language === "en" ? "100% Created" : "100% Creadas",
     },
     {
-      label: "2. Formulario SRT 299/11 Generado",
+      label: language === "en" ? "2. SRT 299/11 Form Generated" : "2. Formulario SRT 299/11 Generado",
       count: total,
-      sublabel: "Constancias PDF e Integridad Hash SHA-256",
+      sublabel: language === "en" ? "PDF Certificates & SHA-256 Hash Integrity" : "Constancias PDF e Integridad Hash SHA-256",
       colorFrom: "from-blue-500",
       colorTo: "to-emerald-500",
-      badge: "100% Auditadas",
+      badge: language === "en" ? "100% Audited" : "100% Auditadas",
     },
     {
-      label: "3. Firmadas Digitalmente",
+      label: language === "en" ? "3. Digitally Signed" : "3. Firmadas Digitalmente",
       count: signed,
-      sublabel: "Resguardo legal válido con firma táctil",
+      sublabel: language === "en" ? "Valid legal safeguard with tactile signature" : "Resguardo legal válido con firma táctil",
       colorFrom: "from-emerald-500",
       colorTo: "to-teal-400",
-      badge: `${complianceRate}% Completadas`,
+      badge: `${complianceRate}% ${language === "en" ? "Completed" : "Completadas"}`,
     },
   ];
 
@@ -69,19 +74,16 @@ export const MonoRoundedFunnel: React.FC<MonoRoundedFunnelProps> = ({
         className
       )}
     >
-      {/* Background Glow */}
-      <div className="pointer-events-none absolute -right-16 -bottom-16 h-48 w-48 rounded-full bg-cyan-500/5 blur-3xl group-hover:bg-cyan-500/10 transition-all duration-500" />
-
       {/* Header */}
       <div className="flex items-start justify-between mb-5">
         <div>
           <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-cyan-500 animate-pulse" />
-            {title}
+            {displayTitle}
           </h3>
-          {subtitle && (
+          {displaySubtitle && (
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
-              {subtitle}
+              {displaySubtitle}
             </p>
           )}
         </div>
@@ -108,7 +110,7 @@ export const MonoRoundedFunnel: React.FC<MonoRoundedFunnelProps> = ({
                     : "bg-slate-50/70 dark:bg-slate-950/50 border-slate-200/60 dark:border-slate-900"
                 )}
               >
-                {/* Gradient Rounded Bar */}
+                {/* Progress bar */}
                 <div className="flex items-center justify-between relative z-10 mb-2">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-slate-800 dark:text-white">
@@ -131,18 +133,14 @@ export const MonoRoundedFunnel: React.FC<MonoRoundedFunnelProps> = ({
                     initial={{ width: 0 }}
                     animate={{ width: `${widthPercent}%` }}
                     transition={{ duration: 0.6, delay: idx * 0.1 }}
-                    className={cn(
-                      "h-full rounded-full bg-gradient-to-r transition-all duration-300 shadow-sm",
-                      stage.colorFrom,
-                      stage.colorTo
-                    )}
+                    className="h-full rounded-full bg-primary transition-all duration-300"
                   />
                 </div>
 
                 <div className="flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500 mt-2 font-medium">
                   <span>{stage.sublabel}</span>
                   <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                    {widthPercent}% de volumen
+                    {widthPercent}% {language === "en" ? "of volume" : "de volumen"}
                   </span>
                 </div>
               </motion.div>
@@ -166,7 +164,7 @@ export const MonoRoundedFunnel: React.FC<MonoRoundedFunnelProps> = ({
           </div>
           <div>
             <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase block">
-              FIRMADOS
+              {language === "en" ? "SIGNED" : "FIRMADOS"}
             </span>
             <span className="text-sm font-black text-slate-900 dark:text-white">
               {signed} u. ({complianceRate}%)
@@ -180,7 +178,7 @@ export const MonoRoundedFunnel: React.FC<MonoRoundedFunnelProps> = ({
           </div>
           <div>
             <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase block">
-              PENDIENTES
+              {language === "en" ? "PENDING" : "PENDIENTES"}
             </span>
             <span className="text-sm font-black text-slate-900 dark:text-white">
               {pending} u. ({100 - complianceRate}%)

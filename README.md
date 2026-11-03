@@ -15,7 +15,6 @@ Bienvenido a la documentación técnica oficial a nivel de código de **IfsinRem
 4. **Verificación Pública de Constancias (QR / URL)**: Portal público protegido por RLS donde auditores externos o inspectores pueden escanear el código QR impreso en la constancia PDF y validar su validez digital en tiempo real.
 5. **Notificaciones Omnicanal**: Envío de alertas automatizadas vía **Email** (Resend API) y **WhatsApp** (servicio Edge Function).
 6. **Asistente Normativo con IA**: Integración con Deno Edge Functions y LLMs para absolver consultas normativas e interpretación de leyes laborales/fiscales.
-7. **PWA (Progressive Web App)**: Funcionalidad ejecutable como aplicación nativa en dispositivos móviles y de escritorio mediante Service Workers.
 
 ---
 
@@ -31,7 +30,6 @@ Bienvenido a la documentación técnica oficial a nivel de código de **IfsinRem
 * **Enrutamiento**: [React Router DOM v6](https://reactrouter.com/)
 * **Validación de Formularios**: `react-hook-form` + `zod` + `@hookform/resolvers`
 * **Generación de Documentos & QR**: `jspdf` + `jspdf-autotable` para PDF legal, `qrcode` para rendering de códigos QR
-* **Soporte PWA**: `vite-plugin-pwa` (Workbox Service Worker, manifests, offline caching)
 
 ### Backend & Serverless (BaaS - Supabase)
 * **Base de Datos**: PostgreSQL con **Row Level Security (RLS)** para aislamiento Multi-Tenant.
@@ -120,7 +118,6 @@ Toda la información operativa pertenece a una **Empresa** (`company_id`). El ar
 1. **Acceso Autenticado Multi-tenant**: Un usuario solo puede leer/modificar filas donde `company_id` coincida con el `company_id` de su perfil.
 2. **Acceso Público de Verificación (`20260723_public_verification_rls.sql`)**: 
    - La tabla `epp_deliveries` cuenta con una política RLS permisiva de **lectura anónima** orientada *exclusivamente* a consultas de verificación mediante la vista/función pública `/verificar-constancia/:id`.
-
 ---
 
 ## ⚡ 5. Flujos Técnicos Clave a Nivel Código

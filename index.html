@@ -9,47 +9,37 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
   <!-- Primary SEO Title & Meta Tags -->
-  <title>IfsinRem — Digitalización Documental, Firma Electrónica e IA Empresarial</title>
-  <meta name="title" content="IfsinRem — Digitalización Documental, Firma Electrónica e IA Empresarial" />
-  <meta name="description" content="Plataforma SaaS para digitalizar procesos documentales empresariales con Inteligencia Artificial, firma electrónica, trazabilidad por QR y automatización sin papel." />
-  <meta name="keywords" content="digitalizacion documental, firma electronica, saas empresarial, gestion documental ia, firma digital argentina, trazabilidad qr, epp digital, software de procesos, automatizacion documental" />
+  <title>IfsinRem — Gestión operativa y trazabilidad de EPP</title>
+  <meta name="title" content="IfsinRem — Gestión operativa y trazabilidad de EPP" />
+  <meta name="description" content="Centralizá stock, movimientos entre sedes, entregas de EPP y documentación en una plataforma para operaciones industriales y constructoras." />
+  <meta name="keywords" content="gestión de EPP, control de stock de EPP, trazabilidad de entregas, inventario por sedes, remitos digitales, entregas a trabajadores, Resolución SRT 299/11" />
   <meta name="author" content="IfsinRem Technologies" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-  <meta name="theme-color" content="#10B981" />
+  <meta name="theme-color" content="#17231c" />
 
-  <!-- Google Fonts for rich typography & cursive accents -->
+  <!-- Premium editorial headings paired with a restrained interface sans. -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@400;600;700;900&family=Space+Grotesk:wght@500;700;900&family=Syne:wght@700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=JetBrains+Mono:wght@400;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://www.ifsinrem.site/" />
-  <meta property="og:title" content="IfsinRem — Digitalización Documental & IA Empresarial" />
-  <meta property="og:description" content="Digitalizá los procesos documentales de tu empresa. Firmas electrónicas, IA, trazabilidad mediante QR y automatización." />
+  <meta property="og:title" content="IfsinRem — Gestión operativa y trazabilidad de EPP" />
+  <meta property="og:description" content="Centralizá stock, movimientos entre sedes, entregas de EPP y documentación en una plataforma." />
   <meta property="og:image" content="https://www.ifsinrem.site/logo.png" />
   <meta property="og:site_name" content="IfsinRem" />
   <meta property="og:locale" content="es_AR" />
 
   <!-- Twitter -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="IfsinRem — Digitalización Documental & IA Empresarial" />
-  <meta name="twitter:description" content="Digitalizá los procesos documentales de tu empresa. Firmas electrónicas, IA, trazabilidad mediante QR y automatización." />
+  <meta name="twitter:title" content="IfsinRem — Gestión operativa y trazabilidad de EPP" />
+  <meta name="twitter:description" content="Centralizá stock, movimientos entre sedes, entregas de EPP y documentación en una plataforma." />
   <meta name="twitter:image" content="https://www.ifsinrem.site/logo.png" />
 
-  <!-- Cal.com Embed Script -->
-  <script type="text/javascript">
-    (function (C, A, L) {
-      let p = function (a, ar) { a.q.push(ar); };
-      let d = C.document;
-      C.Cal = C.Cal || function () { let cal = C.Cal; let args = arguments; if (!cal.q) { cal.q = []; } p(cal, args); };
-      let s = d.createElement("script");
-      s.async = true;
-      s.src = A;
-      d.head.appendChild(s);
-    })(window, "https://app.cal.com/embed/embed.js", "init");
-    if (window.Cal) { window.Cal("init", { origin: "https://cal.com" }); }
-  </script>
+  <!-- Calendly Embed Widget -->
+  <link href="https://assets.calendly.com/assets/external/widget.css" rel="stylesheet" />
+  <script src="https://assets.calendly.com/assets/external/widget.js" type="text/javascript" async></script>
 
   <!-- Schema.org JSON-LD Structured Data for Google Rich Snippets -->
   <script type="application/ld+json">
@@ -58,15 +48,9 @@
     "@graph": [
       {
         "@type": "SoftwareApplication",
-        "name": "IfsinRem - Formulario 299 Digital",
-        "operatingSystem": "Web, Android, iOS",
+        "name": "IfsinRem",
         "applicationCategory": "BusinessApplication",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "ARS"
-        },
-        "description": "Software especializado para la gestión digital de entregas de EPP y emisión del Formulario 299 SRT con firma digital en obra conforme a la Resolución SRT 299/2011 en Argentina."
+        "description": "Plataforma de gestión operativa y trazabilidad de EPP para centralizar inventario, movimientos entre sedes, entregas a trabajadores y documentación."
       },
       {
         "@type": "Organization",
@@ -74,27 +58,6 @@
         "url": "https://www.ifsinrem.site",
         "logo": "https://www.ifsinrem.site/logo.png",
         "sameAs": []
-      },
-      {
-        "@type": "FAQPage",
-        "mainEntity": [
-          {
-            "@type": "Question",
-            "name": "¿Qué es el Formulario 299 Digital de EPP?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "El Formulario 299 Digital es la versión electrónica respaldada legalmente de la constancia de entrega de ropa de trabajo y elementos de protección personal conforme a la Resolución SRT N° 299/2011 en Argentina, que permite firma digital táctil desde dispositivos móviles en obra."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "¿Tiene validez legal la firma digital en la planilla de entrega de EPP?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Sí, la firma táctil y digital registrada con trazabilidad en obra cumple con las exigencias de fiscalización de la SRT (Superintendencia de Riesgos del Trabajo) e inspecciones laborales."
-            }
-          }
-        ]
       }
     ]
   }

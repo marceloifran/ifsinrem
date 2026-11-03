@@ -7,6 +7,8 @@ export const eppKeys = {
   employees: (companyId: string) => [...eppKeys.all, "employees", companyId] as const,
   items: (companyId: string) => [...eppKeys.all, "items", companyId] as const,
   deliveries: (companyId: string) => [...eppKeys.all, "deliveries", companyId] as const,
+  employeeDeliveries: (companyId: string, employeeId: string) =>
+    [...eppKeys.all, "employee-deliveries", companyId, employeeId] as const,
 };
 
 // 1. Hook for employees list
