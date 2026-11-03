@@ -113,29 +113,11 @@ Toda la información operativa pertenece a una **Empresa** (`company_id`). El ar
   - `hash_sha256`: Hash criptográfico de verificación.
   - `geolocation`, `ip_address`, `device_info`: Evidencia de auditoría.
 * **`obligations` & `obligation_notifications`**: Reglas de alerta para impuestos, licencias, capacitaciones o vencimientos legales.
-* **`knowledge_documents` & `knowledge_document_chunks`**: Archivos privados por empresa, texto extraído en Markdown y fragmentos indexados para búsqueda.
-* **`knowledge_conversations` & `knowledge_chat_messages`**: Historial privado de consultas de cada usuario, con referencias a los documentos fuente.
-* **Embeddings de conocimiento (`extensions.vector`)**: Representaciones semánticas de los fragmentos, usadas junto con la búsqueda textual mediante Reciprocal Rank Fusion.
 
 ### Seguridad y Políticas RLS (Row Level Security)
 1. **Acceso Autenticado Multi-tenant**: Un usuario solo puede leer/modificar filas donde `company_id` coincida con el `company_id` de su perfil.
 2. **Acceso Público de Verificación (`20260723_public_verification_rls.sql`)**: 
    - La tabla `epp_deliveries` cuenta con una política RLS permisiva de **lectura anónima** orientada *exclusivamente* a consultas de verificación mediante la vista/función pública `/verificar-constancia/:id`.
-3. **Conocimiento de empresa (`20261021140000_company_knowledge_base.sql`)**:
-   - Los documentos y archivos se guardan en el bucket privado `company-knowledge`, segmentados por empresa.
-   - Los usuarios de una empresa pueden consultar sus documentos; el historial de conversaciones es privado para cada usuario.
-   - El módulo extrae PDF, DOCX, Excel, CSV, texto y JSON a Markdown y guarda fragmentos para búsqueda. Imágenes y PDFs escaneados se conservan, pero requieren OCR antes de buscar su texto.
-4. **Búsqueda RAG híbrida (`20261021143000_knowledge_hybrid_search.sql` y `knowledge-assistant`)**:
-   - Combina búsqueda semántica con `text-embedding-3-small` y búsqueda por palabras con PostgreSQL full-text search; fusiona las posiciones con Reciprocal Rank Fusion.
-   - La Edge Function valida la sesión y limita cada consulta a la empresa del usuario antes de crear embeddings, recuperar fragmentos y enviarlos al modelo de generación.
-   - El generador solo recibe los fragmentos recuperados y debe responder con referencias `[n]`; la interfaz enlaza cada referencia al archivo privado. La API key nunca se expone en el frontend.
-   - Los embeddings se generan al cargar archivos. El botón “Completar índice semántico” sirve para indexar fragmentos que ya existían antes de habilitar embeddings.
-
-### Módulo de documentos y consultas (`/conocimiento`)
-Permite subir y conservar documentos de la empresa, iniciar conversaciones y retomarlas desde el historial. Las consultas combinan similitud semántica y palabras clave (RAG híbrido), generan respuestas basadas en los fragmentos recuperados y muestran citas con acceso al archivo fuente. El límite actual es de 50 MB por archivo.
-
-Para activar el procesamiento del módulo, configurar los secretos de Supabase Edge Functions `OPENAI_API_KEY` (embeddings) y `ANTHROPIC_API_KEY` (generación de respuestas). `KNOWLEDGE_ANTHROPIC_MODEL` es opcional y permite seleccionar el modelo de generación. El texto de los documentos y las preguntas se envían a esos proveedores; no configurar claves en variables `VITE_*`.
-
 ---
 
 ## ⚡ 5. Flujos Técnicos Clave a Nivel Código

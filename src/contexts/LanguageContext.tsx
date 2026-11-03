@@ -490,6 +490,8 @@ export const translations = {
     'recv.confirmAllOK': 'Confirmar Recepción 100% Conforme',
     'recv.confirmWithExceptions': 'Confirmar Recepción con Diferencias',
     'recv.receptionSuccess': '¡Recepción Completada con Éxito!',
+    'recv.receptionSuccessWithDifferences': 'Recepción registrada con diferencias',
+    'recv.receptionDifferenceDescription': 'La recepción quedó registrada con diferencias y se acreditó el stock efectivamente recibido en',
     'recv.backToTransfers': 'Volver a Transferencias',
 
     // Settings additions
@@ -1005,6 +1007,8 @@ export const translations = {
     'recv.confirmAllOK': 'Confirm 100% Conforming Reception',
     'recv.confirmWithExceptions': 'Confirm Reception with Discrepancies',
     'recv.receptionSuccess': 'Reception Completed Successfully!',
+    'recv.receptionSuccessWithDifferences': 'Reception recorded with discrepancies',
+    'recv.receptionDifferenceDescription': 'The reception was recorded with discrepancies, and the physically received stock was credited to',
     'recv.backToTransfers': 'Back to Transfers',
 
     // Settings additions

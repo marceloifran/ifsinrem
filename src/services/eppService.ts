@@ -203,6 +203,36 @@ export async function getEPPDeliveries(companyId: string): Promise<EPPDelivery[]
   return (data || []) as any[];
 }
 
+export async function getEmployeeEPPDeliveries(
+  companyId: string,
+  employeeId: string,
+  from = 0,
+  pageSize = 25,
+): Promise<EPPDelivery[]> {
+  const { data, error } = await (supabase as any)
+    .from('epp_deliveries')
+    .select('id, company_id, employee_id, epp_item_id, quantity, delivery_date, supervisor_id, signature_path, status, signed_at, ip_address, geolocation, device_info, hash_sha256, notes, created_at, updated_at, epp_item:epp_items(name, category, type_model, brand, certified, certification_body, certification_number)')
+    .eq('company_id', companyId)
+    .eq('employee_id', employeeId)
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: true })
+    .range(from, from + pageSize - 1);
+
+  if (error) throw error;
+  return (data || []) as EPPDelivery[];
+}
+
+export async function getAllEmployeeEPPDeliveries(companyId: string, employeeId: string): Promise<EPPDelivery[]> {
+  const pageSize = 500;
+  const deliveries: EPPDelivery[] = [];
+
+  for (let from = 0; ; from += pageSize) {
+    const page = await getEmployeeEPPDeliveries(companyId, employeeId, from, pageSize);
+    deliveries.push(...page);
+    if (page.length < pageSize) return deliveries;
+  }
+}
+
 export async function addEPPDelivery(
   companyId: string,
   delivery: Omit<EPPDelivery, 'id' | 'company_id' | 'signature_path' | 'signed_at' | 'created_at' | 'updated_at'>
@@ -323,37 +353,12 @@ export async function signEPPDelivery(
 }
 
 export async function getSignatureUrl(filePath: string): Promise<string> {
-  try {
-    // 1. Try to download the signature directly as a Blob using the active session
-    const { data, error } = await supabase.storage
-      .from('signatures')
-      .download(filePath);
-
-    if (!error && data) {
-      return URL.createObjectURL(data);
-    }
-
-    console.warn(
-      `getSignatureUrl: direct download failed, falling back to signed URL. Error:`,
-      error,
-      `Path:`,
-      filePath
-    );
-  } catch (err) {
-    console.error("getSignatureUrl: unexpected direct download error:", err);
-  }
-
-  // Fallback: Create signed URL
   const { data, error } = await supabase.storage
     .from('signatures')
-    .createSignedUrl(filePath, 3600); // 1 hour expiry
+    .createSignedUrl(filePath, 3600);
 
   if (error || !data?.signedUrl) {
-    console.error("getSignatureUrl: fallback signed URL also failed:", error);
-    const { data: publicData } = await supabase.storage
-      .from('signatures')
-      .getPublicUrl(filePath);
-    return publicData.publicUrl;
+    throw error || new Error("No se pudo generar un enlace seguro para la firma.");
   }
 
   return data.signedUrl;

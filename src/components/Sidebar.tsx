@@ -21,7 +21,6 @@ import {
   Shield,
   Settings,
   ShieldAlert,
-  BookOpen,
   ChevronLeft,
   ChevronRight,
   LogOut,
@@ -137,14 +136,6 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
           icon: BarChart3,
         }] : []),
       ],
-    },
-    {
-      title: "Conocimiento",
-      items: profile?.company_id ? [{
-        path: "/conocimiento",
-        label: "Documentos y asistente",
-        icon: BookOpen,
-      }] : [],
     },
     {
       title: t("nav.groupAdmin") || "Administración",

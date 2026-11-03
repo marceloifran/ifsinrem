@@ -12,7 +12,6 @@ import { toast } from 'sonner';
 import { User, Mail, Lock, Save, Users, Building2, Upload, Image as ImageIcon, Trash2, FileText, Loader2, Shield } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { getCompanyDetails, updateCompanyDetails, uploadCompanyLogo, removeCompanyLogo, Company } from '@/services/companyService';
-import NotificationSettings from '@/components/NotificationSettings';
 
 const SettingsSkeletonLoader = () => (
     <div className="space-y-6 animate-pulse">
@@ -588,16 +587,6 @@ const UserSettings = () => {
                                 </div>
                             </div>
                         </Card>
-
-                        {/* Notification Preferences */}
-                        {profile && (
-                            <NotificationSettings
-                                userId={user?.id || ''}
-                                userEmail={profile.email || ''}
-                                userName={profile.name || ''}
-                                companyId={profile.company_id || ''}
-                            />
-                        )}
 
                         {/* Change Password */}
                         <Card className="p-6 border-primary/10 shadow-md bg-card">

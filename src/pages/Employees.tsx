@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
@@ -30,8 +30,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useQueryClient } from "@tanstack/react-query";
-import { useEmployees, useEPPItems, useEPPDeliveries, eppKeys } from "@/hooks/useEPPData";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { useEmployees, useEPPItems, eppKeys } from "@/hooks/useEPPData";
 import {
   addEmployee,
   updateEmployee,
@@ -39,6 +39,8 @@ import {
   addEPPDelivery,
   signEPPDelivery,
   getSignatureUrl,
+  getEmployeeEPPDeliveries,
+  getAllEmployeeEPPDeliveries,
   generateForm299PDF,
   checkWorkerHasSignedBefore,
   type Employee,
@@ -98,9 +100,9 @@ export default function Employees() {
   // React Query queries
   const { data: employees = [], isLoading: loadingEmployees } = useEmployees(companyId);
   const { data: eppItems = [], isLoading: loadingItems } = useEPPItems(companyId);
-  const { data: allDeliveries = [], isLoading: loadingDeliveries } = useEPPDeliveries(companyId);
+  const queryClient = useQueryClient();
 
-  const loading = authLoading || !companyId || loadingEmployees || loadingItems || loadingDeliveries;
+  const loading = authLoading || !companyId || loadingEmployees || loadingItems;
   const [searchQuery, setSearchQuery] = useState("");
 
   // Dialog states
@@ -112,7 +114,8 @@ export default function Employees() {
   const [selectedEmployeeForDetail, setSelectedEmployeeForDetail] = useState<Employee | null>(null);
   const [showDetailDialog, setShowDetailDialog] = useState(false);
   const [sigUrls, setSigUrls] = useState<Record<string, string>>({});
-  const sigUrlsRef = useRef(sigUrls);
+  const [visibleSignatureIds, setVisibleSignatureIds] = useState<Record<string, boolean>>({});
+  const [loadingSignatureIds, setLoadingSignatureIds] = useState<Record<string, boolean>>({});
 
   // EPP Planilla 299 Preview Modal states
   const [showPreviewDialog, setShowPreviewDialog] = useState(false);
@@ -149,26 +152,23 @@ export default function Employees() {
 
     // Auto-reload data on voice change event
     const handleDataChange = () => {
-      loadData();
+      queryClient.invalidateQueries({ queryKey: eppKeys.all });
     };
 
     window.addEventListener("epp-data-changed", handleDataChange);
     return () => {
       window.removeEventListener("epp-data-changed", handleDataChange);
     };
-  }, [companyId]);
-
-  const queryClient = useQueryClient();
+  }, [companyId, queryClient]);
 
   const loadData = async () => {
-    await queryClient.invalidateQueries({ queryKey: eppKeys.all });
+    if (!companyId) return;
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: eppKeys.employees(companyId) }),
+      queryClient.invalidateQueries({ queryKey: eppKeys.items(companyId) }),
+      queryClient.invalidateQueries({ queryKey: eppKeys.deliveries(companyId) }),
+    ]);
   };
-
-  // Keep the ref updated with the latest state
-  useEffect(() => {
-    sigUrlsRef.current = sigUrls;
-  }, [sigUrls]);
-
 
   const handleLogout = async () => {
     await signOut();
@@ -297,10 +297,28 @@ export default function Employees() {
   // Open worker details delivery log
   const handleOpenDetails = (emp: Employee) => {
     setSelectedEmployeeForDetail(emp);
+    setSigUrls({});
+    setVisibleSignatureIds({});
     setQuickEppId(eppItems[0]?.id || "");
     setQuickQty(1);
     setQuickNotes("");
     setShowDetailDialog(true);
+  };
+
+  const handleDetailDialogChange = (open: boolean) => {
+    setShowDetailDialog(open);
+    if (!open) {
+      setSigUrls({});
+      setVisibleSignatureIds({});
+    }
+  };
+
+  const handlePreviewDialogChange = (open: boolean) => {
+    setShowPreviewDialog(open);
+    if (!open) {
+      setSigUrls({});
+      setVisibleSignatureIds({});
+    }
   };
 
   const handleAddQuickDelivery = async (e: React.FormEvent) => {
@@ -327,7 +345,13 @@ export default function Employees() {
       setQuickNotes("");
       
       // Reload lists
-      await loadData();
+      await Promise.all([
+        loadData(),
+        queryClient.resetQueries({
+          queryKey: eppKeys.employeeDeliveries(companyId!, selectedEmployeeForDetail.id),
+          exact: true,
+        }),
+      ]);
 
       // Check if employee has signed before
       const hasSigned = await checkWorkerHasSignedBefore(newDel.employee_id);
@@ -379,7 +403,13 @@ export default function Employees() {
       toast.success("Entrega firmada correctamente.");
       setShowSignatureDialog(false);
       setDeliveryToSign(null);
-      await loadData();
+      await Promise.all([
+        loadData(),
+        queryClient.resetQueries({
+          queryKey: eppKeys.employeeDeliveries(deliveryToSign.company_id, deliveryToSign.employee_id),
+          exact: true,
+        }),
+      ]);
     } catch (err: any) {
       toast.dismiss();
       toast.error("Error al guardar firma: " + err.message);
@@ -390,12 +420,11 @@ export default function Employees() {
     try {
       setPreviewLoading(true);
       setPreviewEmployee(emp);
+      setPreviewDeliveries([]);
       setShowPreviewDialog(true);
 
-      const signedDeliveries = allDeliveries.filter(
-        (d) => d.employee_id === emp.id && d.status === "firmado"
-      );
-      setPreviewDeliveries(signedDeliveries);
+      const employeeDeliveries = await getAllEmployeeEPPDeliveries(emp.company_id, emp.id);
+      setPreviewDeliveries(employeeDeliveries.filter((delivery) => delivery.status === "firmado"));
 
       const { data: companyData } = await supabase
         .from('companies' as any)
@@ -450,46 +479,50 @@ export default function Employees() {
     );
   }, [employees, searchQuery]);
 
-  // Filter deliveries for the currently focused worker detail modal
-  const activeEmployeeDeliveries = useMemo(() => {
-    if (!selectedEmployeeForDetail) return [];
-    return allDeliveries.filter((d) => d.employee_id === selectedEmployeeForDetail.id);
-  }, [allDeliveries, selectedEmployeeForDetail]);
+  const deliveriesPageSize = 25;
+  const employeeDeliveriesQuery = useInfiniteQuery({
+    queryKey: eppKeys.employeeDeliveries(
+      selectedEmployeeForDetail?.company_id || "",
+      selectedEmployeeForDetail?.id || "",
+    ),
+    queryFn: ({ pageParam }) =>
+      getEmployeeEPPDeliveries(
+        selectedEmployeeForDetail!.company_id,
+        selectedEmployeeForDetail!.id,
+        pageParam * deliveriesPageSize,
+        deliveriesPageSize,
+      ),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) =>
+      lastPage.length === deliveriesPageSize ? allPages.length : undefined,
+    enabled: showDetailDialog && !!selectedEmployeeForDetail,
+  });
+  const activeEmployeeDeliveries = employeeDeliveriesQuery.data?.pages.flat() || [];
 
-  // Carga bajo demanda (Lazy): solo solicita URLs de firmas cuando se abre el modal del operario o la planilla 299
-  useEffect(() => {
-    const relevantDeliveries = showPreviewDialog ? previewDeliveries : (showDetailDialog ? activeEmployeeDeliveries : []);
-    const signedDels = relevantDeliveries.filter((d) => d.status === "firmado" && d.signature_path);
-    const toFetch = signedDels.filter((del) => del.signature_path && !sigUrlsRef.current[del.id]);
+  const handleToggleSignature = async (delivery: EPPDelivery) => {
+    if (visibleSignatureIds[delivery.id]) {
+      setVisibleSignatureIds((current) => ({ ...current, [delivery.id]: false }));
+      setSigUrls((current) => {
+        const next = { ...current };
+        delete next[delivery.id];
+        return next;
+      });
+      return;
+    }
 
-    if (toFetch.length === 0) return;
-
-    let isMounted = true;
-    Promise.all(
-      toFetch.map(async (del) => {
-        try {
-          const url = await getSignatureUrl(del.signature_path!);
-          return { id: del.id, url };
-        } catch (err) {
-          console.error("Error fetching signature URL:", err);
-          return null;
-        }
-      })
-    ).then((results) => {
-      if (!isMounted) return;
-      const newUrls: Record<string, string> = {};
-      for (const res of results) {
-        if (res) newUrls[res.id] = res.url;
-      }
-      if (Object.keys(newUrls).length > 0) {
-        setSigUrls((prev) => ({ ...prev, ...newUrls }));
-      }
-    });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [showDetailDialog, showPreviewDialog, activeEmployeeDeliveries, previewDeliveries]);
+    if (!delivery.signature_path) return;
+    setLoadingSignatureIds((current) => ({ ...current, [delivery.id]: true }));
+    try {
+      const url = await getSignatureUrl(delivery.signature_path);
+      setSigUrls((current) => ({ ...current, [delivery.id]: url }));
+      setVisibleSignatureIds((current) => ({ ...current, [delivery.id]: true }));
+    } catch (error) {
+      console.error("Error al cargar la firma de la entrega:", error);
+      toast.error("No se pudo cargar la firma. Inténtalo nuevamente.");
+    } finally {
+      setLoadingSignatureIds((current) => ({ ...current, [delivery.id]: false }));
+    }
+  };
 
   return (
     <AppLayout>
@@ -646,7 +679,7 @@ export default function Employees() {
         </div>
 
       {/* Worker Detail & EPP History Modal */}
-      <Dialog open={showDetailDialog} onOpenChange={setShowDetailDialog}>
+      <Dialog open={showDetailDialog} onOpenChange={handleDetailDialogChange}>
         <DialogContent className="sm:max-w-xl rounded-2xl max-h-[90vh] overflow-y-auto p-6 bg-white dark:bg-[#0c101d] text-slate-900 dark:text-white border-slate-200 dark:border-slate-800">
           {selectedEmployeeForDetail && (
             <>
@@ -746,59 +779,97 @@ export default function Employees() {
                 <div className="space-y-2">
                   <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Historial de Entregas</h3>
                   
-                  {activeEmployeeDeliveries.length === 0 ? (
+                  {employeeDeliveriesQuery.isLoading ? (
+                    <p className="text-xs text-slate-500 text-center py-6">Cargando historial...</p>
+                  ) : employeeDeliveriesQuery.isError ? (
+                    <div className="text-center py-6 space-y-2">
+                      <p className="text-xs text-rose-500">No se pudo cargar el historial.</p>
+                      <Button size="sm" variant="outline" onClick={() => employeeDeliveriesQuery.refetch()}>
+                        Reintentar
+                      </Button>
+                    </div>
+                  ) : activeEmployeeDeliveries.length === 0 ? (
                     <p className="text-xs text-slate-500 text-center py-6">No hay entregas registradas para este operario.</p>
                   ) : (
-                    <div className="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-slate-50/20 dark:bg-slate-950/40">
-                      {activeEmployeeDeliveries.map((del) => (
-                        <div key={del.id} className="p-3.5 flex items-center justify-between gap-4">
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold text-slate-850 dark:text-slate-200">
-                                {del.quantity} u. de {del.epp_item?.name || "EPP"}
-                              </span>
-                              <span className="text-[9px] text-slate-450 dark:text-slate-500">{del.delivery_date}</span>
-                            </div>
-                            {del.notes && <p className="text-[10px] text-slate-450 dark:text-slate-500 italic mt-0.5">"{del.notes}"</p>}
-                            
-                            {/* Hand-drawn signature preview */}
-                            {del.status === "firmado" && sigUrls[del.id] && (
-                              <div className="mt-2 flex items-center gap-1.5">
-                                <span className="text-[9px] text-slate-450 dark:text-slate-550">Firma:</span>
-                                <img
-                                  src={sigUrls[del.id]}
-                                  className="h-7 object-contain bg-white dark:bg-slate-100 border border-slate-200 dark:border-slate-800 rounded px-1"
-                                  alt="Firma"
-                                />
+                    <>
+                      <div className="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-slate-50/20 dark:bg-slate-950/40">
+                        {activeEmployeeDeliveries.map((del) => (
+                          <div key={del.id} className="p-3.5 flex items-center justify-between gap-4">
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs font-bold text-slate-850 dark:text-slate-200">
+                                  {del.quantity} u. de {del.epp_item?.name || "EPP"}
+                                </span>
+                                <span className="text-[9px] text-slate-450 dark:text-slate-500">{del.delivery_date}</span>
                               </div>
-                            )}
-                          </div>
+                              {del.notes && <p className="text-[10px] text-slate-450 dark:text-slate-500 italic mt-0.5">"{del.notes}"</p>}
 
-                          <div className="shrink-0">
-                            {del.status === "firmado" ? (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-250 dark:border-emerald-900/30 px-2 py-0.5 rounded-full">
-                                <Check size={10} /> Firmado
-                              </span>
-                            ) : (
-                              <Button
-                                size="sm"
-                                onClick={() => handleOpenSignature(del)}
-                                className="bg-amber-600 hover:bg-amber-500 text-white text-xs h-7 px-2.5 rounded-lg border-0 gap-1 font-bold"
-                              >
-                                <FileSignature size={11} /> Firmar
-                              </Button>
-                            )}
+                              {del.status === "firmado" && visibleSignatureIds[del.id] && sigUrls[del.id] && (
+                                <div className="mt-2 flex items-center gap-1.5">
+                                  <span className="text-[9px] text-slate-450 dark:text-slate-550">Firma:</span>
+                                  <img
+                                    src={sigUrls[del.id]}
+                                    loading="lazy"
+                                    decoding="async"
+                                    className="h-7 object-contain bg-white dark:bg-slate-100 border border-slate-200 dark:border-slate-800 rounded px-1"
+                                    alt="Firma"
+                                  />
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="shrink-0 flex flex-col items-end gap-1.5">
+                              {del.status === "firmado" ? (
+                                <>
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-250 dark:border-emerald-900/30 px-2 py-0.5 rounded-full">
+                                    <Check size={10} /> Firmado
+                                  </span>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={loadingSignatureIds[del.id]}
+                                    onClick={() => handleToggleSignature(del)}
+                                    className="h-7 px-2 text-[10px] gap-1"
+                                  >
+                                    <Eye size={11} />
+                                    {loadingSignatureIds[del.id]
+                                      ? "Cargando..."
+                                      : visibleSignatureIds[del.id] ? "Ocultar firma" : "Ver firma"}
+                                  </Button>
+                                </>
+                              ) : (
+                                <Button
+                                  size="sm"
+                                  onClick={() => handleOpenSignature(del)}
+                                  className="bg-amber-600 hover:bg-amber-500 text-white text-xs h-7 px-2.5 rounded-lg border-0 gap-1 font-bold"
+                                >
+                                  <FileSignature size={11} /> Firmar
+                                </Button>
+                              )}
+                            </div>
                           </div>
+                        ))}
+                      </div>
+                      {employeeDeliveriesQuery.hasNextPage && (
+                        <div className="text-center pt-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={employeeDeliveriesQuery.isFetchingNextPage}
+                            onClick={() => employeeDeliveriesQuery.fetchNextPage()}
+                          >
+                            {employeeDeliveriesQuery.isFetchingNextPage ? "Cargando..." : "Cargar entregas anteriores"}
+                          </Button>
                         </div>
-                      ))}
-                    </div>
+                      )}
+                    </>
                   )}
                 </div>
               </div>
 
               <DialogFooter className="border-t border-slate-200 dark:border-slate-800 pt-4 mt-2">
                 <Button
-                  onClick={() => setShowDetailDialog(false)}
+                  onClick={() => handleDetailDialogChange(false)}
                   className="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs px-4 border-0"
                 >
                   Cerrar Ficha
@@ -1014,7 +1085,7 @@ export default function Employees() {
       />
 
       {/* EPP (Formulario 299) Preview Modal */}
-      <Dialog open={showPreviewDialog} onOpenChange={setShowPreviewDialog}>
+      <Dialog open={showPreviewDialog} onOpenChange={handlePreviewDialogChange}>
         <DialogContent className="max-w-4xl w-[95vw] max-h-[90vh] overflow-y-auto p-6 bg-white dark:bg-[#0c101d] text-slate-900 dark:text-white border-slate-200 dark:border-slate-800">
           <DialogHeader className="border-b border-slate-250 dark:border-slate-800 pb-4 pr-6">
             <DialogTitle className="flex items-center justify-between text-slate-900 dark:text-white text-lg pr-4">
@@ -1130,15 +1201,28 @@ export default function Employees() {
                             <td className="p-2 border-r border-black dark:border-slate-700 text-center font-semibold">{del.quantity}</td>
                             <td className="p-2 border-r border-black dark:border-slate-700 text-center font-mono text-[11px]">{del.delivery_date}</td>
                             <td className="p-2 text-center flex items-center justify-center min-h-[48px]">
-                              {del.status === "firmado" && sigUrls[del.id] ? (
-                                <img
-                                  src={sigUrls[del.id]}
-                                  className="h-9 object-contain bg-white dark:bg-slate-100 border border-slate-200 dark:border-slate-800 rounded px-1 max-w-[90px]"
-                                  alt="Firma"
-                                />
-                              ) : (
-                                <span className="text-[10px] text-slate-450 italic">Sin firma</span>
-                              )}
+                              <div className="flex flex-col items-center gap-1">
+                                {visibleSignatureIds[del.id] && sigUrls[del.id] && (
+                                  <img
+                                    src={sigUrls[del.id]}
+                                    loading="lazy"
+                                    decoding="async"
+                                    className="h-9 object-contain bg-white dark:bg-slate-100 border border-slate-200 dark:border-slate-800 rounded px-1 max-w-[90px]"
+                                    alt="Firma"
+                                  />
+                                )}
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={loadingSignatureIds[del.id]}
+                                  onClick={() => handleToggleSignature(del)}
+                                  className="h-7 px-2 text-[10px]"
+                                >
+                                  {loadingSignatureIds[del.id]
+                                    ? "Cargando..."
+                                    : visibleSignatureIds[del.id] ? "Ocultar" : "Ver firma"}
+                                </Button>
+                              </div>
                             </td>
                           </tr>
                         ))
@@ -1157,7 +1241,7 @@ export default function Employees() {
 
           <DialogFooter className="border-t border-slate-250 dark:border-slate-800 pt-4 mt-6">
             <Button
-              onClick={() => setShowPreviewDialog(false)}
+              onClick={() => handlePreviewDialogChange(false)}
               className="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs px-4 border-0"
             >
               Cerrar Vista Previa

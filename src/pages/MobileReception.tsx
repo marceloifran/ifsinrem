@@ -95,6 +95,7 @@ export default function MobileReception() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [receptionComplete, setReceptionComplete] = useState(false);
+  const [receptionHasDifferences, setReceptionHasDifferences] = useState(false);
 
   useEffect(() => {
     if (!incidentPhoto) {
@@ -130,6 +131,7 @@ export default function MobileReception() {
         setReceivedQuantities(initialQty);
         setExceptions([]);
         setReceptionComplete(data.status === "recibida" || data.status === "recibida_con_diferencias");
+        setReceptionHasDifferences(data.status === "recibida_con_diferencias");
       }
     } catch (err: any) {
       console.error("Error al buscar transferencia:", err);
@@ -248,6 +250,7 @@ export default function MobileReception() {
       });
 
       setReceptionComplete(true);
+      setReceptionHasDifferences(result.hasExceptions);
       await refreshOperationalData();
       if (result.hasExceptions) {
         toast.warning("Transferencia recibida CON DIFERENCIAS. Se notificó al supervisor.");
@@ -350,12 +353,18 @@ export default function MobileReception() {
 
                 <span
                   className={`text-xs px-2.5 py-0.5 rounded-full font-semibold border ${
-                    receptionComplete
+                    receptionHasDifferences
+                      ? "bg-rose-500/10 text-rose-400 border-rose-500/20"
+                      : receptionComplete
                       ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
                       : "bg-purple-500/10 text-purple-400 border-purple-500/20"
                   }`}
                 >
-                  {receptionComplete ? t('trans.receivedBadge') : t('trans.inTransitBadge')}
+                  {receptionHasDifferences
+                    ? t('trans.withDiffBadge')
+                    : receptionComplete
+                    ? t('trans.receivedBadge')
+                    : t('trans.inTransitBadge')}
                 </span>
               </div>
 
@@ -386,15 +395,23 @@ export default function MobileReception() {
 
             {/* Completion Success View */}
             {receptionComplete ? (
-              <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-6 text-center space-y-3">
-                <div className="w-12 h-12 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto shadow-inner">
-                  <CheckCircle2 className="w-7 h-7" />
+              <div className={`${receptionHasDifferences ? "bg-rose-500/10 border-rose-500/30" : "bg-emerald-500/10 border-emerald-500/30"} border rounded-2xl p-6 text-center space-y-3`}>
+                <div className={`w-12 h-12 ${receptionHasDifferences ? "bg-rose-500/20 text-rose-400" : "bg-emerald-500/20 text-emerald-400"} rounded-full flex items-center justify-center mx-auto shadow-inner`}>
+                  {receptionHasDifferences
+                    ? <AlertTriangle className="w-7 h-7" />
+                    : <CheckCircle2 className="w-7 h-7" />}
                 </div>
                 <h3 className="text-lg font-bold text-foreground">
-                  {t('recv.receptionSuccess')}
+                  {receptionHasDifferences
+                    ? t('recv.receptionSuccessWithDifferences')
+                    : t('recv.receptionSuccess')}
                 </h3>
                 <p className="text-xs text-muted-foreground max-w-xs mx-auto">
-                  {language === 'en' ? "Physical stock has been credited to" : "El stock físico ha sido acreditado en"} <strong>{transfer.destination_location_name}</strong> {language === 'en' ? "and immutable audit trail was updated." : "y se actualizó la trazabilidad inmutable."}
+                  {receptionHasDifferences
+                    ? t('recv.receptionDifferenceDescription')
+                    : language === 'en' ? "Physical stock has been credited to" : "El stock físico ha sido acreditado en"}{" "}
+                  <strong>{transfer.destination_location_name}</strong>
+                  {!receptionHasDifferences && (language === 'en' ? " and immutable audit trail was updated." : " y se actualizó la trazabilidad inmutable.")}
                 </p>
                 <div className="pt-2 flex flex-col sm:flex-row gap-2 justify-center">
                   <Button
@@ -403,6 +420,7 @@ export default function MobileReception() {
                       setTransfer(null);
                       setInputCode("");
                       setReceptionComplete(false);
+                      setReceptionHasDifferences(false);
                     }}
                     className="text-xs border-border"
                   >
@@ -534,7 +552,9 @@ export default function MobileReception() {
                     <CheckCircle2 className="w-5 h-5" />
                     {isSubmitting
                       ? (language === 'en' ? "Processing reception..." : "Procesando recepción...")
-                      : exceptions.length > 0 || Object.values(receivedQuantities).some((qty, idx) => qty !== transfer.items?.[idx]?.dispatched_qty)
+                      : exceptions.length > 0 || transfer.items?.some((item) =>
+                        (receivedQuantities[item.item_id] ?? item.dispatched_qty) !== item.dispatched_qty,
+                      )
                       ? (language === 'en' ? "Confirm Reception with Differences" : "Confirmar Recepción con Diferencias")
                       : (language === 'en' ? "Confirm Reception Compliant (100% OK)" : "Confirmar Recepción Conforme (100% OK)")}
                   </Button>

@@ -25,7 +25,6 @@ const SuperAdmin = lazy(() => import("./pages/SuperAdmin"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const AboutUs = lazy(() => import("./pages/AboutUs"));
 const Security = lazy(() => import("./pages/Security"));
-const CompanyKnowledge = lazy(() => import("./pages/CompanyKnowledge"));
 
 const PageLoader = () => (
   <div className="min-h-screen w-full flex flex-col items-center justify-center bg-background text-foreground animate-fade-in">
@@ -77,7 +76,6 @@ const App = () => {
                 <Route path="/verificar-constancia/:id" element={<VerifyDelivery />} />
                 <Route path="/nosotros" element={<AboutUs />} />
                 <Route path="/seguridad" element={<Security />} />
-                <Route path="/conocimiento" element={<CompanyKnowledge />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>

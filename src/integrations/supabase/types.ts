@@ -6,13 +6,6 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
-type KnowledgeTable<Row, Insert> = {
-  Row: Row
-  Insert: Insert
-  Update: Partial<Insert>
-  Relationships: []
-}
-
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
@@ -652,92 +645,6 @@ export type Database = {
         }
         Relationships: []
       }
-      knowledge_documents: KnowledgeTable<
-        {
-          id: string
-          company_id: string
-          uploaded_by: string
-          original_name: string
-          mime_type: string
-          size_bytes: number
-          storage_path: string
-          extracted_markdown: string | null
-          extraction_status: string
-          created_at: string
-        },
-        {
-          id?: string
-          company_id: string
-          uploaded_by: string
-          original_name: string
-          mime_type: string
-          size_bytes: number
-          storage_path: string
-          extracted_markdown?: string | null
-          extraction_status?: string
-          created_at?: string
-        }
-      >
-      knowledge_document_chunks: KnowledgeTable<
-        {
-          id: string
-          company_id: string
-          document_id: string
-          chunk_index: number
-          content: string
-          embedding: string | null
-          created_at: string
-        },
-        {
-          id?: string
-          company_id: string
-          document_id: string
-          chunk_index: number
-          content: string
-          embedding?: string | null
-          created_at?: string
-        }
-      >
-      knowledge_conversations: KnowledgeTable<
-        {
-          id: string
-          company_id: string
-          user_id: string
-          title: string
-          created_at: string
-          updated_at: string
-        },
-        {
-          id?: string
-          company_id: string
-          user_id: string
-          title?: string
-          created_at?: string
-          updated_at?: string
-        }
-      >
-      knowledge_chat_messages: KnowledgeTable<
-        {
-          id: string
-          company_id: string
-          conversation_id: string
-          user_id: string
-          role: string
-          content: string
-          citations: Json
-          created_at: string
-        },
-        {
-          id?: string
-          company_id: string
-          conversation_id: string
-          user_id: string
-          role: string
-          content: string
-          citations?: Json
-          created_at?: string
-        }
-      >
     }
     Views: {
       [_ in never]: never
@@ -751,34 +658,6 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
-      search_knowledge_chunks: {
-        Args: { result_limit?: number; search_query: string }
-        Returns: {
-          document_id: string
-          original_name: string
-          storage_path: string
-          content: string
-          score: number
-        }[]
-      }
-      search_knowledge_hybrid: {
-        Args: {
-          query_embedding: string
-          result_limit?: number
-          search_query: string
-        }
-        Returns: {
-          chunk_id: string
-          document_id: string
-          chunk_index: number
-          original_name: string
-          storage_path: string
-          content: string
-          score: number
-          keyword_rank: number | null
-          semantic_rank: number | null
-        }[]
-      }
       test_signup: { Args: never; Returns: string }
     }
     Enums: {
