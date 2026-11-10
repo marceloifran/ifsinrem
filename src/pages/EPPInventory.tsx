@@ -540,15 +540,16 @@ export default function EPPInventory() {
                               </TableCell>
                               <TableCell>
                                 <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded border bg-emerald-500/10 text-emerald-400 border-emerald-500/20 whitespace-nowrap shrink-0">
-                                  {item.certified === "Si"
-                                    ? (language === "en" ? "Certified (IRAM/SRT)" : "Homologado (IRAM/SRT)")
+                                  {item.certified === "Si" 
+                                    ? (language === "en" ? "Certified (IRAM/SRT)" : "Homologado (IRAM/SRT)") 
                                     : (language === "en" ? "Standard" : "Estándar")}
                                 </span>
                               </TableCell>
                               <TableCell className="text-center">
                                 <span
-                                  className={`font-mono font-bold text-sm ${item.stock <= 5 ? "text-amber-400 font-extrabold" : "text-foreground"
-                                    }`}
+                                  className={`font-mono font-bold text-sm ${
+                                    item.stock <= 5 ? "text-amber-400 font-extrabold" : "text-foreground"
+                                  }`}
                                 >
                                   {item.stock} u.
                                 </span>
@@ -606,10 +607,11 @@ export default function EPPInventory() {
                             </div>
                             <div className="text-right shrink-0">
                               <span
-                                className={`inline-block font-mono font-bold text-sm px-2.5 py-1 rounded-xl border ${item.stock <= 5
+                                className={`inline-block font-mono font-bold text-sm px-2.5 py-1 rounded-xl border ${
+                                  item.stock <= 5
                                     ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
                                     : "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                                  }`}
+                                }`}
                               >
                                 {item.stock} u.
                               </span>
@@ -618,8 +620,8 @@ export default function EPPInventory() {
 
                           <div className="flex items-center justify-between pt-2 border-t border-border/50">
                             <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded border bg-emerald-500/10 text-emerald-400 border-emerald-500/20 whitespace-nowrap">
-                              {item.certified === "Si"
-                                ? (language === "en" ? "Certified (IRAM/SRT)" : "Homologado (IRAM/SRT)")
+                              {item.certified === "Si" 
+                                ? (language === "en" ? "Certified (IRAM/SRT)" : "Homologado (IRAM/SRT)") 
                                 : (language === "en" ? "Standard" : "Estándar")}
                             </span>
 
@@ -817,8 +819,8 @@ export default function EPPInventory() {
                     {language === 'en' ? "Cargo In Transit" : "Mercadería Viajando en Ruta"}
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    {language === 'en'
-                      ? "Materials dispatched from origin warehouse pending confirmation at destination."
+                    {language === 'en' 
+                      ? "Materials dispatched from origin warehouse pending confirmation at destination." 
                       : "Materiales que salieron de un depósito origen y están pendientes de confirmación en destino."}
                   </p>
                 </div>
@@ -915,8 +917,8 @@ export default function EPPInventory() {
                     {language === 'en' ? "No audit records yet" : "Sin registros de auditoría aún"}
                   </p>
                   <p className="text-xs mt-0.5">
-                    {language === 'en'
-                      ? "Dispatches, receptions, and PPE deliveries will be automatically logged here."
+                    {language === 'en' 
+                      ? "Dispatches, receptions, and PPE deliveries will be automatically logged here." 
                       : "Los despachos, recepciones y entregas de EPP se registrarán automáticamente aquí."}
                   </p>
                 </div>
@@ -1013,239 +1015,239 @@ export default function EPPInventory() {
         </Tabs>
 
         {/* Manual Stock Adjustment Dialog */}
-        <Dialog open={adjustModalOpen} onOpenChange={setAdjustModalOpen}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <SlidersHorizontal className="w-5 h-5 text-emerald-400" />
-                {language === 'en' ? "Physical Count Adjustment in Toolroom" : "Ajuste de Conteo Físico en Pañol"}
-              </DialogTitle>
-              <DialogDescription className="text-xs text-muted-foreground">
-                {language === 'en'
-                  ? "Enter the actual physical count observed in the warehouse to record the audit log."
-                  : "Ingresa la cantidad física real observada en el depósito para registrar la auditoría."}
-              </DialogDescription>
-            </DialogHeader>
+      <Dialog open={adjustModalOpen} onOpenChange={setAdjustModalOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <SlidersHorizontal className="w-5 h-5 text-emerald-400" />
+              {language === 'en' ? "Physical Count Adjustment in Toolroom" : "Ajuste de Conteo Físico en Pañol"}
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              {language === 'en' 
+                ? "Enter the actual physical count observed in the warehouse to record the audit log." 
+                : "Ingresa la cantidad física real observada en el depósito para registrar la auditoría."}
+            </DialogDescription>
+          </DialogHeader>
 
-            {stockToAdjust && (
-              <form onSubmit={handleSaveAdjustment} className="space-y-4 py-2">
-                <div className="bg-background/80 p-3 rounded-xl border border-border text-xs space-y-1">
-                  <div>{language === 'en' ? "Location" : "Sede"}: <strong className="text-foreground">{stockToAdjust.location_name}</strong></div>
-                  <div>{language === 'en' ? "Product" : "Producto"}: <strong className="text-foreground">{stockToAdjust.item_name}</strong></div>
-                  <div>{language === 'en' ? "Current recorded stock" : "Stock registrado actual"}: <strong className="text-emerald-400">{stockToAdjust.quantity} {stockToAdjust.item_unit}</strong></div>
-                </div>
+          {stockToAdjust && (
+            <form onSubmit={handleSaveAdjustment} className="space-y-4 py-2">
+              <div className="bg-background/80 p-3 rounded-xl border border-border text-xs space-y-1">
+                <div>{language === 'en' ? "Location" : "Sede"}: <strong className="text-foreground">{stockToAdjust.location_name}</strong></div>
+                <div>{language === 'en' ? "Product" : "Producto"}: <strong className="text-foreground">{stockToAdjust.item_name}</strong></div>
+                <div>{language === 'en' ? "Current recorded stock" : "Stock registrado actual"}: <strong className="text-emerald-400">{stockToAdjust.quantity} {stockToAdjust.item_unit}</strong></div>
+              </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="adj-qty">{language === 'en' ? "New Actual Quantity on Hand *" : "Nueva Cantidad Real en Mano *"}</Label>
-                  <Input
-                    id="adj-qty"
-                    type="number"
-                    min="0"
-                    value={adjustNewQty}
-                    onChange={(e) => setAdjustNewQty(Math.max(0, parseInt(e.target.value) || 0))}
-                    required
-                    className="font-bold text-center text-lg"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="adj-reason">{language === 'en' ? "Adjustment Reason *" : "Motivo del Ajuste *"}</Label>
-                  <Input
-                    id="adj-reason"
-                    placeholder={language === 'en' ? "e.g. Physical inventory count, accidental damage, donation..." : "Ej: Recuento físico, rotura accidental, donación..."}
-                    value={adjustReason}
-                    onChange={(e) => setAdjustReason(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <DialogFooter className="pt-2">
-                  <Button type="button" variant="outline" onClick={() => setAdjustModalOpen(false)}>
-                    {language === 'en' ? "Cancel" : "Cancelar"}
-                  </Button>
-                  <Button type="submit" disabled={isAdjusting} className="bg-emerald-600 hover:bg-emerald-500 text-white">
-                    {isAdjusting ? (language === 'en' ? "Saving..." : "Guardando...") : (language === 'en' ? "Save Adjustment" : "Guardar Ajuste")}
-                  </Button>
-                </DialogFooter>
-              </form>
-            )}
-          </DialogContent>
-        </Dialog>
-
-        {/* Add EPP Modal (Preserved) */}
-        <Dialog open={isOpenAdd} onOpenChange={setIsOpenAdd}>
-          <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>{t("inventory.catalogItem")}</DialogTitle>
-              <DialogDescription className="text-xs text-muted-foreground">
-                {language === 'en' ? "Fill in the technical and certification details of the material or PPE." : "Completa los datos técnicos y de homologación del material o EPP."}
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={handleSaveAdd} className="space-y-4">
-              <div>
-                <Label>{t("inventory.colItem")} *</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="adj-qty">{language === 'en' ? "New Actual Quantity on Hand *" : "Nueva Cantidad Real en Mano *"}</Label>
                 <Input
-                  placeholder={language === 'en' ? "e.g. Hard Hat / Safety Helmet" : "Ej. Casco de Seguridad Minero"}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  id="adj-qty"
+                  type="number"
+                  min="0"
+                  value={adjustNewQty}
+                  onChange={(e) => setAdjustNewQty(Math.max(0, parseInt(e.target.value) || 0))}
+                  required
+                  className="font-bold text-center text-lg"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="adj-reason">{language === 'en' ? "Adjustment Reason *" : "Motivo del Ajuste *"}</Label>
+                <Input
+                  id="adj-reason"
+                  placeholder={language === 'en' ? "e.g. Physical inventory count, accidental damage, donation..." : "Ej: Recuento físico, rotura accidental, donación..."}
+                  value={adjustReason}
+                  onChange={(e) => setAdjustReason(e.target.value)}
                   required
                 />
               </div>
-              <div>
-                <Label>{t("inventory.category")}</Label>
-                <Select value={category} onValueChange={setCategory}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder={language === 'en' ? "Select category..." : "Selecciona categoría..."} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CATEGORIES.map((cat) => (
-                      <SelectItem key={cat.value} value={cat.value}>
-                        {cat.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label>{t("inventory.brand")}</Label>
-                  <Input
-                    placeholder="Ej. 3M, Libus"
-                    value={brand}
-                    onChange={(e) => setBrand(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <Label>{t("inventory.colTypeModel")}</Label>
-                  <Input
-                    placeholder="Ej. H-700"
-                    value={typeModel}
-                    onChange={(e) => setTypeModel(e.target.value)}
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label>{language === 'en' ? "Initial Global Stock" : "Stock Inicial Global"}</Label>
-                  <Input
-                    type="number"
-                    min="0"
-                    value={stock}
-                    onChange={(e) => setStock(parseInt(e.target.value) || 0)}
-                  />
-                </div>
-                <div>
-                  <Label>{t("inventory.colCert")}</Label>
-                  <Select value={certified} onValueChange={setCertified}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Si">{language === 'en' ? "Certified (Yes)" : "Homologado (Sí)"}</SelectItem>
-                      <SelectItem value="No">{language === 'en' ? "No" : "No"}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setIsOpenAdd(false)}>
+
+              <DialogFooter className="pt-2">
+                <Button type="button" variant="outline" onClick={() => setAdjustModalOpen(false)}>
                   {language === 'en' ? "Cancel" : "Cancelar"}
                 </Button>
-                <Button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                  {language === 'en' ? "Save" : "Guardar"}
+                <Button type="submit" disabled={isAdjusting} className="bg-emerald-600 hover:bg-emerald-500 text-white">
+                  {isAdjusting ? (language === 'en' ? "Saving..." : "Guardando...") : (language === 'en' ? "Save Adjustment" : "Guardar Ajuste")}
                 </Button>
               </DialogFooter>
             </form>
-          </DialogContent>
-        </Dialog>
+          )}
+        </DialogContent>
+      </Dialog>
 
-        {/* Edit EPP Modal (Preserved) */}
-        <Dialog open={isOpenEdit} onOpenChange={setIsOpenEdit}>
-          <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>{t("inventory.editItem")}</DialogTitle>
-              <DialogDescription className="text-xs text-muted-foreground">
-                {language === 'en' ? "Update technical data, certification or base stock of the item." : "Actualiza la información técnica, certificación o stock base del ítem."}
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={handleSaveEdit} className="space-y-4">
+      {/* Add EPP Modal (Preserved) */}
+      <Dialog open={isOpenAdd} onOpenChange={setIsOpenAdd}>
+        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{t("inventory.catalogItem")}</DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              {language === 'en' ? "Fill in the technical and certification details of the material or PPE." : "Completa los datos técnicos y de homologación del material o EPP."}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSaveAdd} className="space-y-4">
+            <div>
+              <Label>{t("inventory.colItem")} *</Label>
+              <Input
+                placeholder={language === 'en' ? "e.g. Hard Hat / Safety Helmet" : "Ej. Casco de Seguridad Minero"}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <Label>{t("inventory.category")}</Label>
+              <Select value={category} onValueChange={setCategory}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder={language === 'en' ? "Select category..." : "Selecciona categoría..."} />
+                </SelectTrigger>
+                <SelectContent>
+                  {CATEGORIES.map((cat) => (
+                    <SelectItem key={cat.value} value={cat.value}>
+                      {cat.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>{t("inventory.colItem")} *</Label>
+                <Label>{t("inventory.brand")}</Label>
                 <Input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
+                  placeholder="Ej. 3M, Libus"
+                  value={brand}
+                  onChange={(e) => setBrand(e.target.value)}
                 />
               </div>
               <div>
-                <Label>{t("inventory.category")}</Label>
-                <Select value={category} onValueChange={setCategory}>
+                <Label>{t("inventory.colTypeModel")}</Label>
+                <Input
+                  placeholder="Ej. H-700"
+                  value={typeModel}
+                  onChange={(e) => setTypeModel(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>{language === 'en' ? "Initial Global Stock" : "Stock Inicial Global"}</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  value={stock}
+                  onChange={(e) => setStock(parseInt(e.target.value) || 0)}
+                />
+              </div>
+              <div>
+                <Label>{t("inventory.colCert")}</Label>
+                <Select value={certified} onValueChange={setCertified}>
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder={language === 'en' ? "Select category..." : "Selecciona categoría..."} />
+                    <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {CATEGORIES.map((cat) => (
-                      <SelectItem key={cat.value} value={cat.value}>
-                        {cat.label}
-                      </SelectItem>
-                    ))}
+                    <SelectItem value="Si">{language === 'en' ? "Certified (Yes)" : "Homologado (Sí)"}</SelectItem>
+                    <SelectItem value="No">{language === 'en' ? "No" : "No"}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label>{t("inventory.brand")}</Label>
-                  <Input
-                    value={brand}
-                    onChange={(e) => setBrand(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <Label>{t("inventory.colTypeModel")}</Label>
-                  <Input
-                    value={typeModel}
-                    onChange={(e) => setTypeModel(e.target.value)}
-                  />
-                </div>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setIsOpenAdd(false)}>
+                {language === 'en' ? "Cancel" : "Cancelar"}
+              </Button>
+              <Button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white">
+                {language === 'en' ? "Save" : "Guardar"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit EPP Modal (Preserved) */}
+      <Dialog open={isOpenEdit} onOpenChange={setIsOpenEdit}>
+        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{t("inventory.editItem")}</DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              {language === 'en' ? "Update technical data, certification or base stock of the item." : "Actualiza la información técnica, certificación o stock base del ítem."}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSaveEdit} className="space-y-4">
+            <div>
+              <Label>{t("inventory.colItem")} *</Label>
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <Label>{t("inventory.category")}</Label>
+              <Select value={category} onValueChange={setCategory}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder={language === 'en' ? "Select category..." : "Selecciona categoría..."} />
+                </SelectTrigger>
+                <SelectContent>
+                  {CATEGORIES.map((cat) => (
+                    <SelectItem key={cat.value} value={cat.value}>
+                      {cat.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>{t("inventory.brand")}</Label>
+                <Input
+                  value={brand}
+                  onChange={(e) => setBrand(e.target.value)}
+                />
               </div>
-              <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setIsOpenEdit(false)}>
-                  {language === 'en' ? "Cancel" : "Cancelar"}
-                </Button>
-                <Button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                  {language === 'en' ? "Save Changes" : "Guardar Cambios"}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
+              <div>
+                <Label>{t("inventory.colTypeModel")}</Label>
+                <Input
+                  value={typeModel}
+                  onChange={(e) => setTypeModel(e.target.value)}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setIsOpenEdit(false)}>
+                {language === 'en' ? "Cancel" : "Cancelar"}
+              </Button>
+              <Button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white">
+                {language === 'en' ? "Save Changes" : "Guardar Cambios"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
-        {/* Delete Item Confirmation (Preserved) */}
-        <AlertDialog open={Boolean(itemToDelete)} onOpenChange={(open) => !open && setItemToDelete(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{language === 'en' ? "Delete item?" : "¿Eliminar elemento?"}</AlertDialogTitle>
-              <AlertDialogDescription>
-                {language === 'en' ? "Are you sure you want to delete" : "¿Seguro que deseas eliminar"} <strong>{itemToDelete?.name}</strong>?
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>{language === 'en' ? "Cancel" : "Cancelar"}</AlertDialogCancel>
-              <AlertDialogAction onClick={confirmDelete} className="bg-red-600 hover:bg-red-700 text-white">
-                {language === 'en' ? "Delete" : "Eliminar"}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+      {/* Delete Item Confirmation (Preserved) */}
+      <AlertDialog open={Boolean(itemToDelete)} onOpenChange={(open) => !open && setItemToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{language === 'en' ? "Delete item?" : "¿Eliminar elemento?"}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {language === 'en' ? "Are you sure you want to delete" : "¿Seguro que deseas eliminar"} <strong>{itemToDelete?.name}</strong>?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{language === 'en' ? "Cancel" : "Cancelar"}</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-red-600 hover:bg-red-700 text-white">
+              {language === 'en' ? "Delete" : "Eliminar"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
-        {/* Excel Import Modal (Preserved) */}
-        <ExcelImportModal
-          open={isOpenExcelModal}
-          onOpenChange={setIsOpenExcelModal}
-          type="epp"
-          companyId={companyId || ""}
-          onSuccess={loadItems}
-        />
+      {/* Excel Import Modal (Preserved) */}
+      <ExcelImportModal
+        open={isOpenExcelModal}
+        onOpenChange={setIsOpenExcelModal}
+        type="epp"
+        companyId={companyId || ""}
+        onSuccess={loadItems}
+      />
       </div>
     </AppLayout>
   );

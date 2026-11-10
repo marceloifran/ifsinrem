@@ -72,10 +72,11 @@ function ProductPreview({ language }: { language: "es" | "en" }) {
                 return (
                   <div
                     key={label}
-                    className={`flex items-center gap-2 rounded-lg px-2.5 py-2 ${active
+                    className={`flex items-center gap-2 rounded-lg px-2.5 py-2 ${
+                      active
                         ? "bg-gradient-to-r from-[#059BAC]/20 to-[#6CCF63]/20 text-[#6CCF63] border border-[#6CCF63]/30 font-semibold"
                         : "text-slate-400 hover:text-slate-200"
-                      }`}
+                    }`}
                   >
                     <ItemIcon className="h-3.5 w-3.5" />
                     {label}
@@ -194,57 +195,57 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
 
   const steps = isEnglish
     ? [
-      {
-        icon: Boxes,
-        label: "Inventory",
-        title: "Stock by location",
-        description: "See PPE catalog and stock organized by warehouse or worksite.",
-      },
-      {
-        icon: Truck,
-        label: "Dispatch",
-        title: "Digital transfers",
-        description: "Follow a dispatch from its origin to the receiving location.",
-      },
-      {
-        icon: QrCode,
-        label: "Receiving",
-        title: "Mobile receiving",
-        description: "Confirm the shipment at the worksite using its tracking code or QR.",
-      },
-      {
-        icon: Signature,
-        label: "Delivery",
-        title: "Worker delivery records",
-        description: "Keep each PPE delivery and its electronic signature together.",
-      },
-    ]
+        {
+          icon: Boxes,
+          label: "Inventory",
+          title: "Stock by location",
+          description: "See PPE catalog and stock organized by warehouse or worksite.",
+        },
+        {
+          icon: Truck,
+          label: "Dispatch",
+          title: "Digital transfers",
+          description: "Follow a dispatch from its origin to the receiving location.",
+        },
+        {
+          icon: QrCode,
+          label: "Receiving",
+          title: "Mobile receiving",
+          description: "Confirm the shipment at the worksite using its tracking code or QR.",
+        },
+        {
+          icon: Signature,
+          label: "Delivery",
+          title: "Worker delivery records",
+          description: "Keep each PPE delivery and its electronic signature together.",
+        },
+      ]
     : [
-      {
-        icon: Boxes,
-        label: "Inventario",
-        title: "Stock por ubicación",
-        description: "Consultá el catálogo y el stock organizado por depósito u obra.",
-      },
-      {
-        icon: Truck,
-        label: "Despacho",
-        title: "Transferencias digitales",
-        description: "Seguí un despacho desde su origen hasta la sede que lo recibe.",
-      },
-      {
-        icon: QrCode,
-        label: "Recepción",
-        title: "Recepción móvil",
-        description: "Confirmá la carga en obra con el código de seguimiento o el QR.",
-      },
-      {
-        icon: Signature,
-        label: "Entrega",
-        title: "Registro por trabajador",
-        description: "Mantené cada entrega de EPP junto a su firma electrónica.",
-      },
-    ];
+        {
+          icon: Boxes,
+          label: "Inventario",
+          title: "Stock por ubicación",
+          description: "Consultá el catálogo y el stock organizado por depósito u obra.",
+        },
+        {
+          icon: Truck,
+          label: "Despacho",
+          title: "Transferencias digitales",
+          description: "Seguí un despacho desde su origen hasta la sede que lo recibe.",
+        },
+        {
+          icon: QrCode,
+          label: "Recepción",
+          title: "Recepción móvil",
+          description: "Confirmá la carga en obra con el código de seguimiento o el QR.",
+        },
+        {
+          icon: Signature,
+          label: "Entrega",
+          title: "Registro por trabajador",
+          description: "Mantené cada entrega de EPP junto a su firma electrónica.",
+        },
+      ];
 
   useEffect(() => {
     if (!isInView || isPaused || reduceMotion) return;
@@ -301,16 +302,18 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
                 aria-selected={activeStep === index}
                 aria-controls="flow-screen"
                 onClick={() => setActiveStep(index)}
-                className={`flex h-[88px] w-[13rem] shrink-0 items-center rounded-xl border p-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 lg:h-[88px] lg:w-full ${activeStep === index
+                className={`flex h-[88px] w-[13rem] shrink-0 items-center rounded-xl border p-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 lg:h-[88px] lg:w-full ${
+                  activeStep === index
                     ? "border-emerald-500/40 bg-white shadow-md shadow-emerald-500/10"
                     : "border-transparent bg-transparent hover:border-slate-200 hover:bg-white/60"
-                  }`}
+                }`}
               >
                 <span className="flex items-center gap-3">
-                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${activeStep === index
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                    activeStep === index
                       ? "bg-gradient-to-br from-[#059BAC] to-[#6CCF63] text-white shadow-sm shadow-emerald-500/20"
                       : "bg-slate-100 text-slate-600"
-                    }`}>
+                  }`}>
                     <Icon className="h-4 w-4" />
                   </span>
                   <span>
@@ -352,10 +355,11 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
                   {steps.map(({ icon: Icon, label }, index) => (
                     <div
                       key={label}
-                      className={`flex items-center gap-2 rounded-md px-2 py-2 text-[11px] ${activeStep === index
+                      className={`flex items-center gap-2 rounded-md px-2 py-2 text-[11px] ${
+                        activeStep === index
                           ? "bg-emerald-500/10 font-medium text-emerald-700 border border-emerald-500/20"
                           : "text-slate-500"
-                        }`}
+                      }`}
                     >
                       <Icon className="h-3.5 w-3.5" />
                       {label}
@@ -518,8 +522,9 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
                   {steps.map((step, index) => (
                     <span
                       key={step.label}
-                      className={`h-1 rounded-full transition-all ${activeStep === index ? "w-8 bg-emerald-700" : "w-3 bg-slate-200"
-                        }`}
+                      className={`h-1 rounded-full transition-all ${
+                        activeStep === index ? "w-8 bg-emerald-700" : "w-3 bg-slate-200"
+                      }`}
                     />
                   ))}
                   <span className="ml-auto text-[10px] text-slate-500">
@@ -547,21 +552,21 @@ function EppAutofillDemo({ language }: { language: "es" | "en" }) {
     () =>
       isEnglish
         ? [
-          { label: "PPE name", value: "Industrial safety helmet", icon: HardHat },
-          { label: "Category", value: "Head protection", icon: Boxes },
-          { label: "Brand", value: "Delta Plus", icon: Building2 },
-          { label: "Size", value: "Universal", icon: PackageCheck },
-          { label: "Available stock", value: "24 units", icon: Warehouse },
-          { label: "Minimum stock", value: "6 units", icon: ClipboardCheck },
-        ]
+            { label: "PPE name", value: "Industrial safety helmet", icon: HardHat },
+            { label: "Category", value: "Head protection", icon: Boxes },
+            { label: "Brand", value: "Delta Plus", icon: Building2 },
+            { label: "Size", value: "Universal", icon: PackageCheck },
+            { label: "Available stock", value: "24 units", icon: Warehouse },
+            { label: "Minimum stock", value: "6 units", icon: ClipboardCheck },
+          ]
         : [
-          { label: "Nombre del EPP", value: "Casco de seguridad industrial", icon: HardHat },
-          { label: "Categoría", value: "Protección craneal", icon: Boxes },
-          { label: "Marca", value: "Delta Plus", icon: Building2 },
-          { label: "Talle", value: "Universal", icon: PackageCheck },
-          { label: "Stock disponible", value: "24 unidades", icon: Warehouse },
-          { label: "Stock mínimo", value: "6 unidades", icon: ClipboardCheck },
-        ],
+            { label: "Nombre del EPP", value: "Casco de seguridad industrial", icon: HardHat },
+            { label: "Categoría", value: "Protección craneal", icon: Boxes },
+            { label: "Marca", value: "Delta Plus", icon: Building2 },
+            { label: "Talle", value: "Universal", icon: PackageCheck },
+            { label: "Stock disponible", value: "24 unidades", icon: Warehouse },
+            { label: "Stock mínimo", value: "6 unidades", icon: ClipboardCheck },
+          ],
     [isEnglish],
   );
 
@@ -679,13 +684,15 @@ function EppAutofillDemo({ language }: { language: "es" | "en" }) {
                     <label className="mb-1.5 block text-[11px] font-medium text-slate-600">
                       {label}
                     </label>
-                    <div className={`flex h-11 items-center gap-2.5 rounded-lg border px-3 transition-colors ${isFilled
+                    <div className={`flex h-11 items-center gap-2.5 rounded-lg border px-3 transition-colors ${
+                      isFilled
                         ? "border-[#b8c5b8] bg-[#f7f9f5]"
                         : "border-[#d9ddd6] bg-[#fafaf7]"
-                      }`}>
+                    }`}>
                       <Icon className="h-4 w-4 shrink-0 text-slate-500" />
-                      <span className={`min-w-0 flex-1 truncate text-sm ${fieldValue ? "font-medium text-slate-800" : "text-slate-400"
-                        }`}>
+                      <span className={`min-w-0 flex-1 truncate text-sm ${
+                        fieldValue ? "font-medium text-slate-800" : "text-slate-400"
+                      }`}>
                         {fieldValue || (isEnglish ? "Waiting for input…" : "Esperando carga…")}
                         {!reduceMotion && index === fieldIndex && fieldIndex < fields.length && (
                           <motion.span
@@ -728,17 +735,17 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
 
   const deliveredItems = isEnglish
     ? [
-      { name: "Industrial safety helmet", detail: "Universal · Class B", quantity: "1" },
-      { name: "Cut-resistant gloves", detail: "Size 9 · Pair", quantity: "1" },
-      { name: "Protective glasses", detail: "Clear lens", quantity: "1" },
-      { name: "Reflective vest", detail: "Size L", quantity: "1" },
-    ]
+        { name: "Industrial safety helmet", detail: "Universal · Class B", quantity: "1" },
+        { name: "Cut-resistant gloves", detail: "Size 9 · Pair", quantity: "1" },
+        { name: "Protective glasses", detail: "Clear lens", quantity: "1" },
+        { name: "Reflective vest", detail: "Size L", quantity: "1" },
+      ]
     : [
-      { name: "Casco de seguridad industrial", detail: "Universal · Clase B", quantity: "1" },
-      { name: "Guantes anticorte", detail: "Talle 9 · Par", quantity: "1" },
-      { name: "Antiparras de protección", detail: "Lente transparente", quantity: "1" },
-      { name: "Chaleco reflectivo", detail: "Talle L", quantity: "1" },
-    ];
+        { name: "Casco de seguridad industrial", detail: "Universal · Clase B", quantity: "1" },
+        { name: "Guantes anticorte", detail: "Talle 9 · Par", quantity: "1" },
+        { name: "Antiparras de protección", detail: "Lente transparente", quantity: "1" },
+        { name: "Chaleco reflectivo", detail: "Talle L", quantity: "1" },
+      ];
 
   useEffect(() => {
     if (reduceMotion) {
@@ -801,10 +808,11 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
                 </p>
               </div>
             </div>
-            <span className={`rounded-full border px-2.5 py-1 text-[10px] font-medium ${signatureVisible
+            <span className={`rounded-full border px-2.5 py-1 text-[10px] font-medium ${
+              signatureVisible
                 ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
                 : "border-slate-200 bg-slate-50 text-slate-600"
-              }`}>
+            }`}>
               {signatureVisible
                 ? isEnglish ? "Signed · Example" : "Firmada · Ejemplo"
                 : isEnglish ? "In progress" : "En proceso"}
@@ -939,8 +947,9 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
                   ? isEnglish ? "Record complete · 4 PPE items listed" : "Constancia completa · 4 elementos detallados"
                   : isEnglish ? "Adding delivery details…" : "Agregando el detalle de entrega…"}
               </span>
-              <span className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[10px] font-semibold ${signatureVisible ? "bg-gradient-to-r from-[#059BAC] to-[#22c55e] text-white shadow-sm" : "bg-slate-100 text-slate-500"
-                }`}>
+              <span className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[10px] font-semibold ${
+                signatureVisible ? "bg-gradient-to-r from-[#059BAC] to-[#22c55e] text-white shadow-sm" : "bg-slate-100 text-slate-500"
+              }`}>
                 {signatureVisible ? <Check className="h-3 w-3" /> : <PenLine className="h-3 w-3" />}
                 {signatureVisible
                   ? isEnglish ? "Signed record" : "Constancia firmada"
@@ -1012,19 +1021,19 @@ export default function Index() {
 
   const steps = isEnglish
     ? [
-      "Organize workers, locations, warehouses and inventory.",
-      "Register dispatches and transfers with digital waybills.",
-      "Receive materials on site using QR codes and mobile devices.",
-      "Record PPE deliveries and their corresponding documents.",
-      "Consult stock, history and records from one place.",
-    ]
+        "Organize workers, locations, warehouses and inventory.",
+        "Register dispatches and transfers with digital waybills.",
+        "Receive materials on site using QR codes and mobile devices.",
+        "Record PPE deliveries and their corresponding documents.",
+        "Consult stock, history and records from one place.",
+      ]
     : [
-      "Organizá trabajadores, sedes, depósitos y existencias.",
-      "Registrá despachos y movimientos con remitos digitales.",
-      "Recibí materiales en obra con códigos QR y dispositivos móviles.",
-      "Documentá las entregas de EPP y sus constancias.",
-      "Consultá stock, historial y registros desde un mismo lugar.",
-    ];
+        "Organizá trabajadores, sedes, depósitos y existencias.",
+        "Registrá despachos y movimientos con remitos digitales.",
+        "Recibí materiales en obra con códigos QR y dispositivos móviles.",
+        "Documentá las entregas de EPP y sus constancias.",
+        "Consultá stock, historial y registros desde un mismo lugar.",
+      ];
 
   const capabilities = [
     {
@@ -1243,21 +1252,21 @@ export default function Index() {
             <div className="grid gap-3 sm:grid-cols-2">
               {(isEnglish
                 ? [
-                  "Not knowing how much stock is in each warehouse.",
-                  "Losing sight of transfers between worksites.",
-                  "Spending time searching for receipts and signatures.",
-                  "Coordinating deliveries through WhatsApp and Excel.",
-                  "Taking too long to find a worker's delivery history.",
-                  "Keeping operational information in separate places.",
-                ]
+                    "Not knowing how much stock is in each warehouse.",
+                    "Losing sight of transfers between worksites.",
+                    "Spending time searching for receipts and signatures.",
+                    "Coordinating deliveries through WhatsApp and Excel.",
+                    "Taking too long to find a worker's delivery history.",
+                    "Keeping operational information in separate places.",
+                  ]
                 : [
-                  "No saber cuánto stock hay en cada depósito.",
-                  "Perder visibilidad de los movimientos entre obras.",
-                  "Invertir tiempo en buscar constancias y firmas.",
-                  "Coordinar entregas por WhatsApp y Excel.",
-                  "Tardar en consultar el historial de un trabajador.",
-                  "Tener información operativa en distintos lugares.",
-                ]
+                    "No saber cuánto stock hay en cada depósito.",
+                    "Perder visibilidad de los movimientos entre obras.",
+                    "Invertir tiempo en buscar constancias y firmas.",
+                    "Coordinar entregas por WhatsApp y Excel.",
+                    "Tardar en consultar el historial de un trabajador.",
+                    "Tener información operativa en distintos lugares.",
+                  ]
               ).map((item) => (
                 <div key={item} className="flex gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                   <span className="mt-0.5 h-fit rounded-full bg-emerald-500/10 p-1.5 text-[#059BAC]">

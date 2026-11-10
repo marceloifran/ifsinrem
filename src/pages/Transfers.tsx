@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
-import {
+import { 
   Transfer,
 } from "@/types/inventory";
 import { TRANSFER_STATUS_CONFIG } from "@/services/transferService";
@@ -21,17 +21,17 @@ import {
 import { checkRolePermission } from "@/services/permissionService";
 import { NewTransferDialog } from "@/components/transfers/NewTransferDialog";
 import { TransferDetailDialog } from "@/components/transfers/TransferDetailDialog";
-import {
-  Truck,
-  Plus,
-  Search,
-  QrCode,
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  ArrowRight,
-  Eye,
-  MapPin,
+import { 
+  Truck, 
+  Plus, 
+  Search, 
+  QrCode, 
+  AlertTriangle, 
+  CheckCircle2, 
+  Clock, 
+  ArrowRight, 
+  Eye, 
+  MapPin, 
   Boxes,
   FileSpreadsheet,
   Building2,
@@ -332,26 +332,26 @@ export default function Transfers() {
           </div>
         )}
 
-        {/* New Transfer Modal */}
-        <NewTransferDialog
-          open={isNewTransferOpen}
-          onOpenChange={setIsNewTransferOpen}
-          companyId={companyId || ""}
-          userId={user?.id}
-          onTransferCreated={(newTrf) => {
-            refreshOperationalData();
-            setSelectedTransfer(newTrf);
-            setIsDetailOpen(true);
-          }}
-        />
+      {/* New Transfer Modal */}
+      <NewTransferDialog
+        open={isNewTransferOpen}
+        onOpenChange={setIsNewTransferOpen}
+        companyId={companyId || ""}
+        userId={user?.id}
+        onTransferCreated={(newTrf) => {
+          refreshOperationalData();
+          setSelectedTransfer(newTrf);
+          setIsDetailOpen(true);
+        }}
+      />
 
-        {/* Detail & QR Modal */}
-        <TransferDetailDialog
-          transfer={selectedTransfer}
-          open={isDetailOpen}
-          onOpenChange={setIsDetailOpen}
-          onRefresh={refreshOperationalData}
-        />
+      {/* Detail & QR Modal */}
+      <TransferDetailDialog
+        transfer={selectedTransfer}
+        open={isDetailOpen}
+        onOpenChange={setIsDetailOpen}
+        onRefresh={refreshOperationalData}
+      />
       </div>
     </AppLayout>
   );

@@ -12,10 +12,10 @@ const Footer = () => {
     <footer className="bg-[#050807] text-slate-400 font-sans border-t border-emerald-950/40 py-16">
       <div className="container mx-auto px-4 sm:px-8 max-w-6xl">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start justify-between">
-
+          
           {/* Left Column: Brand, Description, Contact Details */}
           <div className="md:col-span-6 space-y-6 max-w-md">
-
+            
             {/* Logo & Name */}
             <div className="flex items-center gap-3">
               <div className="h-9 w-9 rounded-xl overflow-hidden shadow-md border border-emerald-500/30 flex items-center justify-center bg-slate-950">

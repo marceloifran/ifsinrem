@@ -388,15 +388,17 @@ export default function Dashboard() {
           {/* KPI 4: Incidencias / Excepciones */}
           <div
             onClick={() => navigate("/transferencias")}
-            className={`bg-card border rounded-2xl p-4 sm:p-5 shadow-sm transition-all cursor-pointer group ${kpis.activeExceptionsCount > 0 ? "border-rose-500/40 hover:border-rose-500" : "border-border hover:border-emerald-500/40"
-              }`}
+            className={`bg-card border rounded-2xl p-4 sm:p-5 shadow-sm transition-all cursor-pointer group ${
+              kpis.activeExceptionsCount > 0 ? "border-rose-500/40 hover:border-rose-500" : "border-border hover:border-emerald-500/40"
+            }`}
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                 {t('dash.discrepancies')}
               </span>
-              <div className={`p-2 rounded-xl group-hover:scale-110 transition-transform ${kpis.activeExceptionsCount > 0 ? "bg-rose-500/10 text-rose-400" : "bg-emerald-500/10 text-emerald-400"
-                }`}>
+              <div className={`p-2 rounded-xl group-hover:scale-110 transition-transform ${
+                kpis.activeExceptionsCount > 0 ? "bg-rose-500/10 text-rose-400" : "bg-emerald-500/10 text-emerald-400"
+              }`}>
                 <AlertTriangle className="w-4 h-4" />
               </div>
             </div>
@@ -410,8 +412,9 @@ export default function Dashboard() {
               )}
               <span className="text-xs text-muted-foreground">{t('dash.incidents')}</span>
             </div>
-            <div className={`mt-2 text-[11px] font-medium flex items-center gap-1 ${kpis.activeExceptionsCount > 0 ? "text-rose-400" : "text-emerald-400"
-              }`}>
+            <div className={`mt-2 text-[11px] font-medium flex items-center gap-1 ${
+              kpis.activeExceptionsCount > 0 ? "text-rose-400" : "text-emerald-400"
+            }`}>
               {kpis.activeExceptionsCount > 0 ? t('dash.attendExceptions') : t('dash.allConforming')} <ChevronRight className="w-3 h-3" />
             </div>
           </div>

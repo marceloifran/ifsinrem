@@ -37,7 +37,7 @@ const Auth = () => {
   useEffect(() => {
     const hasRecoveryHash = window.location.hash.includes('type=recovery');
     const hasRecoverySearch = window.location.search.includes('type=recovery') || new URLSearchParams(window.location.search).get('type') === 'recovery';
-
+    
     if (hasRecoveryHash || hasRecoverySearch) {
       setViewMode('reset');
       setIsLogin(false);
@@ -199,7 +199,7 @@ const Auth = () => {
 
   return (
     <div className="min-h-screen bg-[#07100c] text-slate-100 flex relative overflow-hidden">
-
+      
       {/* Top right language selector */}
       <div className="absolute top-4 right-4 z-50">
         <LanguageSelector />
@@ -283,9 +283,9 @@ const Auth = () => {
               {t('auth.secureAccess')}
             </div>
             <h2 className="text-2xl font-black text-white">
-              {viewMode === 'login'
-                ? t('auth.welcomeBack')
-                : viewMode === 'signup'
+              {viewMode === 'login' 
+                ? t('auth.welcomeBack') 
+                : viewMode === 'signup' 
                   ? (isInvitedSignup ? t('auth.registerCompany') : t('auth.restrictedTitle'))
                   : viewMode === 'forgot'
                     ? t('auth.recoverPassword')
@@ -454,12 +454,12 @@ const Auth = () => {
                 className="w-full h-11 text-sm font-bold bg-gradient-to-r from-[#059BAC] to-[#22c55e] hover:from-[#048797] hover:to-[#16a34a] text-white gap-2 mt-6 rounded-xl border-0 shadow-lg shadow-emerald-500/25 transition-all"
                 disabled={isLoading}
               >
-                {isLoading
-                  ? t('auth.btnProcessing')
-                  : viewMode === 'login'
-                    ? t('auth.btnDashboard')
-                    : viewMode === 'signup'
-                      ? t('auth.btnRegister')
+                {isLoading 
+                  ? t('auth.btnProcessing') 
+                  : viewMode === 'login' 
+                    ? t('auth.btnDashboard') 
+                    : viewMode === 'signup' 
+                      ? t('auth.btnRegister') 
                       : viewMode === 'forgot'
                         ? t('auth.btnSendReset')
                         : t('auth.btnUpdatePassword')

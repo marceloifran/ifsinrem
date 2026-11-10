@@ -35,7 +35,7 @@ const UserManagement = () => {
     const navigate = useNavigate();
     const { user, profile, isAdmin, isLoading: authLoading, signOut } = useAuth();
     const { t, language } = useLanguage();
-
+    
     // React Query cached hooks
     const { data: users = [], isLoading: loadingUsers, refetch: loadUsers } = useUsers();
     const { data: pendingInvitations = [], isLoading: loadingInvs } = usePendingInvitations();
@@ -227,30 +227,30 @@ const UserManagement = () => {
                     <UserTable users={filteredUsers} onRoleChanged={loadUsers} />
                 )}
 
-                {/* Invitation Cancellation Alert Dialog */}
-                <AlertDialog open={!!invToCancel} onOpenChange={(open) => !open && setInvToCancel(null)}>
-                    <AlertDialogContent className="rounded-2xl border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0c101d] text-slate-900 dark:text-white">
-                        <AlertDialogHeader>
-                            <AlertDialogTitle className="text-slate-900 dark:text-white">
-                                ¿Cancelar invitación de usuario?
-                            </AlertDialogTitle>
-                            <AlertDialogDescription className="text-slate-500 dark:text-slate-400">
-                                ¿Está seguro que desea cancelar la invitación para <strong className="text-slate-900 dark:text-white">{invToCancel}</strong>?
-                            </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter className="gap-2">
-                            <AlertDialogCancel className="rounded-xl font-bold">
-                                Cancelar
-                            </AlertDialogCancel>
-                            <AlertDialogAction
-                                onClick={handleConfirmCancelInv}
-                                className="bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl border-0"
-                            >
-                                Confirmar Cancelación
-                            </AlertDialogAction>
-                        </AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
+            {/* Invitation Cancellation Alert Dialog */}
+            <AlertDialog open={!!invToCancel} onOpenChange={(open) => !open && setInvToCancel(null)}>
+                <AlertDialogContent className="rounded-2xl border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0c101d] text-slate-900 dark:text-white">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle className="text-slate-900 dark:text-white">
+                            ¿Cancelar invitación de usuario?
+                        </AlertDialogTitle>
+                        <AlertDialogDescription className="text-slate-500 dark:text-slate-400">
+                            ¿Está seguro que desea cancelar la invitación para <strong className="text-slate-900 dark:text-white">{invToCancel}</strong>?
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter className="gap-2">
+                        <AlertDialogCancel className="rounded-xl font-bold">
+                            Cancelar
+                        </AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={handleConfirmCancelInv}
+                            className="bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl border-0"
+                        >
+                            Confirmar Cancelación
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
             </div>
         </AppLayout>
     );
