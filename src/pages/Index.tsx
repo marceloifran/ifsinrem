@@ -40,25 +40,25 @@ function ProductPreview({ language }: { language: "es" | "en" }) {
 
   return (
     <div className="product-screen relative mx-auto w-full max-w-2xl">
-      <div className="relative overflow-hidden rounded-2xl border border-slate-700 bg-[#202824] text-left shadow-xl shadow-black/15">
-        <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3 sm:px-5">
+      <div className="relative overflow-hidden rounded-2xl border border-emerald-500/25 bg-[#09130f] text-left shadow-2xl shadow-emerald-950/40">
+        <div className="flex items-center justify-between border-b border-emerald-950/40 bg-[#0c1914] px-4 py-3 sm:px-5">
           <div className="flex items-center gap-2.5">
             <img src="/logo.png" alt="" className="h-7 w-7 rounded-lg" />
             <span className="text-sm font-bold text-white">
-              ifsin<span className="text-emerald-400">rem</span>
+              ifsin<span className="text-[#6CCF63]">rem</span>
             </span>
-            <span className="hidden rounded-md border border-slate-700 px-2 py-1 text-[10px] text-slate-400 sm:inline">
+            <span className="hidden rounded-md border border-emerald-500/20 px-2 py-1 text-[10px] text-emerald-300/70 sm:inline">
               {isEnglish ? "OPERATIONS" : "OPERACIONES"}
             </span>
           </div>
-          <span className="flex items-center gap-1.5 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-medium text-emerald-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+          <span className="flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#6CCF63] shadow-[0_0_6px_#6CCF63]" />
             {isEnglish ? "Overview" : "Vista general"}
           </span>
         </div>
 
         <div className="grid min-h-[310px] sm:grid-cols-[150px_1fr]">
-          <aside className="hidden border-r border-slate-800 p-4 sm:block">
+          <aside className="hidden border-r border-emerald-950/40 bg-[#07110d] p-4 sm:block">
             <p className="mb-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
               {isEnglish ? "Workspace" : "Espacio de trabajo"}
             </p>
@@ -72,11 +72,10 @@ function ProductPreview({ language }: { language: "es" | "en" }) {
                 return (
                   <div
                     key={label}
-                    className={`flex items-center gap-2 rounded-lg px-2.5 py-2 ${
-                      active
-                        ? "bg-emerald-400/10 text-emerald-300"
-                        : "text-slate-400"
-                    }`}
+                    className={`flex items-center gap-2 rounded-lg px-2.5 py-2 ${active
+                        ? "bg-gradient-to-r from-[#059BAC]/20 to-[#6CCF63]/20 text-[#6CCF63] border border-[#6CCF63]/30 font-semibold"
+                        : "text-slate-400 hover:text-slate-200"
+                      }`}
                   >
                     <ItemIcon className="h-3.5 w-3.5" />
                     {label}
@@ -86,7 +85,7 @@ function ProductPreview({ language }: { language: "es" | "en" }) {
             </div>
           </aside>
 
-          <div className="p-4 sm:p-6">
+          <div className="p-4 sm:p-6 bg-[#09130f]">
             <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-xs text-slate-400">
@@ -97,7 +96,7 @@ function ProductPreview({ language }: { language: "es" | "en" }) {
                   {isEnglish ? "A clear view of your operation" : "Una operación a la vista"}
                 </h2>
               </div>
-              <span className="rounded-lg border border-slate-700 px-2.5 py-1.5 text-[10px] text-slate-300">
+              <span className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-2.5 py-1.5 text-[10px] text-emerald-300">
                 {isEnglish ? "All locations" : "Todas las sedes"}
               </span>
             </div>
@@ -122,16 +121,16 @@ function ProductPreview({ language }: { language: "es" | "en" }) {
               ].map(({ icon: Icon, label, value }) => (
                 <div
                   key={label}
-                  className="rounded-xl border border-slate-700 bg-[#29332d] p-3"
+                  className="rounded-xl border border-emerald-500/20 bg-[#0e1b15] p-3"
                 >
-                  <Icon className="mb-3 h-4 w-4 text-emerald-400" />
+                  <Icon className="mb-3 h-4 w-4 text-[#6CCF63]" />
                   <p className="text-[10px] text-slate-400">{label}</p>
-                  <p className="mt-1 text-xs font-medium text-white">{value}</p>
+                  <p className="mt-1 text-xs font-semibold text-white">{value}</p>
                 </div>
               ))}
             </div>
 
-            <div className="mt-4 rounded-xl border border-slate-700 bg-[#252e29] p-3.5 sm:p-4">
+            <div className="mt-4 rounded-xl border border-emerald-500/20 bg-[#0c1813] p-3.5 sm:p-4">
               <div className="mb-3 flex items-center justify-between">
                 <p className="text-xs font-medium text-white">
                   {isEnglish ? "Operational flow" : "Circuito operativo"}
@@ -160,13 +159,13 @@ function ProductPreview({ language }: { language: "es" | "en" }) {
                 ].map(({ icon: Icon, title, state }) => (
                   <div
                     key={title}
-                    className="flex items-center gap-3 rounded-lg border border-slate-700 bg-[#202824] px-3 py-2.5"
+                    className="flex items-center gap-3 rounded-lg border border-emerald-500/15 bg-[#08120e] px-3 py-2.5"
                   >
-                    <Icon className="h-4 w-4 shrink-0 text-emerald-400" />
+                    <Icon className="h-4 w-4 shrink-0 text-[#6CCF63]" />
                     <span className="min-w-0 flex-1 truncate text-[11px] text-slate-300">
                       {title}
                     </span>
-                    <span className="shrink-0 rounded-full bg-slate-800 px-2 py-1 text-[9px] text-slate-300">
+                    <span className="shrink-0 rounded-full bg-emerald-950/60 border border-emerald-500/20 px-2 py-1 text-[9px] text-emerald-300">
                       {state}
                     </span>
                   </div>
@@ -195,57 +194,57 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
 
   const steps = isEnglish
     ? [
-        {
-          icon: Boxes,
-          label: "Inventory",
-          title: "Stock by location",
-          description: "See PPE catalog and stock organized by warehouse or worksite.",
-        },
-        {
-          icon: Truck,
-          label: "Dispatch",
-          title: "Digital transfers",
-          description: "Follow a dispatch from its origin to the receiving location.",
-        },
-        {
-          icon: QrCode,
-          label: "Receiving",
-          title: "Mobile receiving",
-          description: "Confirm the shipment at the worksite using its tracking code or QR.",
-        },
-        {
-          icon: Signature,
-          label: "Delivery",
-          title: "Worker delivery records",
-          description: "Keep each PPE delivery and its electronic signature together.",
-        },
-      ]
+      {
+        icon: Boxes,
+        label: "Inventory",
+        title: "Stock by location",
+        description: "See PPE catalog and stock organized by warehouse or worksite.",
+      },
+      {
+        icon: Truck,
+        label: "Dispatch",
+        title: "Digital transfers",
+        description: "Follow a dispatch from its origin to the receiving location.",
+      },
+      {
+        icon: QrCode,
+        label: "Receiving",
+        title: "Mobile receiving",
+        description: "Confirm the shipment at the worksite using its tracking code or QR.",
+      },
+      {
+        icon: Signature,
+        label: "Delivery",
+        title: "Worker delivery records",
+        description: "Keep each PPE delivery and its electronic signature together.",
+      },
+    ]
     : [
-        {
-          icon: Boxes,
-          label: "Inventario",
-          title: "Stock por ubicación",
-          description: "Consultá el catálogo y el stock organizado por depósito u obra.",
-        },
-        {
-          icon: Truck,
-          label: "Despacho",
-          title: "Transferencias digitales",
-          description: "Seguí un despacho desde su origen hasta la sede que lo recibe.",
-        },
-        {
-          icon: QrCode,
-          label: "Recepción",
-          title: "Recepción móvil",
-          description: "Confirmá la carga en obra con el código de seguimiento o el QR.",
-        },
-        {
-          icon: Signature,
-          label: "Entrega",
-          title: "Registro por trabajador",
-          description: "Mantené cada entrega de EPP junto a su firma electrónica.",
-        },
-      ];
+      {
+        icon: Boxes,
+        label: "Inventario",
+        title: "Stock por ubicación",
+        description: "Consultá el catálogo y el stock organizado por depósito u obra.",
+      },
+      {
+        icon: Truck,
+        label: "Despacho",
+        title: "Transferencias digitales",
+        description: "Seguí un despacho desde su origen hasta la sede que lo recibe.",
+      },
+      {
+        icon: QrCode,
+        label: "Recepción",
+        title: "Recepción móvil",
+        description: "Confirmá la carga en obra con el código de seguimiento o el QR.",
+      },
+      {
+        icon: Signature,
+        label: "Entrega",
+        title: "Registro por trabajador",
+        description: "Mantené cada entrega de EPP junto a su firma electrónica.",
+      },
+    ];
 
   useEffect(() => {
     if (!isInView || isPaused || reduceMotion) return;
@@ -264,7 +263,7 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
     <section
       ref={sectionRef}
       id="demo-operativa"
-      className="scroll-mt-20 border-y border-[#d9ddd6] bg-[#eceee9] py-16 sm:py-24"
+      className="scroll-mt-20 border-y border-slate-200/80 bg-[#f8faf9] py-16 sm:py-24"
       onPointerEnter={() => setIsPaused(true)}
       onPointerLeave={() => setIsPaused(false)}
       onFocus={() => setIsPaused(true)}
@@ -276,7 +275,7 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-10 max-w-2xl">
-          <p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">
+          <p className="text-sm font-bold uppercase tracking-wider text-[#059BAC]">
             {isEnglish ? "A look inside the platform" : "Un recorrido por la plataforma"}
           </p>
           <h2 className="landing-heading mt-4 text-3xl tracking-tight text-slate-950 sm:text-4xl">
@@ -302,18 +301,16 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
                 aria-selected={activeStep === index}
                 aria-controls="flow-screen"
                 onClick={() => setActiveStep(index)}
-                className={`flex h-[88px] w-[13rem] shrink-0 items-center rounded-xl border p-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 lg:h-[88px] lg:w-full ${
-                  activeStep === index
-                    ? "border-[#9eaaa0] bg-[#f8f8f5] shadow-sm"
-                    : "border-transparent bg-transparent hover:border-[#cbd1ca] hover:bg-[#f3f4f0]"
-                }`}
+                className={`flex h-[88px] w-[13rem] shrink-0 items-center rounded-xl border p-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 lg:h-[88px] lg:w-full ${activeStep === index
+                    ? "border-emerald-500/40 bg-white shadow-md shadow-emerald-500/10"
+                    : "border-transparent bg-transparent hover:border-slate-200 hover:bg-white/60"
+                  }`}
               >
                 <span className="flex items-center gap-3">
-                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-                    activeStep === index
-                      ? "bg-emerald-100 text-emerald-800"
-                      : "bg-[#f8f8f5] text-slate-600"
-                  }`}>
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${activeStep === index
+                      ? "bg-gradient-to-br from-[#059BAC] to-[#6CCF63] text-white shadow-sm shadow-emerald-500/20"
+                      : "bg-slate-100 text-slate-600"
+                    }`}>
                     <Icon className="h-4 w-4" />
                   </span>
                   <span>
@@ -330,12 +327,12 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
             </p>
           </div>
 
-          <div className="product-screen overflow-hidden rounded-2xl border border-[#cbd1ca] bg-[#f8f8f5] shadow-lg shadow-slate-900/10">
-            <div className="flex items-center justify-between border-b border-[#d9ddd6] bg-[#f1f2ed] px-4 py-3 sm:px-5">
+          <div className="product-screen overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-900/5">
+            <div className="flex items-center justify-between border-b border-slate-200 bg-[#f8faf9] px-4 py-3 sm:px-5">
               <div className="flex min-w-0 items-center gap-2.5">
                 <img src="/logo.png" alt="" className="h-7 w-7 rounded-lg" />
                 <span className="truncate text-sm font-bold text-slate-900">
-                  ifsin<span className="text-emerald-700">rem</span>
+                  ifsin<span className="text-[#059BAC] font-extrabold">rem</span>
                 </span>
                 <span className="hidden border-l border-slate-300 pl-2.5 text-xs text-slate-500 sm:inline">
                   {isEnglish ? "Operations" : "Operaciones"}
@@ -347,7 +344,7 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
             </div>
 
             <div className="grid min-h-[410px] sm:grid-cols-[150px_1fr]">
-              <aside className="hidden border-r border-[#d9ddd6] bg-[#f1f2ed] p-4 sm:block">
+              <aside className="hidden border-r border-slate-200 bg-[#f8faf9] p-4 sm:block">
                 <p className="mb-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                   {isEnglish ? "Workspace" : "Espacio de trabajo"}
                 </p>
@@ -355,11 +352,10 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
                   {steps.map(({ icon: Icon, label }, index) => (
                     <div
                       key={label}
-                      className={`flex items-center gap-2 rounded-md px-2 py-2 text-[11px] ${
-                        activeStep === index
-                          ? "bg-emerald-50 font-medium text-emerald-800"
+                      className={`flex items-center gap-2 rounded-md px-2 py-2 text-[11px] ${activeStep === index
+                          ? "bg-emerald-500/10 font-medium text-emerald-700 border border-emerald-500/20"
                           : "text-slate-500"
-                      }`}
+                        }`}
                     >
                       <Icon className="h-3.5 w-3.5" />
                       {label}
@@ -522,9 +518,8 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
                   {steps.map((step, index) => (
                     <span
                       key={step.label}
-                      className={`h-1 rounded-full transition-all ${
-                        activeStep === index ? "w-8 bg-emerald-700" : "w-3 bg-slate-200"
-                      }`}
+                      className={`h-1 rounded-full transition-all ${activeStep === index ? "w-8 bg-emerald-700" : "w-3 bg-slate-200"
+                        }`}
                     />
                   ))}
                   <span className="ml-auto text-[10px] text-slate-500">
@@ -552,21 +547,21 @@ function EppAutofillDemo({ language }: { language: "es" | "en" }) {
     () =>
       isEnglish
         ? [
-            { label: "PPE name", value: "Industrial safety helmet", icon: HardHat },
-            { label: "Category", value: "Head protection", icon: Boxes },
-            { label: "Brand", value: "Delta Plus", icon: Building2 },
-            { label: "Size", value: "Universal", icon: PackageCheck },
-            { label: "Available stock", value: "24 units", icon: Warehouse },
-            { label: "Minimum stock", value: "6 units", icon: ClipboardCheck },
-          ]
+          { label: "PPE name", value: "Industrial safety helmet", icon: HardHat },
+          { label: "Category", value: "Head protection", icon: Boxes },
+          { label: "Brand", value: "Delta Plus", icon: Building2 },
+          { label: "Size", value: "Universal", icon: PackageCheck },
+          { label: "Available stock", value: "24 units", icon: Warehouse },
+          { label: "Minimum stock", value: "6 units", icon: ClipboardCheck },
+        ]
         : [
-            { label: "Nombre del EPP", value: "Casco de seguridad industrial", icon: HardHat },
-            { label: "Categoría", value: "Protección craneal", icon: Boxes },
-            { label: "Marca", value: "Delta Plus", icon: Building2 },
-            { label: "Talle", value: "Universal", icon: PackageCheck },
-            { label: "Stock disponible", value: "24 unidades", icon: Warehouse },
-            { label: "Stock mínimo", value: "6 unidades", icon: ClipboardCheck },
-          ],
+          { label: "Nombre del EPP", value: "Casco de seguridad industrial", icon: HardHat },
+          { label: "Categoría", value: "Protección craneal", icon: Boxes },
+          { label: "Marca", value: "Delta Plus", icon: Building2 },
+          { label: "Talle", value: "Universal", icon: PackageCheck },
+          { label: "Stock disponible", value: "24 unidades", icon: Warehouse },
+          { label: "Stock mínimo", value: "6 unidades", icon: ClipboardCheck },
+        ],
     [isEnglish],
   );
 
@@ -595,11 +590,11 @@ function EppAutofillDemo({ language }: { language: "es" | "en" }) {
     <section
       ref={sectionRef}
       id="demo-epp"
-      className="scroll-mt-20 border-b border-[#d9ddd6] bg-[#f7f6f2] py-16 sm:py-24"
+      className="scroll-mt-20 border-b border-slate-200/80 bg-white py-16 sm:py-24"
     >
       <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:px-8">
         <div className="max-w-lg">
-          <p className="text-sm font-semibold uppercase tracking-wider text-emerald-800">
+          <p className="text-sm font-bold uppercase tracking-wider text-[#059BAC]">
             {isEnglish ? "See a PPE record come together" : "Mirá cómo se completa una ficha de EPP"}
           </p>
           <h2 className="landing-heading mt-4 text-3xl tracking-tight text-slate-950 sm:text-4xl">
@@ -619,10 +614,10 @@ function EppAutofillDemo({ language }: { language: "es" | "en" }) {
           </p>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-[#cbd1ca] bg-[#fdfdfa] shadow-xl shadow-slate-900/10">
-          <div className="flex items-center justify-between border-b border-[#d9ddd6] bg-[#f0f1ec] px-5 py-4">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-900/5">
+          <div className="flex items-center justify-between border-b border-slate-200 bg-[#f8faf9] px-5 py-4">
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#dfe8df] text-emerald-900">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-[#059BAC]/15 to-[#6CCF63]/20 text-[#059BAC]">
                 <PackageCheck className="h-4 w-4" />
               </span>
               <div>
@@ -634,7 +629,7 @@ function EppAutofillDemo({ language }: { language: "es" | "en" }) {
                 </p>
               </div>
             </div>
-            <span className="rounded-full border border-[#d1d6cf] bg-[#fafaf7] px-2.5 py-1 text-[10px] font-medium text-slate-600">
+            <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-medium text-slate-600">
               {isEnglish ? "Illustrative" : "Ilustrativo"}
             </span>
           </div>
@@ -654,9 +649,9 @@ function EppAutofillDemo({ language }: { language: "es" | "en" }) {
               </span>
             </div>
 
-            <div className="mb-6 h-1.5 overflow-hidden rounded-full bg-[#e6e8e2]" aria-hidden="true">
+            <div className="mb-6 h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
               <motion.div
-                className="h-full rounded-full bg-emerald-800"
+                className="h-full rounded-full bg-gradient-to-r from-[#059BAC] to-[#6CCF63]"
                 animate={{ width: reduceMotion ? "100%" : `${(fieldIndex / fields.length) * 100}%` }}
                 transition={{ duration: reduceMotion ? 0 : 0.3 }}
               />
@@ -684,15 +679,13 @@ function EppAutofillDemo({ language }: { language: "es" | "en" }) {
                     <label className="mb-1.5 block text-[11px] font-medium text-slate-600">
                       {label}
                     </label>
-                    <div className={`flex h-11 items-center gap-2.5 rounded-lg border px-3 transition-colors ${
-                      isFilled
+                    <div className={`flex h-11 items-center gap-2.5 rounded-lg border px-3 transition-colors ${isFilled
                         ? "border-[#b8c5b8] bg-[#f7f9f5]"
                         : "border-[#d9ddd6] bg-[#fafaf7]"
-                    }`}>
-                      <Icon className="h-4 w-4 shrink-0 text-slate-500" />
-                      <span className={`min-w-0 flex-1 truncate text-sm ${
-                        fieldValue ? "font-medium text-slate-800" : "text-slate-400"
                       }`}>
+                      <Icon className="h-4 w-4 shrink-0 text-slate-500" />
+                      <span className={`min-w-0 flex-1 truncate text-sm ${fieldValue ? "font-medium text-slate-800" : "text-slate-400"
+                        }`}>
                         {fieldValue || (isEnglish ? "Waiting for input…" : "Esperando carga…")}
                         {!reduceMotion && index === fieldIndex && fieldIndex < fields.length && (
                           <motion.span
@@ -735,17 +728,17 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
 
   const deliveredItems = isEnglish
     ? [
-        { name: "Industrial safety helmet", detail: "Universal · Class B", quantity: "1" },
-        { name: "Cut-resistant gloves", detail: "Size 9 · Pair", quantity: "1" },
-        { name: "Protective glasses", detail: "Clear lens", quantity: "1" },
-        { name: "Reflective vest", detail: "Size L", quantity: "1" },
-      ]
+      { name: "Industrial safety helmet", detail: "Universal · Class B", quantity: "1" },
+      { name: "Cut-resistant gloves", detail: "Size 9 · Pair", quantity: "1" },
+      { name: "Protective glasses", detail: "Clear lens", quantity: "1" },
+      { name: "Reflective vest", detail: "Size L", quantity: "1" },
+    ]
     : [
-        { name: "Casco de seguridad industrial", detail: "Universal · Clase B", quantity: "1" },
-        { name: "Guantes anticorte", detail: "Talle 9 · Par", quantity: "1" },
-        { name: "Antiparras de protección", detail: "Lente transparente", quantity: "1" },
-        { name: "Chaleco reflectivo", detail: "Talle L", quantity: "1" },
-      ];
+      { name: "Casco de seguridad industrial", detail: "Universal · Clase B", quantity: "1" },
+      { name: "Guantes anticorte", detail: "Talle 9 · Par", quantity: "1" },
+      { name: "Antiparras de protección", detail: "Lente transparente", quantity: "1" },
+      { name: "Chaleco reflectivo", detail: "Talle L", quantity: "1" },
+    ];
 
   useEffect(() => {
     if (reduceMotion) {
@@ -769,11 +762,11 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
     <section
       ref={sectionRef}
       id="demo-firma"
-      className="scroll-mt-20 border-b border-[#d9ddd6] bg-[#eceee9] py-16 sm:py-24"
+      className="scroll-mt-20 border-b border-slate-200/80 bg-[#f8faf9] py-16 sm:py-24"
     >
       <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:px-8">
         <div className="max-w-lg lg:order-2">
-          <p className="text-sm font-semibold uppercase tracking-wider text-emerald-800">
+          <p className="text-sm font-bold uppercase tracking-wider text-[#059BAC]">
             {isEnglish ? "Delivery and signature, together" : "Entrega y firma, en una misma constancia"}
           </p>
           <h2 className="landing-heading mt-4 text-3xl tracking-tight text-slate-950 sm:text-4xl">
@@ -793,10 +786,10 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
           </p>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-[#cbd1ca] bg-[#fdfdfa] shadow-xl shadow-slate-900/10 lg:order-1">
-          <div className="flex items-center justify-between border-b border-[#d9ddd6] bg-[#f0f1ec] px-5 py-4">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-900/5 lg:order-1">
+          <div className="flex items-center justify-between border-b border-slate-200 bg-[#f8faf9] px-5 py-4">
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#dfe8df] text-emerald-900">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-[#059BAC]/15 to-[#6CCF63]/20 text-[#059BAC]">
                 <FileText className="h-4 w-4" />
               </span>
               <div>
@@ -808,11 +801,10 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
                 </p>
               </div>
             </div>
-            <span className={`rounded-full border px-2.5 py-1 text-[10px] font-medium ${
-              signatureVisible
-                ? "border-[#b8c5b8] bg-[#e8efe7] text-emerald-900"
-                : "border-[#d1d6cf] bg-[#fafaf7] text-slate-600"
-            }`}>
+            <span className={`rounded-full border px-2.5 py-1 text-[10px] font-medium ${signatureVisible
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
+                : "border-slate-200 bg-slate-50 text-slate-600"
+              }`}>
               {signatureVisible
                 ? isEnglish ? "Signed · Example" : "Firmada · Ejemplo"
                 : isEnglish ? "In progress" : "En proceso"}
@@ -820,7 +812,7 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
           </div>
 
           <div className="p-5 sm:p-7">
-            <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-[#e5e7e1] pb-4">
+            <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                   {isEnglish ? "Delivered to" : "Entregado a"}
@@ -850,8 +842,8 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-lg border border-[#d9ddd6]">
-              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 bg-[#f0f1ec] px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 sm:grid-cols-[minmax(0,1fr)_100px_58px]">
+            <div className="overflow-hidden rounded-lg border border-slate-200">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 bg-[#f8faf9] px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 sm:grid-cols-[minmax(0,1fr)_100px_58px]">
                 <span>{isEnglish ? "PPE item" : "Elemento de EPP"}</span>
                 <span className="hidden sm:block">{isEnglish ? "Details" : "Detalle"}</span>
                 <span className="text-right">{isEnglish ? "Qty." : "Cant."}</span>
@@ -862,9 +854,9 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
                   <motion.div
                     key={item.name}
                     initial={false}
-                    animate={{ opacity: isVisible ? 1 : 0.38, backgroundColor: isVisible ? "#fdfdfa" : "#f7f7f3" }}
+                    animate={{ opacity: isVisible ? 1 : 0.38, backgroundColor: isVisible ? "#ffffff" : "#f8faf9" }}
                     transition={{ duration: reduceMotion ? 0 : 0.35 }}
-                    className="grid min-h-[54px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-[#e5e7e1] px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_100px_58px]"
+                    className="grid min-h-[54px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-slate-100 px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_100px_58px]"
                   >
                     <span className={`text-xs ${isVisible ? "font-medium text-slate-800" : "text-slate-400"}`}>
                       {isVisible ? item.name : isEnglish ? "Awaiting item…" : "Esperando elemento…"}
@@ -878,7 +870,7 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
                   </motion.div>
                 );
               })}
-              <div className="flex items-center justify-between border-t border-[#d9ddd6] bg-[#f7f7f3] px-3 py-2.5">
+              <div className="flex items-center justify-between border-t border-slate-200 bg-[#f8faf9] px-3 py-2.5">
                 <span className="text-[11px] font-semibold text-slate-700">
                   {isEnglish ? "Total items" : "Total de elementos"}
                 </span>
@@ -894,13 +886,13 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
                   ? "The recipient confirms receipt of the items listed above."
                   : "La persona receptora confirma la recepción de los elementos detallados arriba."}
               </p>
-              <div className="rounded-lg border border-dashed border-[#cbd1ca] bg-[#fafaf7] px-3 py-2">
+              <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2">
                 <div className="mb-1 flex items-center justify-between">
                   <span className="text-[10px] font-medium text-slate-600">
                     {isEnglish ? "Recipient signature" : "Firma del trabajador"}
                   </span>
                   {signatureVisible && (
-                    <span className="inline-flex items-center gap-1 text-[9px] font-medium text-emerald-800">
+                    <span className="inline-flex items-center gap-1 text-[9px] font-bold text-emerald-600">
                       <Check className="h-3 w-3" />
                       {isEnglish ? "Captured" : "Registrada"}
                     </span>
@@ -917,7 +909,7 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
                       <motion.path
                         d="M12 43 C24 42 27 19 34 21 C40 23 25 48 32 49 C38 50 48 28 54 30 C59 32 44 49 51 49 C60 50 69 27 76 29 C83 31 66 49 75 49 C83 49 90 40 95 39 C102 37 97 48 105 48 C116 49 122 35 129 36 C136 37 128 47 137 47 C147 47 155 32 161 33 C167 34 158 45 166 45 C175 45 183 36 190 35 C198 34 194 43 202 43 C211 43 216 36 228 33"
                         fill="none"
-                        stroke="#304638"
+                        stroke="#059BAC"
                         strokeWidth="2.4"
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -933,7 +925,7 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
                     </span>
                   )}
                 </div>
-                <p className="border-t border-[#e5e7e1] pt-1.5 text-center text-[9px] text-slate-500">
+                <p className="border-t border-slate-200 pt-1.5 text-center text-[9px] text-slate-500">
                   {signatureVisible
                     ? isEnglish ? "Lucía Fernández · illustrative signature" : "Lucía Fernández · firma ilustrativa"
                     : isEnglish ? "Signature area" : "Área de firma"}
@@ -941,15 +933,14 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
               </div>
             </div>
 
-            <div className="mt-5 flex items-center justify-between border-t border-[#e5e7e1] pt-4">
+            <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
               <span className="text-[10px] text-slate-500" aria-live="polite">
                 {signatureVisible
                   ? isEnglish ? "Record complete · 4 PPE items listed" : "Constancia completa · 4 elementos detallados"
                   : isEnglish ? "Adding delivery details…" : "Agregando el detalle de entrega…"}
               </span>
-              <span className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[10px] font-semibold ${
-                signatureVisible ? "bg-[#304638] text-white" : "bg-[#e6e8e2] text-slate-500"
-              }`}>
+              <span className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[10px] font-semibold ${signatureVisible ? "bg-gradient-to-r from-[#059BAC] to-[#22c55e] text-white shadow-sm" : "bg-slate-100 text-slate-500"
+                }`}>
                 {signatureVisible ? <Check className="h-3 w-3" /> : <PenLine className="h-3 w-3" />}
                 {signatureVisible
                   ? isEnglish ? "Signed record" : "Constancia firmada"
@@ -1021,19 +1012,19 @@ export default function Index() {
 
   const steps = isEnglish
     ? [
-        "Organize workers, locations, warehouses and inventory.",
-        "Register dispatches and transfers with digital waybills.",
-        "Receive materials on site using QR codes and mobile devices.",
-        "Record PPE deliveries and their corresponding documents.",
-        "Consult stock, history and records from one place.",
-      ]
+      "Organize workers, locations, warehouses and inventory.",
+      "Register dispatches and transfers with digital waybills.",
+      "Receive materials on site using QR codes and mobile devices.",
+      "Record PPE deliveries and their corresponding documents.",
+      "Consult stock, history and records from one place.",
+    ]
     : [
-        "Organizá trabajadores, sedes, depósitos y existencias.",
-        "Registrá despachos y movimientos con remitos digitales.",
-        "Recibí materiales en obra con códigos QR y dispositivos móviles.",
-        "Documentá las entregas de EPP y sus constancias.",
-        "Consultá stock, historial y registros desde un mismo lugar.",
-      ];
+      "Organizá trabajadores, sedes, depósitos y existencias.",
+      "Registrá despachos y movimientos con remitos digitales.",
+      "Recibí materiales en obra con códigos QR y dispositivos móviles.",
+      "Documentá las entregas de EPP y sus constancias.",
+      "Consultá stock, historial y registros desde un mismo lugar.",
+    ];
 
   const capabilities = [
     {
@@ -1074,13 +1065,13 @@ export default function Index() {
   ];
 
   return (
-    <div className="landing-page min-h-screen overflow-x-hidden bg-[#f7f6f2] text-slate-900">
-      <header className="sticky top-0 z-50 border-b border-[#dfe1da] bg-[#f7f6f2]/95 backdrop-blur">
+    <div className="landing-page min-h-screen overflow-x-hidden bg-white text-slate-900">
+      <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link to="/" className="flex items-center gap-2.5" aria-label="IfsinRem, inicio">
-            <img src="/logo.png" alt="" className="h-9 w-9 rounded-xl" />
+            <img src="/logo.png" alt="" className="h-9 w-9 rounded-xl shadow-sm" />
             <span className="text-xl font-bold tracking-tight text-slate-950">
-              ifsin<span className="text-emerald-600">rem</span>
+              ifsin<span className="bg-gradient-to-r from-[#059BAC] to-[#6CCF63] bg-clip-text text-transparent font-extrabold">rem</span>
             </span>
           </Link>
 
@@ -1089,7 +1080,7 @@ export default function Index() {
               <a
                 key={item.href}
                 href={item.href}
-                className="text-sm font-medium text-slate-600 transition-colors hover:text-emerald-700"
+                className="text-sm font-medium text-slate-600 transition-colors hover:text-[#059BAC]"
               >
                 {item.label}
               </a>
@@ -1107,7 +1098,7 @@ export default function Index() {
             <button
               type="button"
               onClick={openCalendly}
-              className="hidden items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 sm:inline-flex"
+              className="hidden items-center gap-2 rounded-xl bg-gradient-to-r from-[#059BAC] to-[#22c55e] hover:from-[#048797] hover:to-[#16a34a] px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-emerald-500/20 transition-all sm:inline-flex"
             >
               {isEnglish ? "Request a consultation" : "Solicitar diagnóstico"}
               <ArrowUpRight className="h-4 w-4" />
@@ -1127,7 +1118,7 @@ export default function Index() {
         {mobileMenuOpen && (
           <nav
             id="mobile-navigation"
-            className="border-t border-[#dfe1da] bg-[#f7f6f2] px-4 py-4 md:hidden"
+            className="border-t border-slate-200 bg-white px-4 py-4 md:hidden"
             aria-label={isEnglish ? "Mobile navigation" : "Navegación móvil"}
           >
             <div className="mx-auto flex max-w-7xl flex-col gap-1">
@@ -1151,7 +1142,7 @@ export default function Index() {
               <button
                 type="button"
                 onClick={openCalendly}
-                className="mt-2 inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-3 text-sm font-semibold text-white"
+                className="mt-2 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#059BAC] to-[#22c55e] px-4 py-3 text-sm font-semibold text-white shadow-md shadow-emerald-500/20"
               >
                 {isEnglish ? "Request an operational review" : "Solicitar diagnóstico operativo"}
                 <ArrowUpRight className="h-4 w-4" />
@@ -1162,11 +1153,15 @@ export default function Index() {
       </header>
 
       <main>
-        <section className="relative isolate overflow-hidden bg-[#17231c] text-white">
-          <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-10 lg:px-8 lg:py-24">
+        <section className="relative isolate overflow-hidden bg-[#07110d] text-white">
+          {/* Ambient teal & leaf green gradients matching logo */}
+          <div className="pointer-events-none absolute -top-40 -left-40 h-[500px] w-[500px] rounded-full bg-[#059BAC]/20 blur-[130px]" />
+          <div className="pointer-events-none absolute -bottom-40 -right-40 h-[500px] w-[500px] rounded-full bg-[#6CCF63]/15 blur-[130px]" />
+
+          <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-10 lg:px-8 lg:py-24">
             <div className="max-w-xl">
-              <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-xs font-medium text-emerald-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#6CCF63]/30 bg-[#6CCF63]/10 px-3.5 py-1.5 text-xs font-semibold text-[#6CCF63]">
+                <span className="h-2 w-2 rounded-full bg-[#6CCF63] shadow-[0_0_8px_#6CCF63]" />
                 {isEnglish
                   ? "Operational management and PPE traceability"
                   : "Gestión operativa y trazabilidad de EPP"}
@@ -1175,12 +1170,12 @@ export default function Index() {
                 {isEnglish ? (
                   <>
                     Your PPE operation,{" "}
-                    <span className="text-emerald-400">organized end to end.</span>
+                    <span className="bg-gradient-to-r from-[#059BAC] via-[#22c55e] to-[#6CCF63] bg-clip-text text-transparent">organized end to end.</span>
                   </>
                 ) : (
                   <>
                     Tu operación de EPP,{" "}
-                    <span className="text-emerald-400">organizada de punta a punta.</span>
+                    <span className="bg-gradient-to-r from-[#059BAC] via-[#22c55e] to-[#6CCF63] bg-clip-text text-transparent">organizada de punta a punta.</span>
                   </>
                 )}
               </h1>
@@ -1198,14 +1193,14 @@ export default function Index() {
                 <button
                   type="button"
                   onClick={openCalendly}
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#059BAC] to-[#22c55e] hover:from-[#048797] hover:to-[#16a34a] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-500/25 transition-all hover:scale-[1.02]"
                 >
                   {isEnglish ? "Request an operational review" : "Solicitar diagnóstico operativo"}
                   <ArrowRight className="h-4 w-4" />
                 </button>
                 <a
                   href="#demo-operativa"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-slate-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:border-slate-400 hover:bg-white/5"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-700 px-5 py-3 text-sm font-semibold text-white transition-colors hover:border-emerald-400/50 hover:bg-emerald-500/10"
                 >
                   {isEnglish ? "See how it works" : "Ver cómo funciona"}
                   <ArrowDown className="h-4 w-4" />
@@ -1214,7 +1209,7 @@ export default function Index() {
               <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-400">
                 {[isEnglish ? "Stock by location" : "Stock por sede", isEnglish ? "QR dispatches" : "Despachos con QR", isEnglish ? "Worker delivery history" : "Historial por trabajador"].map((item) => (
                   <span key={item} className="inline-flex items-center gap-1.5">
-                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    <Check className="h-3.5 w-3.5 text-[#6CCF63]" />
                     {item}
                   </span>
                 ))}
@@ -1228,10 +1223,10 @@ export default function Index() {
         <EppAutofillDemo language={language} />
         <SignedDeliveryDemo language={language} />
 
-        <section id="problema" className="scroll-mt-20 bg-[#eceee9] py-20 sm:py-24">
+        <section id="problema" className="scroll-mt-20 border-y border-slate-200/80 bg-slate-50 py-20 sm:py-24">
           <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[0.85fr_1.15fr] lg:items-start lg:px-8">
             <div className="max-w-lg">
-              <p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#059BAC]">
                 {isEnglish ? "When operations grow" : "Cuando la operación crece"}
               </p>
               <h2 className="landing-heading mt-4 text-3xl tracking-tight text-slate-950 sm:text-4xl">
@@ -1248,24 +1243,24 @@ export default function Index() {
             <div className="grid gap-3 sm:grid-cols-2">
               {(isEnglish
                 ? [
-                    "Not knowing how much stock is in each warehouse.",
-                    "Losing sight of transfers between worksites.",
-                    "Spending time searching for receipts and signatures.",
-                    "Coordinating deliveries through WhatsApp and Excel.",
-                    "Taking too long to find a worker's delivery history.",
-                    "Keeping operational information in separate places.",
-                  ]
+                  "Not knowing how much stock is in each warehouse.",
+                  "Losing sight of transfers between worksites.",
+                  "Spending time searching for receipts and signatures.",
+                  "Coordinating deliveries through WhatsApp and Excel.",
+                  "Taking too long to find a worker's delivery history.",
+                  "Keeping operational information in separate places.",
+                ]
                 : [
-                    "No saber cuánto stock hay en cada depósito.",
-                    "Perder visibilidad de los movimientos entre obras.",
-                    "Invertir tiempo en buscar constancias y firmas.",
-                    "Coordinar entregas por WhatsApp y Excel.",
-                    "Tardar en consultar el historial de un trabajador.",
-                    "Tener información operativa en distintos lugares.",
-                  ]
+                  "No saber cuánto stock hay en cada depósito.",
+                  "Perder visibilidad de los movimientos entre obras.",
+                  "Invertir tiempo en buscar constancias y firmas.",
+                  "Coordinar entregas por WhatsApp y Excel.",
+                  "Tardar en consultar el historial de un trabajador.",
+                  "Tener información operativa en distintos lugares.",
+                ]
               ).map((item) => (
-                <div key={item} className="flex gap-3 rounded-xl border border-[#d9ddd6] bg-[#f8f8f5] p-4">
-                  <span className="mt-0.5 h-fit rounded-full bg-amber-50 p-1.5 text-amber-700">
+                <div key={item} className="flex gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <span className="mt-0.5 h-fit rounded-full bg-emerald-500/10 p-1.5 text-[#059BAC]">
                     <ArrowRight className="h-3.5 w-3.5" />
                   </span>
                   <p className="text-sm leading-6 text-slate-700">{item}</p>
@@ -1275,10 +1270,10 @@ export default function Index() {
           </div>
         </section>
 
-        <section id="solucion" className="scroll-mt-20 bg-[#f7f6f2] py-20 sm:py-24">
+        <section id="solucion" className="scroll-mt-20 bg-white py-20 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mx-auto mb-12 max-w-2xl text-center">
-              <p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#059BAC]">
                 {isEnglish ? "One connected operation" : "Una operación conectada"}
               </p>
               <h2 className="landing-heading mt-4 text-3xl tracking-tight text-slate-950 sm:text-4xl">
@@ -1294,13 +1289,13 @@ export default function Index() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {pillars.map(({ icon: Icon, title, description, outcome }) => (
-                <article key={title} className="rounded-2xl border border-[#d9ddd6] bg-[#fdfdfa] p-6 shadow-sm shadow-slate-900/[0.05]">
-                  <span className="inline-flex rounded-xl bg-emerald-50 p-3 text-emerald-700">
+                <article key={title} className="rounded-2xl border border-slate-200 bg-[#f8faf9] p-6 shadow-sm transition-all hover:shadow-md hover:border-emerald-500/30">
+                  <span className="inline-flex rounded-xl bg-gradient-to-br from-[#059BAC]/15 to-[#6CCF63]/20 p-3 text-[#059BAC]">
                     <Icon className="h-5 w-5" />
                   </span>
                   <h3 className="mt-5 text-lg font-semibold text-slate-950">{title}</h3>
                   <p className="mt-3 text-sm leading-6 text-slate-600">{description}</p>
-                  <p className="mt-5 border-t border-slate-100 pt-4 text-xs font-semibold text-emerald-800">
+                  <p className="mt-5 border-t border-slate-200/60 pt-4 text-xs font-bold text-emerald-600">
                     {outcome}
                   </p>
                 </article>
@@ -1309,10 +1304,10 @@ export default function Index() {
           </div>
         </section>
 
-        <section id="como-funciona" className="scroll-mt-20 bg-[#e9ece6] py-20 sm:py-24">
+        <section id="como-funciona" className="scroll-mt-20 border-y border-slate-200/80 bg-slate-50 py-20 sm:py-24">
           <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:px-8">
             <div className="max-w-lg">
-              <p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#059BAC]">
                 {isEnglish ? "A clear process" : "Un proceso claro"}
               </p>
               <h2 className="landing-heading mt-4 text-3xl tracking-tight text-slate-950 sm:text-4xl">
@@ -1323,15 +1318,15 @@ export default function Index() {
                   ? "Follow the flow your team already knows, with the information connected at each stage."
                   : "Seguí el circuito que tu equipo ya conoce, con la información conectada en cada etapa."}
               </p>
-              <a href="#agendar-demo" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-emerald-800 hover:text-emerald-700">
+              <a href="#agendar-demo" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#059BAC] hover:text-emerald-700">
                 {isEnglish ? "Talk through your workflow" : "Revisemos tu circuito operativo"}
                 <ArrowRight className="h-4 w-4" />
               </a>
             </div>
             <ol className="space-y-3">
               {steps.map((step, index) => (
-                <li key={step} className="flex gap-4 rounded-xl border border-[#d6dbd3] bg-[#f8f8f5] p-4 sm:items-center sm:p-5">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-semibold text-white">
+                <li key={step} className="flex gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:items-center sm:p-5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-[#059BAC] to-[#6CCF63] text-sm font-bold text-white shadow-sm shadow-emerald-500/20">
                     {index + 1}
                   </span>
                   <span className="text-sm leading-6 text-slate-700 sm:text-base">{step}</span>
@@ -1341,10 +1336,10 @@ export default function Index() {
           </div>
         </section>
 
-        <section id="tecnologia" className="scroll-mt-20 bg-[#f7f6f2] py-20 sm:py-24">
+        <section id="tecnologia" className="scroll-mt-20 bg-white py-20 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-10 max-w-2xl">
-              <p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#059BAC]">
                 {isEnglish ? "Tools in service of the work" : "Herramientas al servicio del trabajo"}
               </p>
               <h2 className="landing-heading mt-4 text-3xl tracking-tight text-slate-950 sm:text-4xl">
@@ -1358,8 +1353,8 @@ export default function Index() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {capabilities.map(({ icon: Icon, title, description }) => (
-                <article key={title} className="flex gap-4 rounded-xl border border-slate-200 p-5">
-                  <span className="h-fit rounded-lg bg-slate-100 p-2.5 text-slate-700">
+                <article key={title} className="flex gap-4 rounded-xl border border-slate-200 bg-[#f8faf9] p-5 shadow-sm transition-all hover:shadow-md hover:border-emerald-500/30">
+                  <span className="h-fit rounded-lg bg-gradient-to-br from-[#059BAC]/15 to-[#6CCF63]/20 p-2.5 text-[#059BAC]">
                     <Icon className="h-5 w-5" />
                   </span>
                   <div>
@@ -1377,10 +1372,10 @@ export default function Index() {
           </div>
         </section>
 
-        <section id="sectores" className="scroll-mt-20 border-y border-[#d9ddd6] bg-[#eceee9] py-16 sm:py-20">
+        <section id="sectores" className="scroll-mt-20 border-y border-slate-200/80 bg-slate-50 py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-8 max-w-2xl">
-              <p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#059BAC]">
                 {isEnglish ? "Built for distributed work" : "Pensada para operaciones distribuidas"}
               </p>
               <h2 className="landing-heading mt-4 text-3xl tracking-tight text-slate-950 sm:text-4xl">
@@ -1391,9 +1386,9 @@ export default function Index() {
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {sectors.map(({ icon: Icon, name }) => (
-                <div key={name} className="flex items-center gap-3 rounded-xl border border-[#d9ddd6] bg-[#f8f8f5] p-4">
-                  <Icon className="h-5 w-5 shrink-0 text-emerald-700" />
-                  <span className="text-sm font-medium text-slate-800">{name}</span>
+                <div key={name} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:border-emerald-500/30">
+                  <Icon className="h-5 w-5 shrink-0 text-[#059BAC]" />
+                  <span className="text-sm font-semibold text-slate-800">{name}</span>
                 </div>
               ))}
             </div>
@@ -1405,10 +1400,10 @@ export default function Index() {
           </div>
         </section>
 
-        <section id="confianza" className="scroll-mt-20 bg-[#f7f6f2] py-16 sm:py-20">
+        <section id="confianza" className="scroll-mt-20 bg-white py-16 sm:py-20">
           <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
             <div className="max-w-2xl">
-              <div className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-800">
+              <div className="mb-4 inline-flex items-center gap-2 text-sm font-bold text-emerald-600">
                 <ShieldCheck className="h-4 w-4" />
                 {isEnglish ? "A practical approach" : "Una mirada operativa"}
               </div>
@@ -1427,7 +1422,7 @@ export default function Index() {
               href={iproupUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-800 transition-colors hover:border-emerald-600 hover:text-emerald-800"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-800 transition-colors hover:border-[#059BAC] hover:text-[#059BAC]"
             >
               {isEnglish ? "Read the iProUP story" : "Leer la nota en iProUP"}
               <ArrowUpRight className="h-4 w-4" />
@@ -1435,10 +1430,13 @@ export default function Index() {
           </div>
         </section>
 
-        <section id="agendar-demo" className="scroll-mt-20 bg-[#17231c] py-16 text-white sm:py-20">
-          <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
+        <section id="agendar-demo" className="scroll-mt-20 relative isolate overflow-hidden bg-[#07110d] py-16 text-white sm:py-20">
+          <div className="pointer-events-none absolute -top-24 -right-24 h-[400px] w-[400px] rounded-full bg-[#059BAC]/20 blur-[110px]" />
+          <div className="pointer-events-none absolute -bottom-24 -left-24 h-[400px] w-[400px] rounded-full bg-[#6CCF63]/15 blur-[110px]" />
+
+          <div className="relative mx-auto flex max-w-7xl flex-col gap-8 px-4 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
             <div className="max-w-2xl">
-              <p className="text-sm font-semibold uppercase tracking-wider text-emerald-400">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
                 {isEnglish ? "Start with your operation" : "Empecemos por tu operación"}
               </p>
               <h2 className="landing-heading mt-4 text-3xl tracking-tight sm:text-4xl">
@@ -1455,7 +1453,7 @@ export default function Index() {
             <button
               type="button"
               onClick={openCalendly}
-              className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
+              className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#059BAC] to-[#22c55e] hover:from-[#048797] hover:to-[#16a34a] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-500/25 transition-all hover:scale-[1.02]"
             >
               {isEnglish ? "Request an operational review" : "Solicitar diagnóstico operativo"}
               <ArrowRight className="h-4 w-4" />

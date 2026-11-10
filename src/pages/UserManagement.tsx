@@ -35,7 +35,7 @@ const UserManagement = () => {
     const navigate = useNavigate();
     const { user, profile, isAdmin, isLoading: authLoading, signOut } = useAuth();
     const { t, language } = useLanguage();
-    
+
     // React Query cached hooks
     const { data: users = [], isLoading: loadingUsers, refetch: loadUsers } = useUsers();
     const { data: pendingInvitations = [], isLoading: loadingInvs } = usePendingInvitations();
@@ -121,9 +121,9 @@ const UserManagement = () => {
                         <Button
                             variant="outline"
                             onClick={() => setIsPermissionsOpen(true)}
-                            className="gap-2 border-purple-500/30 text-purple-600 hover:bg-purple-500/10 font-bold w-full sm:w-auto shrink-0"
+                            className="gap-2 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 font-bold w-full sm:w-auto shrink-0"
                         >
-                            <ShieldCheck className="w-4 h-4 text-purple-500 shrink-0" />
+                            <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
                             <span className="whitespace-nowrap">{language === 'en' ? "Role Permissions Matrix" : "Matriz de Permisos por Rol"}</span>
                         </Button>
                         <InviteUserDialog onUserInvited={loadUsers} />
@@ -163,13 +163,13 @@ const UserManagement = () => {
                                 </SelectItem>
                                 <SelectItem value="admin">
                                     <div className="flex items-center gap-2">
-                                        <Shield className="w-4 h-4 text-blue-600" />
+                                        <Shield className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                                         {language === 'en' ? "Administrators" : "Administradores"}
                                     </div>
                                 </SelectItem>
                                 <SelectItem value="responsable">
                                     <div className="flex items-center gap-2">
-                                        <ShieldCheck className="w-4 h-4 text-purple-600" />
+                                        <ShieldCheck className="w-4 h-4 text-emerald-500" />
                                         {language === 'en' ? "Supervisors" : "Supervisores"}
                                     </div>
                                 </SelectItem>
@@ -227,30 +227,30 @@ const UserManagement = () => {
                     <UserTable users={filteredUsers} onRoleChanged={loadUsers} />
                 )}
 
-            {/* Invitation Cancellation Alert Dialog */}
-            <AlertDialog open={!!invToCancel} onOpenChange={(open) => !open && setInvToCancel(null)}>
-                <AlertDialogContent className="rounded-2xl border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0c101d] text-slate-900 dark:text-white">
-                    <AlertDialogHeader>
-                        <AlertDialogTitle className="text-slate-900 dark:text-white">
-                            ¿Cancelar invitación de usuario?
-                        </AlertDialogTitle>
-                        <AlertDialogDescription className="text-slate-500 dark:text-slate-400">
-                            ¿Está seguro que desea cancelar la invitación para <strong className="text-slate-900 dark:text-white">{invToCancel}</strong>?
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter className="gap-2">
-                        <AlertDialogCancel className="rounded-xl font-bold">
-                            Cancelar
-                        </AlertDialogCancel>
-                        <AlertDialogAction
-                            onClick={handleConfirmCancelInv}
-                            className="bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl border-0"
-                        >
-                            Confirmar Cancelación
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
+                {/* Invitation Cancellation Alert Dialog */}
+                <AlertDialog open={!!invToCancel} onOpenChange={(open) => !open && setInvToCancel(null)}>
+                    <AlertDialogContent className="rounded-2xl border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0c101d] text-slate-900 dark:text-white">
+                        <AlertDialogHeader>
+                            <AlertDialogTitle className="text-slate-900 dark:text-white">
+                                ¿Cancelar invitación de usuario?
+                            </AlertDialogTitle>
+                            <AlertDialogDescription className="text-slate-500 dark:text-slate-400">
+                                ¿Está seguro que desea cancelar la invitación para <strong className="text-slate-900 dark:text-white">{invToCancel}</strong>?
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter className="gap-2">
+                            <AlertDialogCancel className="rounded-xl font-bold">
+                                Cancelar
+                            </AlertDialogCancel>
+                            <AlertDialogAction
+                                onClick={handleConfirmCancelInv}
+                                className="bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl border-0"
+                            >
+                                Confirmar Cancelación
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
             </div>
         </AppLayout>
     );

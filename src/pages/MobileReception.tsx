@@ -21,14 +21,14 @@ import {
 } from "@/components/ui/select";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { 
-  Transfer, 
-  TransferItem, 
+import {
+  Transfer,
+  TransferItem,
   ExceptionType
 } from "@/types/inventory";
-import { 
-  getTransferByTrackingCode, 
-  processTransferReception, 
+import {
+  getTransferByTrackingCode,
+  processTransferReception,
   TRANSFER_STATUS_CONFIG,
 } from "@/services/transferService";
 import {
@@ -36,19 +36,19 @@ import {
   useInvalidateOperationalData,
 } from "@/hooks/useOperationalData";
 import { QRCameraScanner } from "@/components/QRCameraScanner";
-import { 
-  Truck, 
-  QrCode, 
-  CheckCircle2, 
-  AlertTriangle, 
-  ArrowLeft, 
-  MapPin, 
-  Boxes, 
-  Camera, 
-  Check, 
-  Minus, 
-  Plus, 
-  Search, 
+import {
+  Truck,
+  QrCode,
+  CheckCircle2,
+  AlertTriangle,
+  ArrowLeft,
+  MapPin,
+  Boxes,
+  Camera,
+  Check,
+  Minus,
+  Plus,
+  Search,
   ShieldCheck,
   AlertCircle,
   ImagePlus,
@@ -173,8 +173,8 @@ export default function MobileReception() {
       (receivedQuantities[item.item_id] ?? item.dispatched_qty) < item.dispatched_qty
         ? "faltante"
         : (receivedQuantities[item.item_id] ?? item.dispatched_qty) > item.dispatched_qty
-        ? "sobrante"
-        : "dano"
+          ? "sobrante"
+          : "dano"
     );
     setIncidentNotes("");
     setIncidentPhoto(exceptions.find((exception) => exception.itemId === item.item_id)?.photoFile || null);
@@ -347,24 +347,23 @@ export default function MobileReception() {
                 <div>
                   <span className="text-[10px] uppercase font-mono text-muted-foreground">{t('nav.transfers')}</span>
                   <h2 className="text-base font-bold font-mono text-foreground flex items-center gap-1.5">
-                    <Truck className="w-4 h-4 text-purple-400" /> {transfer.tracking_code}
+                    <Truck className="w-4 h-4 text-emerald-500 dark:text-emerald-400" /> {transfer.tracking_code}
                   </h2>
                 </div>
 
                 <span
-                  className={`text-xs px-2.5 py-0.5 rounded-full font-semibold border ${
-                    receptionHasDifferences
+                  className={`text-xs px-2.5 py-0.5 rounded-full font-semibold border ${receptionHasDifferences
                       ? "bg-rose-500/10 text-rose-400 border-rose-500/20"
                       : receptionComplete
-                      ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                      : "bg-purple-500/10 text-purple-400 border-purple-500/20"
-                  }`}
+                        ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                        : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+                    }`}
                 >
                   {receptionHasDifferences
                     ? t('trans.withDiffBadge')
                     : receptionComplete
-                    ? t('trans.receivedBadge')
-                    : t('trans.inTransitBadge')}
+                      ? t('trans.receivedBadge')
+                      : t('trans.inTransitBadge')}
                 </span>
               </div>
 
@@ -373,7 +372,7 @@ export default function MobileReception() {
                 <div>
                   <span className="text-[10px] text-muted-foreground uppercase block">{t('recv.origin')}</span>
                   <div className="font-semibold text-foreground flex items-center gap-1 mt-0.5">
-                    <MapPin className="w-3.5 h-3.5 text-purple-400" /> {transfer.origin_location_name}
+                    <MapPin className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> {transfer.origin_location_name}
                   </div>
                 </div>
                 <div className="h-6 w-px bg-border mx-2" />
@@ -463,9 +462,8 @@ export default function MobileReception() {
                     return (
                       <div
                         key={item.id}
-                        className={`bg-card border rounded-2xl p-4 shadow-sm transition-all ${
-                          isMismatch ? "border-rose-500/40 bg-rose-500/5" : "border-border"
-                        }`}
+                        className={`bg-card border rounded-2xl p-4 shadow-sm transition-all ${isMismatch ? "border-rose-500/40 bg-rose-500/5" : "border-border"
+                          }`}
                       >
                         <div className="flex items-start justify-between gap-2 mb-3">
                           <div>
@@ -479,7 +477,7 @@ export default function MobileReception() {
                             <span className="text-[10px] text-muted-foreground uppercase block">
                               {language === 'en' ? "Dispatched" : "Despachado"}
                             </span>
-                            <span className="text-sm font-bold font-mono text-purple-400">
+                            <span className="text-sm font-bold font-mono text-emerald-600 dark:text-emerald-400">
                               {item.dispatched_qty} {item.unit}
                             </span>
                           </div>
@@ -525,16 +523,15 @@ export default function MobileReception() {
                             variant={isMismatch ? "destructive" : "ghost"}
                             size="sm"
                             onClick={() => openIncidentModal(item)}
-                            className={`h-8 text-xs gap-1 ${
-                              !isMismatch ? "text-muted-foreground hover:text-rose-400" : ""
-                            }`}
+                            className={`h-8 text-xs gap-1 ${!isMismatch ? "text-muted-foreground hover:text-rose-400" : ""
+                              }`}
                           >
                             <AlertTriangle className="w-3.5 h-3.5" />
-                            {hasExceptionLogged 
-                              ? (language === 'en' ? "Edit Discrepancy" : "Editar Discrepancia") 
-                              : isMismatch 
-                              ? (language === 'en' ? "Report Difference" : "Reportar Diferencia") 
-                              : (language === 'en' ? "Incident" : "Incidencia")}
+                            {hasExceptionLogged
+                              ? (language === 'en' ? "Edit Discrepancy" : "Editar Discrepancia")
+                              : isMismatch
+                                ? (language === 'en' ? "Report Difference" : "Reportar Diferencia")
+                                : (language === 'en' ? "Incident" : "Incidencia")}
                           </Button>
                         </div>
                       </div>
@@ -555,8 +552,8 @@ export default function MobileReception() {
                       : exceptions.length > 0 || transfer.items?.some((item) =>
                         (receivedQuantities[item.item_id] ?? item.dispatched_qty) !== item.dispatched_qty,
                       )
-                      ? (language === 'en' ? "Confirm Reception with Differences" : "Confirmar Recepción con Diferencias")
-                      : (language === 'en' ? "Confirm Reception Compliant (100% OK)" : "Confirmar Recepción Conforme (100% OK)")}
+                        ? (language === 'en' ? "Confirm Reception with Differences" : "Confirmar Recepción con Diferencias")
+                        : (language === 'en' ? "Confirm Reception Compliant (100% OK)" : "Confirmar Recepción Conforme (100% OK)")}
                   </Button>
                 </div>
               </div>
@@ -571,8 +568,8 @@ export default function MobileReception() {
                 {language === 'en' ? "Scan or Enter Waybill" : "Escanear o Ingresar Remito"}
               </h3>
               <p className="text-xs text-muted-foreground max-w-xs mx-auto">
-                {language === 'en' 
-                  ? "Point your phone camera at the physical waybill QR code or enter TRF code above." 
+                {language === 'en'
+                  ? "Point your phone camera at the physical waybill QR code or enter TRF code above."
                   : "Apunta con la cámara de tu teléfono al código QR del remito físico o ingresa el código TRF arriba."}
               </p>
             </div>

@@ -31,9 +31,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { 
-  Location, 
-  LocationType 
+import {
+  Location,
+  LocationType
 } from "@/types/inventory";
 import {
   createLocation,
@@ -47,15 +47,15 @@ import {
   useInvalidateOperationalData,
 } from "@/hooks/useOperationalData";
 import { checkRolePermission } from "@/services/permissionService";
-import { 
-  Building2, 
-  Plus, 
-  Search, 
-  MapPin, 
-  Boxes, 
-  Truck, 
-  Edit2, 
-  Trash2, 
+import {
+  Building2,
+  Plus,
+  Search,
+  MapPin,
+  Boxes,
+  Truck,
+  Edit2,
+  Trash2,
   ShieldCheck,
   Warehouse,
   Factory,
@@ -203,11 +203,11 @@ export default function Locations() {
 
   const filteredLocations = useMemo(() => {
     return locations.filter((loc) => {
-      const matchesSearch = 
+      const matchesSearch =
         loc.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         (loc.code && loc.code.toLowerCase().includes(searchQuery.toLowerCase())) ||
         (loc.address && loc.address.toLowerCase().includes(searchQuery.toLowerCase()));
-      
+
       const matchesType = typeFilter === "all" || loc.type === typeFilter;
       return matchesSearch && matchesType;
     });
@@ -261,7 +261,7 @@ export default function Locations() {
               onClick={() => navigate("/transferencias")}
               className="gap-2 border-border hover:bg-accent"
             >
-              <Truck className="w-4 h-4 text-purple-400" />
+              <Truck className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
               {t('loc.transfersBtn')}
             </Button>
             {canManageLocations && (
@@ -281,7 +281,7 @@ export default function Locations() {
           <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{t('loc.totalSites')}</span>
-              <Building2 className="w-5 h-5 text-purple-400" />
+              <Building2 className="w-5 h-5 text-emerald-500 dark:text-emerald-400" />
             </div>
             <div className="mt-2 flex items-baseline gap-2">
               {isLoading ? (
@@ -422,7 +422,7 @@ export default function Locations() {
                             </h3>
                             {loc.is_default && (
                               <span title={language === 'en' ? "Main Facility" : "Sede Principal"} className="inline-flex">
-                                <ShieldCheck className="w-4 h-4 text-purple-400" />
+                                <ShieldCheck className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
                               </span>
                             )}
                           </div>
@@ -515,138 +515,138 @@ export default function Locations() {
           </div>
         )}
 
-      {/* Create / Edit Location Modal */}
-      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Building2 className="w-5 h-5 text-emerald-400" />
-              {editingLocation ? t('loc.editLocation') : t('loc.createLocation')}
-            </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              {editingLocation ? t('loc.editLocationDesc') : t('loc.createLocationDesc')}
-            </DialogDescription>
-          </DialogHeader>
+        {/* Create / Edit Location Modal */}
+        <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Building2 className="w-5 h-5 text-emerald-400" />
+                {editingLocation ? t('loc.editLocation') : t('loc.createLocation')}
+              </DialogTitle>
+              <DialogDescription className="text-xs text-muted-foreground">
+                {editingLocation ? t('loc.editLocationDesc') : t('loc.createLocationDesc')}
+              </DialogDescription>
+            </DialogHeader>
 
-          <form onSubmit={handleSaveLocation} className="space-y-4 py-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="loc-name">{t('loc.nameLabel')}</Label>
-              <Input
-                id="loc-name"
-                placeholder={language === 'en' ? "e.g. Central Warehouse, North Tower Site, Mine Toolroom..." : "Ej: Depósito Central, Obra Torre Norte, Pañol Mina..."}
-                value={formName}
-                onChange={(e) => setFormName(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
+            <form onSubmit={handleSaveLocation} className="space-y-4 py-2">
               <div className="space-y-1.5">
-                <Label htmlFor="loc-code">{t('loc.codeOptional')}</Label>
+                <Label htmlFor="loc-name">{t('loc.nameLabel')}</Label>
                 <Input
-                  id="loc-code"
-                  placeholder={language === 'en' ? "e.g. WHS-01, SITE-24" : "Ej: DEP-01, OBR-24"}
-                  value={formCode}
-                  onChange={(e) => setFormCode(e.target.value)}
+                  id="loc-name"
+                  placeholder={language === 'en' ? "e.g. Central Warehouse, North Tower Site, Mine Toolroom..." : "Ej: Depósito Central, Obra Torre Norte, Pañol Mina..."}
+                  value={formName}
+                  onChange={(e) => setFormName(e.target.value)}
+                  required
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="loc-type">{t('loc.typeLabel')}</Label>
-                <Select value={formType} onValueChange={(v: LocationType) => setFormType(v)}>
-                  <SelectTrigger id="loc-type">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="central">{language === 'en' ? "Headquarters" : "Sede Central"}</SelectItem>
-                    <SelectItem value="deposito">{language === 'en' ? "General Warehouse" : "Depósito General"}</SelectItem>
-                    <SelectItem value="planta">{language === 'en' ? "Plant / Factory" : "Planta / Fábrica"}</SelectItem>
-                    <SelectItem value="obra">{language === 'en' ? "Construction / Job Site" : "Obra en Construcción"}</SelectItem>
-                    <SelectItem value="panol">{language === 'en' ? "Toolroom / Tool Crib" : "Pañol de Herramientas"}</SelectItem>
-                    <SelectItem value="sucursal">{language === 'en' ? "Commercial Branch" : "Sucursal Comercial"}</SelectItem>
-                    <SelectItem value="sector">{language === 'en' ? "Internal Sector" : "Sector Interno"}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="loc-code">{t('loc.codeOptional')}</Label>
+                  <Input
+                    id="loc-code"
+                    placeholder={language === 'en' ? "e.g. WHS-01, SITE-24" : "Ej: DEP-01, OBR-24"}
+                    value={formCode}
+                    onChange={(e) => setFormCode(e.target.value)}
+                  />
+                </div>
 
-            <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="loc-type">{t('loc.typeLabel')}</Label>
+                  <Select value={formType} onValueChange={(v: LocationType) => setFormType(v)}>
+                    <SelectTrigger id="loc-type">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="central">{language === 'en' ? "Headquarters" : "Sede Central"}</SelectItem>
+                      <SelectItem value="deposito">{language === 'en' ? "General Warehouse" : "Depósito General"}</SelectItem>
+                      <SelectItem value="planta">{language === 'en' ? "Plant / Factory" : "Planta / Fábrica"}</SelectItem>
+                      <SelectItem value="obra">{language === 'en' ? "Construction / Job Site" : "Obra en Construcción"}</SelectItem>
+                      <SelectItem value="panol">{language === 'en' ? "Toolroom / Tool Crib" : "Pañol de Herramientas"}</SelectItem>
+                      <SelectItem value="sucursal">{language === 'en' ? "Commercial Branch" : "Sucursal Comercial"}</SelectItem>
+                      <SelectItem value="sector">{language === 'en' ? "Internal Sector" : "Sector Interno"}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="loc-address">{t('loc.addressOptional')}</Label>
+                  <Input
+                    id="loc-address"
+                    placeholder={language === 'en' ? "e.g. 450 Industrial Blvd" : "Ej: Av. Industrial 450"}
+                    value={formAddress}
+                    onChange={(e) => setFormAddress(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="loc-city">{language === 'en' ? "City / Zone" : "Ciudad / Zona"}</Label>
+                  <Input
+                    id="loc-city"
+                    placeholder={language === 'en' ? "e.g. Austin, Houston..." : "Ej: Neuquén, Zárate..."}
+                    value={formCity}
+                    onChange={(e) => setFormCity(e.target.value)}
+                  />
+                </div>
+              </div>
+
               <div className="space-y-1.5">
-                <Label htmlFor="loc-address">{t('loc.addressOptional')}</Label>
-                <Input
-                  id="loc-address"
-                  placeholder={language === 'en' ? "e.g. 450 Industrial Blvd" : "Ej: Av. Industrial 450"}
-                  value={formAddress}
-                  onChange={(e) => setFormAddress(e.target.value)}
+                <Label htmlFor="loc-notes">{t('loc.notesOptional')}</Label>
+                <Textarea
+                  id="loc-notes"
+                  placeholder={language === 'en' ? "e.g. Access via Gate 2 with physical delivery slip and mandatory PPE..." : "Ej: Acceso por portón 2 con remito físico y EPP obligatorio..."}
+                  value={formNotes}
+                  onChange={(e) => setFormNotes(e.target.value)}
+                  rows={3}
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="loc-city">{language === 'en' ? "City / Zone" : "Ciudad / Zona"}</Label>
-                <Input
-                  id="loc-city"
-                  placeholder={language === 'en' ? "e.g. Austin, Houston..." : "Ej: Neuquén, Zárate..."}
-                  value={formCity}
-                  onChange={(e) => setFormCity(e.target.value)}
-                />
-              </div>
-            </div>
+              <DialogFooter className="pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsModalOpen(false)}
+                  disabled={isSubmitting}
+                >
+                  {t('loc.cancel')}
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white"
+                >
+                  {isSubmitting ? t('loc.saving') : editingLocation ? t('ui.save') : t('loc.save')}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="loc-notes">{t('loc.notesOptional')}</Label>
-              <Textarea
-                id="loc-notes"
-                placeholder={language === 'en' ? "e.g. Access via Gate 2 with physical delivery slip and mandatory PPE..." : "Ej: Acceso por portón 2 con remito físico y EPP obligatorio..."}
-                value={formNotes}
-                onChange={(e) => setFormNotes(e.target.value)}
-                rows={3}
-              />
-            </div>
-
-            <DialogFooter className="pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setIsModalOpen(false)}
-                disabled={isSubmitting}
+        {/* Delete Confirmation Dialog */}
+        <AlertDialog
+          open={Boolean(deleteConfirmLocation)}
+          onOpenChange={(open) => !open && setDeleteConfirmLocation(null)}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t('loc.confirmDelete')}</AlertDialogTitle>
+              <AlertDialogDescription>
+                {t('loc.confirmDeleteDesc')} (<strong>{deleteConfirmLocation?.name}</strong>)
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t('loc.cancel')}</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleDeleteLocation}
+                className="bg-red-600 hover:bg-red-500 text-white"
               >
-                {t('loc.cancel')}
-              </Button>
-              <Button
-                type="submit"
-                disabled={isSubmitting}
-                className="bg-emerald-600 hover:bg-emerald-500 text-white"
-              >
-                {isSubmitting ? t('loc.saving') : editingLocation ? t('ui.save') : t('loc.save')}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Delete Confirmation Dialog */}
-      <AlertDialog
-        open={Boolean(deleteConfirmLocation)}
-        onOpenChange={(open) => !open && setDeleteConfirmLocation(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('loc.confirmDelete')}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t('loc.confirmDeleteDesc')} (<strong>{deleteConfirmLocation?.name}</strong>)
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('loc.cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDeleteLocation}
-              className="bg-red-600 hover:bg-red-500 text-white"
-            >
-              {t('loc.deleteConfirm')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+                {t('loc.deleteConfirm')}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </AppLayout>
   );

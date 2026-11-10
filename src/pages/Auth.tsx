@@ -37,7 +37,7 @@ const Auth = () => {
   useEffect(() => {
     const hasRecoveryHash = window.location.hash.includes('type=recovery');
     const hasRecoverySearch = window.location.search.includes('type=recovery') || new URLSearchParams(window.location.search).get('type') === 'recovery';
-    
+
     if (hasRecoveryHash || hasRecoverySearch) {
       setViewMode('reset');
       setIsLogin(false);
@@ -198,26 +198,30 @@ const Auth = () => {
   if (user && !hasInviteUrlParam) return null;
 
   return (
-    <div className="min-h-screen bg-[#151a17] text-slate-100 flex relative overflow-hidden">
-      
+    <div className="min-h-screen bg-[#07100c] text-slate-100 flex relative overflow-hidden">
+
       {/* Top right language selector */}
       <div className="absolute top-4 right-4 z-50">
         <LanguageSelector />
       </div>
 
-      <div className="hidden lg:flex lg:w-1/2 bg-[#111713] p-12 flex-col justify-between relative overflow-hidden border-r border-slate-800">
+      <div className="hidden lg:flex lg:w-1/2 bg-[#09130f] p-12 flex-col justify-between relative overflow-hidden border-r border-emerald-950/40">
+        {/* Ambient teal & leaf green glows */}
+        <div className="pointer-events-none absolute -top-40 -left-40 h-[450px] w-[450px] rounded-full bg-[#059BAC]/15 blur-[120px]" />
+        <div className="pointer-events-none absolute -bottom-40 -right-40 h-[450px] w-[450px] rounded-full bg-[#6CCF63]/15 blur-[120px]" />
+
         <div className="relative z-10">
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-xl overflow-hidden shadow-md border border-emerald-500/30 flex items-center justify-center bg-slate-950/80">
               <img src="/logo.png" alt="Logo" className="h-full w-full object-cover rounded-xl" />
             </div>
-            <span className="text-xl font-bold text-white tracking-tight">ifsin<span className="text-emerald-400">rem</span></span>
+            <span className="text-xl font-bold text-white tracking-tight">ifsin<span className="bg-gradient-to-r from-[#059BAC] to-[#6CCF63] bg-clip-text text-transparent font-extrabold">rem</span></span>
           </div>
         </div>
 
         <div className="relative z-10 space-y-6 max-w-lg">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/5 px-3.5 py-1 text-xs font-bold text-emerald-400 uppercase tracking-widest">
-            <Sparkles size={11} className="text-emerald-400" />
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#6CCF63]/30 bg-[#6CCF63]/10 px-3.5 py-1 text-xs font-bold text-[#6CCF63] uppercase tracking-widest">
+            <Sparkles size={11} className="text-[#6CCF63]" />
             {t('auth.badge')}
           </div>
           <h1 className="text-5xl font-black text-white leading-[1.1] tracking-tight">
@@ -279,9 +283,9 @@ const Auth = () => {
               {t('auth.secureAccess')}
             </div>
             <h2 className="text-2xl font-black text-white">
-              {viewMode === 'login' 
-                ? t('auth.welcomeBack') 
-                : viewMode === 'signup' 
+              {viewMode === 'login'
+                ? t('auth.welcomeBack')
+                : viewMode === 'signup'
                   ? (isInvitedSignup ? t('auth.registerCompany') : t('auth.restrictedTitle'))
                   : viewMode === 'forgot'
                     ? t('auth.recoverPassword')
@@ -447,15 +451,15 @@ const Auth = () => {
 
               <Button
                 type="submit"
-                className="w-full h-11 text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white gap-2 mt-6 rounded-xl border-0 shadow-lg shadow-emerald-500/15"
+                className="w-full h-11 text-sm font-bold bg-gradient-to-r from-[#059BAC] to-[#22c55e] hover:from-[#048797] hover:to-[#16a34a] text-white gap-2 mt-6 rounded-xl border-0 shadow-lg shadow-emerald-500/25 transition-all"
                 disabled={isLoading}
               >
-                {isLoading 
-                  ? t('auth.btnProcessing') 
-                  : viewMode === 'login' 
-                    ? t('auth.btnDashboard') 
-                    : viewMode === 'signup' 
-                      ? t('auth.btnRegister') 
+                {isLoading
+                  ? t('auth.btnProcessing')
+                  : viewMode === 'login'
+                    ? t('auth.btnDashboard')
+                    : viewMode === 'signup'
+                      ? t('auth.btnRegister')
                       : viewMode === 'forgot'
                         ? t('auth.btnSendReset')
                         : t('auth.btnUpdatePassword')
