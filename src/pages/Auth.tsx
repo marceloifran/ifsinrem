@@ -451,7 +451,7 @@ const Auth = () => {
 
               <Button
                 type="submit"
-                className="w-full h-11 text-sm font-bold bg-gradient-to-r from-[#059BAC] to-[#22c55e] hover:from-[#048797] hover:to-[#16a34a] text-white gap-2 mt-6 rounded-xl border-0 shadow-lg shadow-emerald-500/25 transition-all"
+                className="w-full h-11 text-sm font-bold bg-[#059BAC] hover:bg-[#048797] text-white gap-2 mt-6 rounded-xl border-0 shadow-lg shadow-emerald-500/25 transition-all"
                 disabled={isLoading}
               >
                 {isLoading 

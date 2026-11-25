@@ -22,7 +22,7 @@ const Footer = () => {
                 <img src="/logo.png" alt="IfsinRem Logo" className="h-full w-full object-cover rounded-xl" />
               </div>
               <span className="text-2xl font-bold text-white tracking-tight">
-                ifsin<span className="bg-gradient-to-r from-[#059BAC] to-[#6CCF63] bg-clip-text text-transparent font-extrabold">rem</span>
+                ifsin<span className="text-[#6CCF63] font-extrabold">rem</span>
               </span>
             </div>
 

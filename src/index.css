@@ -149,11 +149,19 @@
   }
 }
 
+.landing-page {
+  font-family: 'Instrument Sans', 'Manrope', system-ui, sans-serif;
+}
+
 .landing-page h1,
 .landing-page .landing-heading {
-  font-family: 'DM Serif Display', Georgia, serif;
-  font-weight: 400;
-  letter-spacing: -0.035em;
+  font-family: 'Bricolage Grotesque', 'Manrope', system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.landing-page .product-screen {
+  font-family: 'Manrope', system-ui, sans-serif;
 }
 
 .landing-page .product-screen h1,
@@ -426,22 +434,30 @@ body,
   }
 }
 
-/* Custom Scrollbars for premium appearance */
+/* Custom Scrollbars — green tones */
+html {
+  scrollbar-color: #2e8f68 #04100b;
+  scrollbar-width: thin;
+}
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.08);
+  background: #04100b;
   border-radius: 9999px;
 }
 .dark ::-webkit-scrollbar-track {
-  background: rgba(4, 6, 10, 0.35);
+  background: rgba(4, 16, 11, 0.6);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(69, 99, 77, 0.28);
+  background: #2e8f68;
   border-radius: 9999px;
+  border: 2px solid #04100b;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(69, 99, 77, 0.45);
+  background: #6CCF63;
+}
+::-webkit-scrollbar-corner {
+  background: #04100b;
 }

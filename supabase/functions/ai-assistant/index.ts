@@ -648,9 +648,13 @@ Si el usuario pide otra acción operativa, incluye al final un bloque JSON \`\`\
         );
       }
 
-      if (matchedEpps.length === 0 && activeEpps.length > 0) {
-        matchedEpps.push(activeEpps[0]);
-        quantities.push(extractNumber(userPrompt, 1));
+      if (matchedEpps.length === 0) {
+        return new Response(
+          JSON.stringify({
+            response: `📋 **Entregar EPP a ${matchedEmp.name}**\n\nNo identifiqué el elemento. Decime qué entregar, por ejemplo: *"Entregar casco a ${matchedEmp.name}"* o *"Entregar 2 guantes a ${matchedEmp.name}"*.`,
+          }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
       }
 
       const itemsList = matchedEpps.map((epp, idx) => `* **${quantities[idx] || 1}x ${epp.name}**`).join("\n");
