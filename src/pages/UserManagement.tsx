@@ -121,9 +121,9 @@ const UserManagement = () => {
                         <Button
                             variant="outline"
                             onClick={() => setIsPermissionsOpen(true)}
-                            className="gap-2 border-purple-500/30 text-purple-600 hover:bg-purple-500/10 font-bold w-full sm:w-auto shrink-0"
+                            className="gap-2 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 font-bold w-full sm:w-auto shrink-0"
                         >
-                            <ShieldCheck className="w-4 h-4 text-purple-500 shrink-0" />
+                            <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
                             <span className="whitespace-nowrap">{language === 'en' ? "Role Permissions Matrix" : "Matriz de Permisos por Rol"}</span>
                         </Button>
                         <InviteUserDialog onUserInvited={loadUsers} />
@@ -163,13 +163,13 @@ const UserManagement = () => {
                                 </SelectItem>
                                 <SelectItem value="admin">
                                     <div className="flex items-center gap-2">
-                                        <Shield className="w-4 h-4 text-blue-600" />
+                                        <Shield className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                                         {language === 'en' ? "Administrators" : "Administradores"}
                                     </div>
                                 </SelectItem>
                                 <SelectItem value="responsable">
                                     <div className="flex items-center gap-2">
-                                        <ShieldCheck className="w-4 h-4 text-purple-600" />
+                                        <ShieldCheck className="w-4 h-4 text-emerald-500" />
                                         {language === 'en' ? "Supervisors" : "Supervisores"}
                                     </div>
                                 </SelectItem>

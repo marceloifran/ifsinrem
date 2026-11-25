@@ -10,7 +10,7 @@ export default function AboutUs() {
   const iproupUrl = "https://www.iproup.com/startups/71259-startup-saltena-digitaliza-entregas-de-elementos-de-seguridad-y-se-expande-por-el-mundo";
 
   return (
-    <div className="min-h-screen bg-[#151a17] text-slate-100 flex flex-col font-sans selection:bg-emerald-700 selection:text-white">
+    <div className="min-h-screen bg-[#07100c] text-slate-100 flex flex-col font-sans selection:bg-emerald-600 selection:text-white">
       <Header />
 
       <main className="flex-grow pt-10 pb-24">
@@ -32,7 +32,7 @@ export default function AboutUs() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
           >
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mb-6">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-mono font-bold bg-[#6CCF63]/10 text-[#6CCF63] border border-[#6CCF63]/20 mb-6">
               <Building2 className="w-3.5 h-3.5" /> Sobre IfsinRem
             </span>
             <h1 className="text-3xl sm:text-5xl md:text-6xl font-display font-extrabold text-white tracking-tight leading-tight mb-6">
@@ -46,7 +46,7 @@ export default function AboutUs() {
 
         {/* Origin & Founder Story */}
         <section className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl mb-20">
-          <div className="bg-[#1d2721] border border-slate-700 rounded-3xl p-8 sm:p-12 relative overflow-hidden shadow-xl">
+          <div className="bg-[#09130f] border border-emerald-950/40 rounded-3xl p-8 sm:p-12 relative overflow-hidden shadow-xl">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center relative z-10">
               <div className="md:col-span-4 flex flex-col items-center">
                 <div className="relative group">
@@ -93,7 +93,7 @@ export default function AboutUs() {
 
         {/* Media & Press Feature Section */}
         <section className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl mb-24">
-          <div className="p-6 sm:p-8 bg-[#1d2721] border border-slate-700 rounded-3xl flex flex-col md:flex-row items-center justify-between gap-6 shadow-lg">
+          <div className="p-6 sm:p-8 bg-[#09130f] border border-emerald-950/40 rounded-3xl flex flex-col md:flex-row items-center justify-between gap-6 shadow-lg">
             <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
               <div className="px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 shadow-md shrink-0 flex items-center justify-center">
                 <img
@@ -166,7 +166,7 @@ export default function AboutUs() {
 
         {/* Corporate CTA */}
         <section className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
-          <div className="bg-[#1d2721] border border-slate-700 rounded-3xl p-8 sm:p-12 text-center space-y-6 shadow-xl relative overflow-hidden">
+          <div className="bg-[#09130f] border border-emerald-950/40 rounded-3xl p-8 sm:p-12 text-center space-y-6 shadow-xl relative overflow-hidden">
             <h2 className="text-2xl sm:text-3xl font-display font-extrabold text-white">
               ¿Querés conocer cómo adaptar IfsinRem a tu empresa?
             </h2>

@@ -28,6 +28,7 @@ import {
   Zap,
 } from "lucide-react";
 import Footer from "@/components/Footer";
+import AnimatedCounter from "@/components/AnimatedCounter";
 import LanguageSelector from "@/components/LanguageSelector";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { openCalendly } from "@/utils/calendly";
@@ -35,30 +36,37 @@ import { openCalendly } from "@/utils/calendly";
 const iproupUrl =
   "https://www.iproup.com/startups/71259-startup-saltena-digitaliza-entregas-de-elementos-de-seguridad-y-se-expande-por-el-mundo";
 
+const sectionReveal = {
+  initial: { opacity: 0, y: 36 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, margin: "-80px" },
+  transition: { duration: 0.65, ease: "easeOut" as const },
+};
+
 function ProductPreview({ language }: { language: "es" | "en" }) {
   const isEnglish = language === "en";
 
   return (
     <div className="product-screen relative mx-auto w-full max-w-2xl">
-      <div className="relative overflow-hidden rounded-2xl border border-slate-700 bg-[#202824] text-left shadow-xl shadow-black/15">
-        <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3 sm:px-5">
+      <div className="relative overflow-hidden rounded-2xl border border-emerald-500/25 bg-[#09130f] text-left shadow-2xl shadow-emerald-950/40">
+        <div className="flex items-center justify-between border-b border-emerald-950/40 bg-[#0c1914] px-4 py-3 sm:px-5">
           <div className="flex items-center gap-2.5">
             <img src="/logo.png" alt="" className="h-7 w-7 rounded-lg" />
             <span className="text-sm font-bold text-white">
-              ifsin<span className="text-emerald-400">rem</span>
+              ifsin<span className="text-[#6CCF63]">rem</span>
             </span>
-            <span className="hidden rounded-md border border-slate-700 px-2 py-1 text-[10px] text-slate-400 sm:inline">
+            <span className="hidden rounded-md border border-emerald-500/20 px-2 py-1 text-[10px] text-emerald-300/70 sm:inline">
               {isEnglish ? "OPERATIONS" : "OPERACIONES"}
             </span>
           </div>
-          <span className="flex items-center gap-1.5 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-medium text-emerald-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+          <span className="flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#6CCF63] shadow-[0_0_6px_#6CCF63]" />
             {isEnglish ? "Overview" : "Vista general"}
           </span>
         </div>
 
         <div className="grid min-h-[310px] sm:grid-cols-[150px_1fr]">
-          <aside className="hidden border-r border-slate-800 p-4 sm:block">
+          <aside className="hidden border-r border-emerald-950/40 bg-[#07110d] p-4 sm:block">
             <p className="mb-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
               {isEnglish ? "Workspace" : "Espacio de trabajo"}
             </p>
@@ -74,8 +82,8 @@ function ProductPreview({ language }: { language: "es" | "en" }) {
                     key={label}
                     className={`flex items-center gap-2 rounded-lg px-2.5 py-2 ${
                       active
-                        ? "bg-emerald-400/10 text-emerald-300"
-                        : "text-slate-400"
+                        ? "bg-[#059BAC]/15 text-[#6CCF63] border border-[#6CCF63]/30 font-semibold"
+                        : "text-slate-400 hover:text-slate-200"
                     }`}
                   >
                     <ItemIcon className="h-3.5 w-3.5" />
@@ -86,7 +94,7 @@ function ProductPreview({ language }: { language: "es" | "en" }) {
             </div>
           </aside>
 
-          <div className="p-4 sm:p-6">
+          <div className="p-4 sm:p-6 bg-[#09130f]">
             <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-xs text-slate-400">
@@ -97,7 +105,7 @@ function ProductPreview({ language }: { language: "es" | "en" }) {
                   {isEnglish ? "A clear view of your operation" : "Una operación a la vista"}
                 </h2>
               </div>
-              <span className="rounded-lg border border-slate-700 px-2.5 py-1.5 text-[10px] text-slate-300">
+              <span className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-2.5 py-1.5 text-[10px] text-emerald-300">
                 {isEnglish ? "All locations" : "Todas las sedes"}
               </span>
             </div>
@@ -122,16 +130,16 @@ function ProductPreview({ language }: { language: "es" | "en" }) {
               ].map(({ icon: Icon, label, value }) => (
                 <div
                   key={label}
-                  className="rounded-xl border border-slate-700 bg-[#29332d] p-3"
+                  className="rounded-xl border border-emerald-500/20 bg-[#0e1b15] p-3"
                 >
-                  <Icon className="mb-3 h-4 w-4 text-emerald-400" />
+                  <Icon className="mb-3 h-4 w-4 text-[#6CCF63]" />
                   <p className="text-[10px] text-slate-400">{label}</p>
-                  <p className="mt-1 text-xs font-medium text-white">{value}</p>
+                  <p className="mt-1 text-xs font-semibold text-white">{value}</p>
                 </div>
               ))}
             </div>
 
-            <div className="mt-4 rounded-xl border border-slate-700 bg-[#252e29] p-3.5 sm:p-4">
+            <div className="mt-4 rounded-xl border border-emerald-500/20 bg-[#0c1813] p-3.5 sm:p-4">
               <div className="mb-3 flex items-center justify-between">
                 <p className="text-xs font-medium text-white">
                   {isEnglish ? "Operational flow" : "Circuito operativo"}
@@ -160,13 +168,13 @@ function ProductPreview({ language }: { language: "es" | "en" }) {
                 ].map(({ icon: Icon, title, state }) => (
                   <div
                     key={title}
-                    className="flex items-center gap-3 rounded-lg border border-slate-700 bg-[#202824] px-3 py-2.5"
+                    className="flex items-center gap-3 rounded-lg border border-emerald-500/15 bg-[#08120e] px-3 py-2.5"
                   >
-                    <Icon className="h-4 w-4 shrink-0 text-emerald-400" />
+                    <Icon className="h-4 w-4 shrink-0 text-[#6CCF63]" />
                     <span className="min-w-0 flex-1 truncate text-[11px] text-slate-300">
                       {title}
                     </span>
-                    <span className="shrink-0 rounded-full bg-slate-800 px-2 py-1 text-[9px] text-slate-300">
+                    <span className="shrink-0 rounded-full bg-emerald-950/60 border border-emerald-500/20 px-2 py-1 text-[9px] text-emerald-300">
                       {state}
                     </span>
                   </div>
@@ -261,10 +269,11 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
   const ScreenIcon = currentStep.icon;
 
   return (
-    <section
+    <motion.section
+      {...sectionReveal}
       ref={sectionRef}
       id="demo-operativa"
-      className="scroll-mt-20 border-y border-[#d9ddd6] bg-[#eceee9] py-16 sm:py-24"
+      className="scroll-mt-20 border-y border-white/10 py-16 sm:py-24"
       onPointerEnter={() => setIsPaused(true)}
       onPointerLeave={() => setIsPaused(false)}
       onFocus={() => setIsPaused(true)}
@@ -276,15 +285,15 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-10 max-w-2xl">
-          <p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">
+          <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
             {isEnglish ? "A look inside the platform" : "Un recorrido por la plataforma"}
           </p>
-          <h2 className="landing-heading mt-4 text-3xl tracking-tight text-slate-950 sm:text-4xl">
+          <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
             {isEnglish
               ? "From distributed stock to a documented delivery."
               : "Del stock distribuido a una entrega documentada."}
           </h2>
-          <p className="mt-4 max-w-xl text-base leading-7 text-slate-600">
+          <p className="mt-4 max-w-xl text-base leading-7 text-slate-400">
             {isEnglish
               ? "Explore the main steps. This guided preview reflects real IfsinRem workflows and uses illustrative data."
               : "Recorré las etapas principales. Esta demo representa flujos reales de IfsinRem con datos ilustrativos."}
@@ -302,17 +311,17 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
                 aria-selected={activeStep === index}
                 aria-controls="flow-screen"
                 onClick={() => setActiveStep(index)}
-                className={`flex h-[88px] w-[13rem] shrink-0 items-center rounded-xl border p-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 lg:h-[88px] lg:w-full ${
+                className={`flex h-[88px] w-[13rem] shrink-0 items-center rounded-xl border p-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6CCF63] lg:h-[88px] lg:w-full ${
                   activeStep === index
-                    ? "border-[#9eaaa0] bg-[#f8f8f5] shadow-sm"
-                    : "border-transparent bg-transparent hover:border-[#cbd1ca] hover:bg-[#f3f4f0]"
+                    ? "border-[#6CCF63]/40 bg-white shadow-lg shadow-black/20"
+                    : "border-white/10 bg-white/[0.03] hover:border-white/20 hover:bg-white/[0.06]"
                 }`}
               >
                 <span className="flex items-center gap-3">
                   <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
                     activeStep === index
-                      ? "bg-emerald-100 text-emerald-800"
-                      : "bg-[#f8f8f5] text-slate-600"
+                      ? "bg-[#6CCF63] text-[#052e16] shadow-sm"
+                      : "bg-white/10 text-slate-300"
                   }`}>
                     <Icon className="h-4 w-4" />
                   </span>
@@ -320,7 +329,7 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
                     <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                       {index + 1}. {label}
                     </span>
-                    <span className="mt-1 line-clamp-2 block text-sm font-semibold text-slate-900">{title}</span>
+                    <span className={`mt-1 line-clamp-2 block text-sm font-semibold ${activeStep === index ? "text-slate-900" : "text-slate-200"}`}>{title}</span>
                   </span>
                 </span>
               </button>
@@ -330,24 +339,24 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
             </p>
           </div>
 
-          <div className="product-screen overflow-hidden rounded-2xl border border-[#cbd1ca] bg-[#f8f8f5] shadow-lg shadow-slate-900/10">
-            <div className="flex items-center justify-between border-b border-[#d9ddd6] bg-[#f1f2ed] px-4 py-3 sm:px-5">
+          <div className="product-screen overflow-hidden rounded-2xl border border-slate-200 bg-[#f2f5f3] shadow-2xl shadow-black/50 ring-1 ring-white/10">
+            <div className="flex items-center justify-between border-b border-slate-200 bg-[#e3e8e6] px-4 py-3 sm:px-5">
               <div className="flex min-w-0 items-center gap-2.5">
                 <img src="/logo.png" alt="" className="h-7 w-7 rounded-lg" />
                 <span className="truncate text-sm font-bold text-slate-900">
-                  ifsin<span className="text-emerald-700">rem</span>
+                  ifsin<span className="text-[#059BAC] font-extrabold">rem</span>
                 </span>
                 <span className="hidden border-l border-slate-300 pl-2.5 text-xs text-slate-500 sm:inline">
                   {isEnglish ? "Operations" : "Operaciones"}
                 </span>
               </div>
-              <span className="shrink-0 rounded-md border border-slate-300 bg-white px-2 py-1 text-[10px] font-medium text-slate-600">
+              <span className="shrink-0 rounded-md border border-slate-300 bg-[#eef2f0] px-2 py-1 text-[10px] font-medium text-slate-600">
                 {isEnglish ? "Product tour" : "Demo de producto"}
               </span>
             </div>
 
             <div className="grid min-h-[410px] sm:grid-cols-[150px_1fr]">
-              <aside className="hidden border-r border-[#d9ddd6] bg-[#f1f2ed] p-4 sm:block">
+              <aside className="hidden border-r border-slate-200 bg-[#e3e8e6] p-4 sm:block">
                 <p className="mb-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                   {isEnglish ? "Workspace" : "Espacio de trabajo"}
                 </p>
@@ -357,7 +366,7 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
                       key={label}
                       className={`flex items-center gap-2 rounded-md px-2 py-2 text-[11px] ${
                         activeStep === index
-                          ? "bg-emerald-50 font-medium text-emerald-800"
+                          ? "bg-emerald-500/10 font-medium text-emerald-700 border border-emerald-500/20"
                           : "text-slate-500"
                       }`}
                     >
@@ -378,7 +387,7 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
                       {currentStep.title}
                     </h3>
                   </div>
-                  <span className="shrink-0 rounded-full border border-slate-300 bg-slate-50 px-2.5 py-1 text-[10px] text-slate-600">
+                  <span className="shrink-0 rounded-full border border-slate-300 bg-[#dfe5e2] px-2.5 py-1 text-[10px] text-slate-600">
                     {isEnglish ? "Example data" : "Datos de ejemplo"}
                   </span>
                 </div>
@@ -399,7 +408,7 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
                   >
                     {activeStep === 0 && (
                       <div className="overflow-hidden rounded-lg border border-slate-200">
-                        <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3 py-2.5">
+                        <div className="flex items-center justify-between border-b border-slate-200 bg-[#dfe5e2] px-3 py-2.5">
                           <span className="text-xs font-semibold text-slate-800">
                             {isEnglish ? "Inventory by location" : "Inventario por ubicación"}
                           </span>
@@ -440,7 +449,7 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
                             {isEnglish ? "In transit" : "En tránsito"}
                           </span>
                         </div>
-                        <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-md bg-slate-50 p-3">
+                        <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-md bg-[#dfe5e2] p-3">
                           <div>
                             <p className="text-[9px] uppercase text-slate-500">{isEnglish ? "Origin" : "Origen"}</p>
                             <p className="mt-1 text-xs font-medium text-slate-800">{isEnglish ? "Central warehouse" : "Depósito central"}</p>
@@ -460,7 +469,7 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
 
                     {activeStep === 2 && (
                       <div className="flex min-h-[190px] flex-col items-center justify-center rounded-lg border border-slate-200 bg-[#f9faf9] p-5 text-center">
-                        <span className="rounded-xl border border-slate-200 bg-white p-3 text-slate-700">
+                        <span className="rounded-xl border border-slate-200 bg-[#eef2f0] p-3 text-slate-700">
                           <QrCode className="h-7 w-7" />
                         </span>
                         <p className="mt-3 text-sm font-semibold text-slate-900">
@@ -487,7 +496,7 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
                           </span>
                         </div>
                         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                          <div className="rounded-md bg-slate-50 p-3">
+                          <div className="rounded-md bg-[#dfe5e2] p-3">
                             <p className="text-[9px] uppercase tracking-wide text-slate-500">
                               {isEnglish ? "Worker" : "Trabajador"}
                             </p>
@@ -495,7 +504,7 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
                               {isEnglish ? "Demonstration worker" : "Trabajador de demostración"}
                             </p>
                           </div>
-                          <div className="rounded-md bg-slate-50 p-3">
+                          <div className="rounded-md bg-[#dfe5e2] p-3">
                             <p className="text-[9px] uppercase tracking-wide text-slate-500">
                               {isEnglish ? "Item delivered" : "Elemento entregado"}
                             </p>
@@ -523,7 +532,7 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
                     <span
                       key={step.label}
                       className={`h-1 rounded-full transition-all ${
-                        activeStep === index ? "w-8 bg-emerald-700" : "w-3 bg-slate-200"
+                        activeStep === index ? "w-8 bg-[#6CCF63]" : "w-3 bg-white/15"
                       }`}
                     />
                   ))}
@@ -536,7 +545,7 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
           </div>
         </div>
       </div>
-    </section>
+    </motion.section>
   );
 }
 
@@ -592,22 +601,23 @@ function EppAutofillDemo({ language }: { language: "es" | "en" }) {
   }, [characterIndex, fieldIndex, fields, isInView, reduceMotion]);
 
   return (
-    <section
+    <motion.section
+      {...sectionReveal}
       ref={sectionRef}
       id="demo-epp"
-      className="scroll-mt-20 border-b border-[#d9ddd6] bg-[#f7f6f2] py-16 sm:py-24"
+      className="scroll-mt-20 border-b border-white/10 py-16 sm:py-24"
     >
       <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:px-8">
         <div className="max-w-lg">
-          <p className="text-sm font-semibold uppercase tracking-wider text-emerald-800">
+          <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
             {isEnglish ? "See a PPE record come together" : "Mirá cómo se completa una ficha de EPP"}
           </p>
-          <h2 className="landing-heading mt-4 text-3xl tracking-tight text-slate-950 sm:text-4xl">
+          <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
             {isEnglish
               ? "Product information, organized as you enter it."
               : "Los datos del elemento, ordenados paso a paso."}
           </h2>
-          <p className="mt-4 text-base leading-7 text-slate-600">
+          <p className="mt-4 text-base leading-7 text-slate-400">
             {isEnglish
               ? "This illustrative preview shows a PPE item being entered, from its name and category to stock levels."
               : "Esta vista ilustrativa muestra la carga de un EPP: nombre, categoría, marca y niveles de stock."}
@@ -619,10 +629,10 @@ function EppAutofillDemo({ language }: { language: "es" | "en" }) {
           </p>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-[#cbd1ca] bg-[#fdfdfa] shadow-xl shadow-slate-900/10">
-          <div className="flex items-center justify-between border-b border-[#d9ddd6] bg-[#f0f1ec] px-5 py-4">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-[#f2f5f3] shadow-2xl shadow-black/50 ring-1 ring-white/10">
+          <div className="flex items-center justify-between border-b border-slate-200 bg-[#e3e8e6] px-5 py-4">
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#dfe8df] text-emerald-900">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#059BAC]/15 text-[#059BAC]">
                 <PackageCheck className="h-4 w-4" />
               </span>
               <div>
@@ -634,7 +644,7 @@ function EppAutofillDemo({ language }: { language: "es" | "en" }) {
                 </p>
               </div>
             </div>
-            <span className="rounded-full border border-[#d1d6cf] bg-[#fafaf7] px-2.5 py-1 text-[10px] font-medium text-slate-600">
+            <span className="rounded-full border border-slate-200 bg-[#dfe5e2] px-2.5 py-1 text-[10px] font-medium text-slate-600">
               {isEnglish ? "Illustrative" : "Ilustrativo"}
             </span>
           </div>
@@ -654,9 +664,9 @@ function EppAutofillDemo({ language }: { language: "es" | "en" }) {
               </span>
             </div>
 
-            <div className="mb-6 h-1.5 overflow-hidden rounded-full bg-[#e6e8e2]" aria-hidden="true">
+            <div className="mb-6 h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
               <motion.div
-                className="h-full rounded-full bg-emerald-800"
+                className="h-full rounded-full bg-[#059BAC]"
                 animate={{ width: reduceMotion ? "100%" : `${(fieldIndex / fields.length) * 100}%` }}
                 transition={{ duration: reduceMotion ? 0 : 0.3 }}
               />
@@ -722,7 +732,7 @@ function EppAutofillDemo({ language }: { language: "es" | "en" }) {
           </div>
         </div>
       </div>
-    </section>
+    </motion.section>
   );
 }
 
@@ -766,22 +776,23 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
   const signatureVisible = reduceMotion || phase >= 5;
 
   return (
-    <section
+    <motion.section
+      {...sectionReveal}
       ref={sectionRef}
       id="demo-firma"
-      className="scroll-mt-20 border-b border-[#d9ddd6] bg-[#eceee9] py-16 sm:py-24"
+      className="scroll-mt-20 border-b border-white/10 py-16 sm:py-24"
     >
       <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:px-8">
         <div className="max-w-lg lg:order-2">
-          <p className="text-sm font-semibold uppercase tracking-wider text-emerald-800">
+          <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
             {isEnglish ? "Delivery and signature, together" : "Entrega y firma, en una misma constancia"}
           </p>
-          <h2 className="landing-heading mt-4 text-3xl tracking-tight text-slate-950 sm:text-4xl">
+          <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
             {isEnglish
               ? "Every item delivered appears on the signed record."
               : "Cada elemento entregado queda reflejado en el documento firmado."}
           </h2>
-          <p className="mt-4 text-base leading-7 text-slate-600">
+          <p className="mt-4 text-base leading-7 text-slate-400">
             {isEnglish
               ? "Watch a sample delivery record fill with worker details and PPE items, then receive a simulated electronic signature."
               : "Mirá cómo se completa una constancia con los datos del trabajador y el detalle de EPP entregados, antes de incorporar una firma electrónica simulada."}
@@ -793,10 +804,10 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
           </p>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-[#cbd1ca] bg-[#fdfdfa] shadow-xl shadow-slate-900/10 lg:order-1">
-          <div className="flex items-center justify-between border-b border-[#d9ddd6] bg-[#f0f1ec] px-5 py-4">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-[#f2f5f3] shadow-2xl shadow-black/50 ring-1 ring-white/10 lg:order-1">
+          <div className="flex items-center justify-between border-b border-slate-200 bg-[#e3e8e6] px-5 py-4">
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#dfe8df] text-emerald-900">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#059BAC]/15 text-[#059BAC]">
                 <FileText className="h-4 w-4" />
               </span>
               <div>
@@ -810,8 +821,8 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
             </div>
             <span className={`rounded-full border px-2.5 py-1 text-[10px] font-medium ${
               signatureVisible
-                ? "border-[#b8c5b8] bg-[#e8efe7] text-emerald-900"
-                : "border-[#d1d6cf] bg-[#fafaf7] text-slate-600"
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
+                : "border-slate-200 bg-[#dfe5e2] text-slate-600"
             }`}>
               {signatureVisible
                 ? isEnglish ? "Signed · Example" : "Firmada · Ejemplo"
@@ -820,7 +831,7 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
           </div>
 
           <div className="p-5 sm:p-7">
-            <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-[#e5e7e1] pb-4">
+            <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                   {isEnglish ? "Delivered to" : "Entregado a"}
@@ -850,8 +861,8 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-lg border border-[#d9ddd6]">
-              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 bg-[#f0f1ec] px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 sm:grid-cols-[minmax(0,1fr)_100px_58px]">
+            <div className="overflow-hidden rounded-lg border border-slate-200">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 bg-[#e3e8e6] px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 sm:grid-cols-[minmax(0,1fr)_100px_58px]">
                 <span>{isEnglish ? "PPE item" : "Elemento de EPP"}</span>
                 <span className="hidden sm:block">{isEnglish ? "Details" : "Detalle"}</span>
                 <span className="text-right">{isEnglish ? "Qty." : "Cant."}</span>
@@ -862,9 +873,9 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
                   <motion.div
                     key={item.name}
                     initial={false}
-                    animate={{ opacity: isVisible ? 1 : 0.38, backgroundColor: isVisible ? "#fdfdfa" : "#f7f7f3" }}
+                    animate={{ opacity: isVisible ? 1 : 0.38, backgroundColor: isVisible ? "#ffffff" : "#f8faf9" }}
                     transition={{ duration: reduceMotion ? 0 : 0.35 }}
-                    className="grid min-h-[54px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-[#e5e7e1] px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_100px_58px]"
+                    className="grid min-h-[54px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-slate-100 px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_100px_58px]"
                   >
                     <span className={`text-xs ${isVisible ? "font-medium text-slate-800" : "text-slate-400"}`}>
                       {isVisible ? item.name : isEnglish ? "Awaiting item…" : "Esperando elemento…"}
@@ -878,7 +889,7 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
                   </motion.div>
                 );
               })}
-              <div className="flex items-center justify-between border-t border-[#d9ddd6] bg-[#f7f7f3] px-3 py-2.5">
+              <div className="flex items-center justify-between border-t border-slate-200 bg-[#e3e8e6] px-3 py-2.5">
                 <span className="text-[11px] font-semibold text-slate-700">
                   {isEnglish ? "Total items" : "Total de elementos"}
                 </span>
@@ -894,13 +905,13 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
                   ? "The recipient confirms receipt of the items listed above."
                   : "La persona receptora confirma la recepción de los elementos detallados arriba."}
               </p>
-              <div className="rounded-lg border border-dashed border-[#cbd1ca] bg-[#fafaf7] px-3 py-2">
+              <div className="rounded-lg border border-dashed border-slate-300 bg-[#dfe5e2] px-3 py-2">
                 <div className="mb-1 flex items-center justify-between">
                   <span className="text-[10px] font-medium text-slate-600">
                     {isEnglish ? "Recipient signature" : "Firma del trabajador"}
                   </span>
                   {signatureVisible && (
-                    <span className="inline-flex items-center gap-1 text-[9px] font-medium text-emerald-800">
+                    <span className="inline-flex items-center gap-1 text-[9px] font-bold text-emerald-600">
                       <Check className="h-3 w-3" />
                       {isEnglish ? "Captured" : "Registrada"}
                     </span>
@@ -917,7 +928,7 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
                       <motion.path
                         d="M12 43 C24 42 27 19 34 21 C40 23 25 48 32 49 C38 50 48 28 54 30 C59 32 44 49 51 49 C60 50 69 27 76 29 C83 31 66 49 75 49 C83 49 90 40 95 39 C102 37 97 48 105 48 C116 49 122 35 129 36 C136 37 128 47 137 47 C147 47 155 32 161 33 C167 34 158 45 166 45 C175 45 183 36 190 35 C198 34 194 43 202 43 C211 43 216 36 228 33"
                         fill="none"
-                        stroke="#304638"
+                        stroke="#059BAC"
                         strokeWidth="2.4"
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -933,7 +944,7 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
                     </span>
                   )}
                 </div>
-                <p className="border-t border-[#e5e7e1] pt-1.5 text-center text-[9px] text-slate-500">
+                <p className="border-t border-slate-200 pt-1.5 text-center text-[9px] text-slate-500">
                   {signatureVisible
                     ? isEnglish ? "Lucía Fernández · illustrative signature" : "Lucía Fernández · firma ilustrativa"
                     : isEnglish ? "Signature area" : "Área de firma"}
@@ -941,14 +952,14 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
               </div>
             </div>
 
-            <div className="mt-5 flex items-center justify-between border-t border-[#e5e7e1] pt-4">
+            <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
               <span className="text-[10px] text-slate-500" aria-live="polite">
                 {signatureVisible
                   ? isEnglish ? "Record complete · 4 PPE items listed" : "Constancia completa · 4 elementos detallados"
                   : isEnglish ? "Adding delivery details…" : "Agregando el detalle de entrega…"}
               </span>
               <span className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[10px] font-semibold ${
-                signatureVisible ? "bg-[#304638] text-white" : "bg-[#e6e8e2] text-slate-500"
+                signatureVisible ? "bg-[#059BAC] text-white shadow-sm" : "bg-slate-100 text-slate-500"
               }`}>
                 {signatureVisible ? <Check className="h-3 w-3" /> : <PenLine className="h-3 w-3" />}
                 {signatureVisible
@@ -959,7 +970,7 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
           </div>
         </div>
       </div>
-    </section>
+    </motion.section>
   );
 }
 
@@ -970,7 +981,7 @@ export default function Index() {
 
   const navItems = [
     { href: "#problema", label: isEnglish ? "The challenge" : "El desafío" },
-    { href: "#solucion", label: isEnglish ? "Platform" : "La plataforma" },
+    { href: "#plataforma", label: isEnglish ? "Platform" : "La plataforma" },
     { href: "#demo-operativa", label: isEnglish ? "Product tour" : "Ver el producto" },
     { href: "#como-funciona", label: isEnglish ? "How it works" : "Cómo funciona" },
     { href: "#sectores", label: isEnglish ? "Industries" : "Sectores" },
@@ -1074,13 +1085,13 @@ export default function Index() {
   ];
 
   return (
-    <div className="landing-page min-h-screen overflow-x-hidden bg-[#f7f6f2] text-slate-900">
-      <header className="sticky top-0 z-50 border-b border-[#dfe1da] bg-[#f7f6f2]/95 backdrop-blur">
+    <div className="landing-page min-h-screen overflow-x-hidden bg-[#04100b] text-slate-100">
+      <header className="sticky top-0 z-50 border-b border-white/10 bg-[#04100b]/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link to="/" className="flex items-center gap-2.5" aria-label="IfsinRem, inicio">
-            <img src="/logo.png" alt="" className="h-9 w-9 rounded-xl" />
-            <span className="text-xl font-bold tracking-tight text-slate-950">
-              ifsin<span className="text-emerald-600">rem</span>
+            <img src="/logo.png" alt="" className="h-9 w-9 rounded-xl shadow-lg shadow-emerald-500/20 ring-1 ring-white/10" />
+            <span className="text-xl font-bold tracking-tight text-white">
+              ifsin<span className="text-[#6CCF63] font-extrabold">rem</span>
             </span>
           </Link>
 
@@ -1089,7 +1100,7 @@ export default function Index() {
               <a
                 key={item.href}
                 href={item.href}
-                className="text-sm font-medium text-slate-600 transition-colors hover:text-emerald-700"
+                className="text-sm font-medium text-slate-300 transition-colors hover:text-[#6CCF63]"
               >
                 {item.label}
               </a>
@@ -1097,24 +1108,24 @@ export default function Index() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <LanguageSelector />
+            <LanguageSelector className="text-slate-300 hover:bg-white/10 hover:text-white" />
             <Link
               to="/auth"
-              className="hidden rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 sm:inline-flex"
+              className="hidden rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white sm:inline-flex"
             >
               {t("header.login")}
             </Link>
             <button
               type="button"
               onClick={openCalendly}
-              className="hidden items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 sm:inline-flex"
+              className="hidden items-center gap-2 rounded-xl bg-[#6CCF63] hover:bg-[#7ed977] px-4 py-2.5 text-sm font-bold text-[#052e16] shadow-lg shadow-[#6CCF63]/20 transition-all hover:scale-[1.02] sm:inline-flex"
             >
               {isEnglish ? "Request a consultation" : "Solicitar diagnóstico"}
               <ArrowUpRight className="h-4 w-4" />
             </button>
             <button
               type="button"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-700 md:hidden"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 text-slate-200 md:hidden"
               aria-label={mobileMenuOpen ? (isEnglish ? "Close menu" : "Cerrar menú") : (isEnglish ? "Open menu" : "Abrir menú")}
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-navigation"
@@ -1127,7 +1138,7 @@ export default function Index() {
         {mobileMenuOpen && (
           <nav
             id="mobile-navigation"
-            className="border-t border-[#dfe1da] bg-[#f7f6f2] px-4 py-4 md:hidden"
+            className="border-t border-white/10 bg-[#04100b] px-4 py-4 md:hidden"
             aria-label={isEnglish ? "Mobile navigation" : "Navegación móvil"}
           >
             <div className="mx-auto flex max-w-7xl flex-col gap-1">
@@ -1136,7 +1147,7 @@ export default function Index() {
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                  className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/5 hover:text-white"
                 >
                   {item.label}
                 </a>
@@ -1144,14 +1155,14 @@ export default function Index() {
               <Link
                 to="/auth"
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/5 hover:text-white"
               >
                 {t("header.login")}
               </Link>
               <button
                 type="button"
                 onClick={openCalendly}
-                className="mt-2 inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-3 text-sm font-semibold text-white"
+                className="mt-2 inline-flex items-center justify-center gap-2 rounded-xl bg-[#6CCF63] px-4 py-3 text-sm font-bold text-[#052e16] shadow-lg shadow-[#6CCF63]/20"
               >
                 {isEnglish ? "Request an operational review" : "Solicitar diagnóstico operativo"}
                 <ArrowUpRight className="h-4 w-4" />
@@ -1162,84 +1173,268 @@ export default function Index() {
       </header>
 
       <main>
-        <section className="relative isolate overflow-hidden bg-[#17231c] text-white">
-          <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-10 lg:px-8 lg:py-24">
-            <div className="max-w-xl">
-              <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-xs font-medium text-emerald-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                {isEnglish
-                  ? "Operational management and PPE traceability"
-                  : "Gestión operativa y trazabilidad de EPP"}
-              </p>
-              <h1 className="text-4xl leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
-                {isEnglish ? (
-                  <>
-                    Your PPE operation,{" "}
-                    <span className="text-emerald-400">organized end to end.</span>
-                  </>
-                ) : (
-                  <>
-                    Tu operación de EPP,{" "}
-                    <span className="text-emerald-400">organizada de punta a punta.</span>
-                  </>
-                )}
-              </h1>
-              <p className="mt-6 max-w-lg text-base leading-7 text-slate-300 sm:text-lg">
-                {isEnglish
-                  ? "Bring stock, deliveries, transfers between locations and documentation together. Know what each warehouse holds, what each worker receives and where every record is."
-                  : "Centralizá stock, entregas, movimientos entre sedes y documentación. Sabé qué tiene cada depósito, qué recibe cada trabajador y dónde encontrar cada registro."}
-              </p>
-              <p className="mt-4 text-sm font-medium text-slate-400">
-                {isEnglish
-                  ? "For industrial companies, construction teams and distributed operations."
-                  : "Para empresas industriales, constructoras y operaciones con varias sedes."}
-              </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <button
-                  type="button"
-                  onClick={openCalendly}
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
-                >
-                  {isEnglish ? "Request an operational review" : "Solicitar diagnóstico operativo"}
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-                <a
-                  href="#demo-operativa"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-slate-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:border-slate-400 hover:bg-white/5"
-                >
-                  {isEnglish ? "See how it works" : "Ver cómo funciona"}
-                  <ArrowDown className="h-4 w-4" />
-                </a>
-              </div>
-              <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-400">
-                {[isEnglish ? "Stock by location" : "Stock por sede", isEnglish ? "QR dispatches" : "Despachos con QR", isEnglish ? "Worker delivery history" : "Historial por trabajador"].map((item) => (
-                  <span key={item} className="inline-flex items-center gap-1.5">
-                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+        <section className="relative isolate overflow-hidden bg-[#05130d]">
+          {/* Ambient green glows */}
+          <div className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-[#6CCF63]/15 blur-[140px]" />
+          <div className="pointer-events-none absolute top-32 -right-48 h-[460px] w-[460px] rounded-full bg-[#059BAC]/20 blur-[130px]" />
+          <div className="pointer-events-none absolute bottom-0 -left-48 h-[420px] w-[420px] rounded-full bg-[#6CCF63]/10 blur-[120px]" />
+          {/* Subtle grid texture */}
+          <div
+            className="pointer-events-none absolute inset-0 opacity-[0.35]"
+            style={{
+              backgroundImage:
+                "linear-gradient(rgba(108,207,99,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(108,207,99,0.05) 1px, transparent 1px)",
+              backgroundSize: "56px 56px",
+              maskImage: "radial-gradient(ellipse 80% 60% at 50% 0%, black 30%, transparent 75%)",
+              WebkitMaskImage: "radial-gradient(ellipse 80% 60% at 50% 0%, black 30%, transparent 75%)",
+            }}
+          />
+
+          <div className="relative mx-auto max-w-7xl px-4 pb-12 pt-16 text-center sm:px-6 sm:pt-24 lg:px-8">
+            <motion.p
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+              className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#6CCF63]/30 bg-[#6CCF63]/10 px-4 py-1.5 text-xs font-semibold text-[#6CCF63]"
+            >
+              <span className="h-2 w-2 rounded-full bg-[#6CCF63] shadow-[0_0_10px_#6CCF63]" />
+              {isEnglish
+                ? "Operational management and PPE traceability"
+                : "Gestión operativa y trazabilidad de EPP"}
+            </motion.p>
+            <motion.h1
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.08 }}
+              className="landing-heading mx-auto max-w-4xl text-5xl leading-[1.04] tracking-tight text-white sm:text-6xl lg:text-7xl"
+            >
+              {isEnglish ? (
+                <>
+                  Your PPE operation,{" "}
+                  <span className="text-[#6CCF63]">organized end to end.</span>
+                </>
+              ) : (
+                <>
+                  Tu operación de EPP,{" "}
+                  <span className="text-[#6CCF63]">organizada de punta a punta.</span>
+                </>
+              )}
+            </motion.h1>
+            <motion.p
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.16 }}
+              className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-slate-300"
+            >
+              {isEnglish
+                ? "Bring stock, deliveries, transfers between locations and documentation together. Know what each warehouse holds, what each worker receives and where every record is."
+                : "Centralizá stock, entregas, movimientos entre sedes y documentación. Sabé qué tiene cada depósito, qué recibe cada trabajador y dónde encontrar cada registro."}
+            </motion.p>
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.6, delay: 0.24 }}
+              className="mt-4 text-sm font-medium text-slate-400"
+            >
+              {isEnglish
+                ? "For industrial companies, construction teams and distributed operations."
+                : "Para empresas industriales, constructoras y operaciones con varias sedes."}
+            </motion.p>
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.3 }}
+              className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row"
+            >
+              <button
+                type="button"
+                onClick={openCalendly}
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#6CCF63] hover:bg-[#7ed977] px-7 py-3 text-sm font-bold text-[#052e16] shadow-xl shadow-[#6CCF63]/25 transition-all hover:scale-[1.03]"
+              >
+                {isEnglish ? "Request an operational review" : "Solicitar diagnóstico operativo"}
+                <ArrowRight className="h-4 w-4" />
+              </button>
+              <a
+                href="#demo-operativa"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-3 text-sm font-semibold text-white backdrop-blur transition-colors hover:border-[#6CCF63]/50 hover:bg-[#6CCF63]/10"
+              >
+                {isEnglish ? "See the product tour" : "Ver el recorrido del producto"}
+                <ArrowDown className="h-4 w-4" />
+              </a>
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.6, delay: 0.4 }}
+              className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-slate-400"
+            >
+              {[isEnglish ? "Stock by location" : "Stock por sede", isEnglish ? "QR dispatches" : "Despachos con QR", isEnglish ? "Worker delivery history" : "Historial por trabajador"].map((item) => (
+                <span key={item} className="inline-flex items-center gap-1.5">
+                  <Check className="h-3.5 w-3.5 text-[#6CCF63]" />
+                  {item}
+                </span>
+              ))}
+            </motion.div>
+
+            {/* Stats band */}
+            <dl className="mx-auto mt-14 grid max-w-4xl grid-cols-2 gap-x-6 gap-y-8 border-t border-white/10 pt-10 sm:grid-cols-4">
+              {[
+                {
+                  value: 1,
+                  suffix: "",
+                  label: isEnglish ? "platform for the whole PPE circuit" : "plataforma para todo el circuito de EPP",
+                },
+                {
+                  value: 4,
+                  suffix: "",
+                  label: isEnglish ? "connected stages: stock, dispatch, receiving, delivery" : "etapas conectadas: stock, despacho, recepción y entrega",
+                },
+                {
+                  value: 2,
+                  suffix: "",
+                  label: isEnglish ? "languages: Spanish and English" : "idiomas: español e inglés",
+                },
+                {
+                  value: 100,
+                  suffix: "%",
+                  label: isEnglish ? "of deliveries with a record and signature" : "de las entregas con constancia y firma",
+                },
+              ].map((stat) => (
+                <div key={stat.label} className="text-center">
+                  <dd className="landing-heading text-4xl text-white sm:text-5xl">
+                    <AnimatedCounter value={stat.value} suffix={stat.suffix} />
+                  </dd>
+                  <dt className="mt-1.5 text-xs leading-5 text-slate-400">{stat.label}</dt>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          <div className="relative mx-auto max-w-6xl px-4 pb-16 sm:px-6 sm:pb-20 lg:px-8">
+            <motion.div
+              initial={{ opacity: 0, y: 40 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.5 }}
+            >
+              <ProductPreview language={language} />
+            </motion.div>
+          </div>
+        </section>
+
+        {/* Marquee strip */}
+        <div className="relative overflow-hidden border-y border-white/10 bg-[#071a12] py-5">
+          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-[#071a12] to-transparent" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-[#071a12] to-transparent" />
+          <div className="flex w-max animate-marquee">
+            {[0, 1].map((copy) => (
+              <div key={copy} className="flex shrink-0 items-center gap-10 pr-10" aria-hidden={copy === 1}>
+                {[
+                  isEnglish ? "Construction" : "Construcción",
+                  isEnglish ? "Mining" : "Minería",
+                  isEnglish ? "Manufacturing" : "Industria",
+                  isEnglish ? "Energy" : "Energía",
+                  isEnglish ? "Industrial services" : "Servicios industriales",
+                  "Stock por sede",
+                  isEnglish ? "Digital waybills" : "Remitos digitales",
+                  isEnglish ? "Electronic signature" : "Firma electrónica",
+                  "QR",
+                  "SRT 299/11",
+                ].map((item) => (
+                  <span key={item} className="flex items-center gap-10 whitespace-nowrap text-sm font-semibold uppercase tracking-[0.18em] text-slate-400">
                     {item}
+                    <Sparkles className="h-3.5 w-3.5 text-[#6CCF63]/70" />
                   </span>
                 ))}
               </div>
-            </div>
-            <ProductPreview language={language} />
+            ))}
           </div>
-        </section>
+        </div>
+
+        <motion.section {...sectionReveal} id="plataforma" className="scroll-mt-20 bg-[#071a12] py-20 sm:py-24">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mb-14 max-w-2xl">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
+                {isEnglish ? "One workspace for your operation" : "Un espacio de trabajo para tu operación"}
+              </p>
+              <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
+                {isEnglish
+                  ? "Every step of the PPE circuit, connected."
+                  : "Cada etapa del circuito de EPP, conectada."}
+              </h2>
+              <p className="mt-4 text-base leading-7 text-slate-400">
+                {isEnglish
+                  ? "Inventory, transfers and worker deliveries share the same information, so your team always knows what is where and who received what."
+                  : "Inventario, transferencias y entregas a trabajadores comparten la misma información, para que tu equipo sepa siempre qué hay dónde y quién recibió qué."}
+              </p>
+            </div>
+            <div className="border-y border-white/10">
+              {[
+                {
+                  href: "#demo-epp",
+                  title: isEnglish ? "Stock and inventory, always at hand" : "Stock e inventario, siempre a la vista",
+                  description: isEnglish
+                    ? "See PPE catalog and stock organized by warehouse or worksite, with minimum levels and movement history."
+                    : "Consultá el catálogo de EPP y el stock organizado por depósito u obra, con niveles mínimos e historial de movimientos.",
+                  link: isEnglish ? "See the inventory demo" : "Ver la demo de inventario",
+                },
+                {
+                  href: "#demo-operativa",
+                  title: isEnglish ? "Dispatches and receiving, paperless" : "Despachos y recepción, sin papeles",
+                  description: isEnglish
+                    ? "Coordinate transfers with digital waybills, track them with QR codes and confirm receipt from mobile devices."
+                    : "Coordiná transferencias con remitos digitales, seguilas con códigos QR y registrá la recepción desde el celular.",
+                  link: isEnglish ? "See the dispatch demo" : "Ver la demo de despachos",
+                },
+                {
+                  href: "#demo-firma",
+                  title: isEnglish ? "Deliveries documented with signature" : "Entregas documentadas con firma",
+                  description: isEnglish
+                    ? "Record each PPE delivery with sizes, replacements and an electronic signature, all in one delivery record."
+                    : "Registrá cada entrega de EPP con talles, recambios y firma electrónica, todo dentro de la misma constancia.",
+                  link: isEnglish ? "See the delivery demo" : "Ver la demo de entregas",
+                },
+              ].map(({ href, title, description, link }, i) => (
+                <motion.a
+                  key={href}
+                  href={href}
+                  initial={{ opacity: 0, y: 24 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-40px" }}
+                  transition={{ duration: 0.5, delay: i * 0.08 }}
+                  className="group grid gap-4 border-b border-white/10 px-2 py-8 transition-colors last:border-b-0 hover:bg-white/5 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8 sm:px-6"
+                >
+                  <div className="max-w-2xl">
+                    <h3 className="text-xl font-semibold tracking-tight text-white transition-colors group-hover:text-[#6CCF63] sm:text-2xl">
+                      {title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-6 text-slate-400 sm:text-base">{description}</p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#6CCF63]">
+                    {link}
+                    <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </span>
+                </motion.a>
+              ))}
+            </div>
+          </div>
+        </motion.section>
 
         <OperationalFlowDemo language={language} />
         <EppAutofillDemo language={language} />
         <SignedDeliveryDemo language={language} />
 
-        <section id="problema" className="scroll-mt-20 bg-[#eceee9] py-20 sm:py-24">
+        <motion.section {...sectionReveal} id="problema" className="scroll-mt-20 border-y border-white/10 bg-[#071a12] py-20 sm:py-24">
           <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[0.85fr_1.15fr] lg:items-start lg:px-8">
             <div className="max-w-lg">
-              <p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
                 {isEnglish ? "When operations grow" : "Cuando la operación crece"}
               </p>
-              <h2 className="landing-heading mt-4 text-3xl tracking-tight text-slate-950 sm:text-4xl">
+              <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
                 {isEnglish
                   ? "Spreadsheets stop being enough."
                   : "Las planillas dejan de alcanzar."}
               </h2>
-              <p className="mt-5 text-base leading-7 text-slate-600">
+              <p className="mt-5 text-base leading-7 text-slate-400">
                 {isEnglish
                   ? "When information is spread across files, messages and paper records, it becomes harder to coordinate the work and answer simple questions."
                   : "Cuando la información queda repartida entre archivos, mensajes y papeles, coordinar el trabajo y responder preguntas simples se vuelve más difícil."}
@@ -1263,30 +1458,37 @@ export default function Index() {
                     "Tardar en consultar el historial de un trabajador.",
                     "Tener información operativa en distintos lugares.",
                   ]
-              ).map((item) => (
-                <div key={item} className="flex gap-3 rounded-xl border border-[#d9ddd6] bg-[#f8f8f5] p-4">
-                  <span className="mt-0.5 h-fit rounded-full bg-amber-50 p-1.5 text-amber-700">
+              ).map((item, i) => (
+                <motion.div
+                  key={item}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-40px" }}
+                  transition={{ duration: 0.45, delay: i * 0.06 }}
+                  className="flex gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm"
+                >
+                  <span className="mt-0.5 h-fit rounded-full bg-[#6CCF63]/15 p-1.5 text-[#6CCF63]">
                     <ArrowRight className="h-3.5 w-3.5" />
                   </span>
-                  <p className="text-sm leading-6 text-slate-700">{item}</p>
-                </div>
+                  <p className="text-sm leading-6 text-slate-300">{item}</p>
+                </motion.div>
               ))}
             </div>
           </div>
-        </section>
+        </motion.section>
 
-        <section id="solucion" className="scroll-mt-20 bg-[#f7f6f2] py-20 sm:py-24">
+        <motion.section {...sectionReveal} id="solucion" className="scroll-mt-20 py-20 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mx-auto mb-12 max-w-2xl text-center">
-              <p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
                 {isEnglish ? "One connected operation" : "Una operación conectada"}
               </p>
-              <h2 className="landing-heading mt-4 text-3xl tracking-tight text-slate-950 sm:text-4xl">
+              <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
                 {isEnglish
                   ? "The entire PPE workflow, connected."
                   : "Todo el circuito operativo de EPP, conectado."}
               </h2>
-              <p className="mt-4 text-base leading-7 text-slate-600">
+              <p className="mt-4 text-base leading-7 text-slate-400">
                 {isEnglish
                   ? "Connect inventory, movements, worker deliveries and supporting records in one place."
                   : "Conectá inventario, movimientos, entregas a trabajadores y sus registros en un mismo lugar."}
@@ -1294,79 +1496,100 @@ export default function Index() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {pillars.map(({ icon: Icon, title, description, outcome }) => (
-                <article key={title} className="rounded-2xl border border-[#d9ddd6] bg-[#fdfdfa] p-6 shadow-sm shadow-slate-900/[0.05]">
-                  <span className="inline-flex rounded-xl bg-emerald-50 p-3 text-emerald-700">
+                <motion.article
+                  key={title}
+                  initial={{ opacity: 0, y: 24 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-60px" }}
+                  transition={{ duration: 0.5 }}
+                  className="group rounded-2xl border border-white/10 bg-white/[0.04] p-6 backdrop-blur-sm transition-all hover:border-[#6CCF63]/40 hover:bg-white/[0.07] hover:shadow-xl hover:shadow-[#6CCF63]/5"
+                >
+                  <span className="inline-flex rounded-xl bg-[#6CCF63]/15 p-3 text-[#6CCF63] transition-colors group-hover:bg-[#6CCF63]/25">
                     <Icon className="h-5 w-5" />
                   </span>
-                  <h3 className="mt-5 text-lg font-semibold text-slate-950">{title}</h3>
-                  <p className="mt-3 text-sm leading-6 text-slate-600">{description}</p>
-                  <p className="mt-5 border-t border-slate-100 pt-4 text-xs font-semibold text-emerald-800">
+                  <h3 className="mt-5 text-lg font-semibold text-white">{title}</h3>
+                  <p className="mt-3 text-sm leading-6 text-slate-400">{description}</p>
+                  <p className="mt-5 border-t border-white/10 pt-4 text-xs font-bold text-[#6CCF63]">
                     {outcome}
                   </p>
-                </article>
+                </motion.article>
               ))}
             </div>
           </div>
-        </section>
+        </motion.section>
 
-        <section id="como-funciona" className="scroll-mt-20 bg-[#e9ece6] py-20 sm:py-24">
+        <motion.section {...sectionReveal} id="como-funciona" className="scroll-mt-20 border-y border-white/10 bg-[#071a12] py-20 sm:py-24">
           <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:px-8">
             <div className="max-w-lg">
-              <p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
                 {isEnglish ? "A clear process" : "Un proceso claro"}
               </p>
-              <h2 className="landing-heading mt-4 text-3xl tracking-tight text-slate-950 sm:text-4xl">
+              <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
                 {isEnglish ? "From the warehouse to the worker." : "Del depósito al trabajador."}
               </h2>
-              <p className="mt-5 text-base leading-7 text-slate-600">
+              <p className="mt-5 text-base leading-7 text-slate-400">
                 {isEnglish
                   ? "Follow the flow your team already knows, with the information connected at each stage."
                   : "Seguí el circuito que tu equipo ya conoce, con la información conectada en cada etapa."}
               </p>
-              <a href="#agendar-demo" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-emerald-800 hover:text-emerald-700">
+              <a href="#agendar-demo" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#6CCF63] hover:text-[#7ed977]">
                 {isEnglish ? "Talk through your workflow" : "Revisemos tu circuito operativo"}
                 <ArrowRight className="h-4 w-4" />
               </a>
             </div>
             <ol className="space-y-3">
               {steps.map((step, index) => (
-                <li key={step} className="flex gap-4 rounded-xl border border-[#d6dbd3] bg-[#f8f8f5] p-4 sm:items-center sm:p-5">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-semibold text-white">
+                <motion.li
+                  key={step}
+                  initial={{ opacity: 0, x: 24 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true, margin: "-40px" }}
+                  transition={{ duration: 0.45, delay: index * 0.06 }}
+                  className="flex gap-4 rounded-xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm sm:items-center sm:p-5"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#6CCF63] text-sm font-bold text-[#052e16] shadow-lg shadow-[#6CCF63]/20">
                     {index + 1}
                   </span>
-                  <span className="text-sm leading-6 text-slate-700 sm:text-base">{step}</span>
-                </li>
+                  <span className="text-sm leading-6 text-slate-200 sm:text-base">{step}</span>
+                </motion.li>
               ))}
             </ol>
           </div>
-        </section>
+        </motion.section>
 
-        <section id="tecnologia" className="scroll-mt-20 bg-[#f7f6f2] py-20 sm:py-24">
+        <motion.section {...sectionReveal} id="tecnologia" className="scroll-mt-20 py-20 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-10 max-w-2xl">
-              <p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
                 {isEnglish ? "Tools in service of the work" : "Herramientas al servicio del trabajo"}
               </p>
-              <h2 className="landing-heading mt-4 text-3xl tracking-tight text-slate-950 sm:text-4xl">
+              <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
                 {isEnglish ? "Technology for real operations." : "Tecnología aplicada a operaciones reales."}
               </h2>
-              <p className="mt-4 text-base leading-7 text-slate-600">
+              <p className="mt-4 text-base leading-7 text-slate-400">
                 {isEnglish
                   ? "Useful capabilities that help reduce manual steps and keep records close to the process."
                   : "Capacidades concretas para reducir pasos manuales y mantener los registros cerca del proceso."}
               </p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {capabilities.map(({ icon: Icon, title, description }) => (
-                <article key={title} className="flex gap-4 rounded-xl border border-slate-200 p-5">
-                  <span className="h-fit rounded-lg bg-slate-100 p-2.5 text-slate-700">
+              {capabilities.map(({ icon: Icon, title, description }, i) => (
+                <motion.article
+                  key={title}
+                  initial={{ opacity: 0, y: 24 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-40px" }}
+                  transition={{ duration: 0.5, delay: i * 0.07 }}
+                  className="flex gap-4 rounded-xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-sm transition-all hover:border-[#6CCF63]/40 hover:bg-white/[0.07]"
+                >
+                  <span className="h-fit rounded-lg bg-[#6CCF63]/15 p-2.5 text-[#6CCF63]">
                     <Icon className="h-5 w-5" />
                   </span>
                   <div>
-                    <h3 className="font-semibold text-slate-950">{title}</h3>
-                    <p className="mt-2 text-sm leading-6 text-slate-600">{description}</p>
+                    <h3 className="font-semibold text-white">{title}</h3>
+                    <p className="mt-2 text-sm leading-6 text-slate-400">{description}</p>
                   </div>
-                </article>
+                </motion.article>
               ))}
             </div>
             <p className="mt-5 text-xs leading-5 text-slate-500">
@@ -1375,49 +1598,56 @@ export default function Index() {
                 : "La plataforma permite gestionar registros vinculados a la Resolución SRT 299/11. Esta descripción no implica una afirmación sobre su validez legal."}
             </p>
           </div>
-        </section>
+        </motion.section>
 
-        <section id="sectores" className="scroll-mt-20 border-y border-[#d9ddd6] bg-[#eceee9] py-16 sm:py-20">
+        <motion.section {...sectionReveal} id="sectores" className="scroll-mt-20 border-y border-white/10 bg-[#071a12] py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-8 max-w-2xl">
-              <p className="text-sm font-semibold uppercase tracking-wider text-emerald-700">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
                 {isEnglish ? "Built for distributed work" : "Pensada para operaciones distribuidas"}
               </p>
-              <h2 className="landing-heading mt-4 text-3xl tracking-tight text-slate-950 sm:text-4xl">
+              <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
                 {isEnglish
                   ? "Wherever PPE moves between people and locations."
                   : "Donde el EPP se mueve entre personas y sedes."}
               </h2>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {sectors.map(({ icon: Icon, name }) => (
-                <div key={name} className="flex items-center gap-3 rounded-xl border border-[#d9ddd6] bg-[#f8f8f5] p-4">
-                  <Icon className="h-5 w-5 shrink-0 text-emerald-700" />
-                  <span className="text-sm font-medium text-slate-800">{name}</span>
-                </div>
+              {sectors.map(({ icon: Icon, name }, i) => (
+                <motion.div
+                  key={name}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-40px" }}
+                  transition={{ duration: 0.45, delay: i * 0.07 }}
+                  className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm transition-all hover:border-[#6CCF63]/40 hover:bg-white/[0.07]"
+                >
+                  <Icon className="h-5 w-5 shrink-0 text-[#6CCF63]" />
+                  <span className="text-sm font-semibold text-slate-200">{name}</span>
+                </motion.div>
               ))}
             </div>
-            <p className="mt-5 text-sm leading-6 text-slate-600">
+            <p className="mt-5 text-sm leading-6 text-slate-400">
               {isEnglish
                 ? "Different industries, similar operational challenges: distributed stock, field transfers and records that need to be easy to find."
                 : "Distintos sectores, desafíos operativos compartidos: stock distribuido, movimientos en campo y registros que deben encontrarse fácilmente."}
             </p>
           </div>
-        </section>
+        </motion.section>
 
-        <section id="confianza" className="scroll-mt-20 bg-[#f7f6f2] py-16 sm:py-20">
+        <motion.section {...sectionReveal} id="confianza" className="scroll-mt-20 py-16 sm:py-20">
           <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
             <div className="max-w-2xl">
-              <div className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-800">
+              <div className="mb-4 inline-flex items-center gap-2 text-sm font-bold text-[#6CCF63]">
                 <ShieldCheck className="h-4 w-4" />
                 {isEnglish ? "A practical approach" : "Una mirada operativa"}
               </div>
-              <h2 className="landing-heading text-2xl tracking-tight text-slate-950 sm:text-3xl">
+              <h2 className="landing-heading text-2xl tracking-tight text-white sm:text-3xl">
                 {isEnglish
                   ? "Designed around how PPE is managed across a real operation."
                   : "Diseñada alrededor de cómo se gestiona el EPP en una operación real."}
               </h2>
-              <p className="mt-4 text-base leading-7 text-slate-600">
+              <p className="mt-4 text-base leading-7 text-slate-400">
                 {isEnglish
                   ? "IfsinRem brings day-to-day inventory and delivery workflows together, from the warehouse to the worksite."
                   : "IfsinRem conecta circuitos cotidianos de inventario y entrega, desde el depósito hasta el frente de trabajo."}
@@ -1427,41 +1657,52 @@ export default function Index() {
               href={iproupUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-800 transition-colors hover:border-emerald-600 hover:text-emerald-800"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-slate-200 backdrop-blur transition-colors hover:border-[#6CCF63]/50 hover:text-[#6CCF63]"
             >
               {isEnglish ? "Read the iProUP story" : "Leer la nota en iProUP"}
               <ArrowUpRight className="h-4 w-4" />
             </a>
           </div>
-        </section>
+        </motion.section>
 
-        <section id="agendar-demo" className="scroll-mt-20 bg-[#17231c] py-16 text-white sm:py-20">
-          <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
-            <div className="max-w-2xl">
-              <p className="text-sm font-semibold uppercase tracking-wider text-emerald-400">
-                {isEnglish ? "Start with your operation" : "Empecemos por tu operación"}
-              </p>
-              <h2 className="landing-heading mt-4 text-3xl tracking-tight sm:text-4xl">
-                {isEnglish
-                  ? "How much time does your team spend managing PPE manually?"
-                  : "¿Cuánto tiempo pierde hoy tu equipo gestionando EPP manualmente?"}
-              </h2>
-              <p className="mt-4 text-base leading-7 text-slate-300">
-                {isEnglish
-                  ? "See how IfsinRem can help organize stock, document deliveries and trace your operation."
-                  : "Conocé cómo IfsinRem puede ayudarte a organizar el stock, documentar las entregas y dar trazabilidad a tu operación."}
-              </p>
-            </div>
+        <motion.section {...sectionReveal} id="agendar-demo" className="scroll-mt-20 relative isolate overflow-hidden border-t border-white/10 bg-[#0a2417] py-20 sm:py-28">
+          <div className="pointer-events-none absolute -top-24 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-[#6CCF63]/15 blur-[130px]" />
+          <div className="pointer-events-none absolute -bottom-24 right-0 h-[340px] w-[340px] rounded-full bg-[#059BAC]/20 blur-[120px]" />
+          <div
+            className="pointer-events-none absolute inset-0 opacity-40"
+            style={{
+              backgroundImage:
+                "linear-gradient(rgba(108,207,99,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(108,207,99,0.05) 1px, transparent 1px)",
+              backgroundSize: "56px 56px",
+              maskImage: "radial-gradient(ellipse 70% 80% at 50% 50%, black 20%, transparent 75%)",
+              WebkitMaskImage: "radial-gradient(ellipse 70% 80% at 50% 50%, black 20%, transparent 75%)",
+            }}
+          />
+
+          <div className="relative mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
+            <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
+              {isEnglish ? "Ready to see it in action?" : "¿Listo para verlo en acción?"}
+            </p>
+            <h2 className="landing-heading mt-4 text-4xl tracking-tight text-white sm:text-5xl">
+              {isEnglish
+                ? "How much time does your team spend managing PPE manually?"
+                : "¿Cuánto tiempo pierde hoy tu equipo gestionando EPP manualmente?"}
+            </h2>
+            <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-slate-300">
+              {isEnglish
+                ? "See how IfsinRem can help organize stock, document deliveries and trace your operation."
+                : "Conocé cómo IfsinRem puede ayudarte a organizar el stock, documentar las entregas y dar trazabilidad a tu operación."}
+            </p>
             <button
               type="button"
               onClick={openCalendly}
-              className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
+              className="mt-9 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#6CCF63] hover:bg-[#7ed977] px-8 py-3.5 text-sm font-bold text-[#052e16] shadow-xl shadow-[#6CCF63]/25 transition-all hover:scale-[1.03]"
             >
               {isEnglish ? "Request an operational review" : "Solicitar diagnóstico operativo"}
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
-        </section>
+        </motion.section>
       </main>
 
       <Footer />

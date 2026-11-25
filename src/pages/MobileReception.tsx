@@ -347,7 +347,7 @@ export default function MobileReception() {
                 <div>
                   <span className="text-[10px] uppercase font-mono text-muted-foreground">{t('nav.transfers')}</span>
                   <h2 className="text-base font-bold font-mono text-foreground flex items-center gap-1.5">
-                    <Truck className="w-4 h-4 text-purple-400" /> {transfer.tracking_code}
+                    <Truck className="w-4 h-4 text-emerald-500 dark:text-emerald-400" /> {transfer.tracking_code}
                   </h2>
                 </div>
 
@@ -357,7 +357,7 @@ export default function MobileReception() {
                       ? "bg-rose-500/10 text-rose-400 border-rose-500/20"
                       : receptionComplete
                       ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                      : "bg-purple-500/10 text-purple-400 border-purple-500/20"
+                      : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
                   }`}
                 >
                   {receptionHasDifferences
@@ -373,7 +373,7 @@ export default function MobileReception() {
                 <div>
                   <span className="text-[10px] text-muted-foreground uppercase block">{t('recv.origin')}</span>
                   <div className="font-semibold text-foreground flex items-center gap-1 mt-0.5">
-                    <MapPin className="w-3.5 h-3.5 text-purple-400" /> {transfer.origin_location_name}
+                    <MapPin className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> {transfer.origin_location_name}
                   </div>
                 </div>
                 <div className="h-6 w-px bg-border mx-2" />
@@ -479,7 +479,7 @@ export default function MobileReception() {
                             <span className="text-[10px] text-muted-foreground uppercase block">
                               {language === 'en' ? "Dispatched" : "Despachado"}
                             </span>
-                            <span className="text-sm font-bold font-mono text-purple-400">
+                            <span className="text-sm font-bold font-mono text-emerald-600 dark:text-emerald-400">
                               {item.dispatched_qty} {item.unit}
                             </span>
                           </div>

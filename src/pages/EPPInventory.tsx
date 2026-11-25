@@ -400,7 +400,7 @@ export default function EPPInventory() {
               onClick={() => navigate("/transferencias")}
               className="gap-2 rounded-xl h-10 px-3.5 border-border font-medium text-xs sm:text-sm"
             >
-              <Truck className="w-4 h-4 text-purple-400" />
+              <Truck className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
               {language === 'en' ? "Transfers" : "Transferencias"}
             </Button>
             {canManageInventario && (
@@ -410,7 +410,7 @@ export default function EPPInventory() {
                   variant="outline"
                   className="gap-2 rounded-xl h-10 px-3.5 border-border text-slate-700 dark:text-slate-300 font-medium text-xs sm:text-sm"
                 >
-                  <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+                  <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   {t("employees.importExcel")}
                 </Button>
                 <Button
@@ -428,19 +428,19 @@ export default function EPPInventory() {
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           <TabsList className="bg-card border border-border p-1 rounded-2xl grid grid-cols-2 sm:grid-cols-4 gap-1 h-auto">
             <TabsTrigger value="catalog" className="text-xs sm:text-sm py-2.5 rounded-xl gap-2 font-medium">
-              <Boxes className="w-4 h-4 text-emerald-400" />
+              <Boxes className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
               {language === 'en' ? "General Catalog" : "Catálogo General"} {loading ? "" : `(${items.length})`}
             </TabsTrigger>
             <TabsTrigger value="locations" className="text-xs sm:text-sm py-2.5 rounded-xl gap-2 font-medium">
-              <Building2 className="w-4 h-4 text-blue-400" />
+              <Building2 className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
               {language === 'en' ? "Stock by Location" : "Stock por Sede"} {isLoadingOperational ? "" : `(${locations.length})`}
             </TabsTrigger>
             <TabsTrigger value="in_transit" className="text-xs sm:text-sm py-2.5 rounded-xl gap-2 font-medium">
-              <Truck className="w-4 h-4 text-purple-400" />
+              <Truck className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
               {language === 'en' ? "In Transit" : "En Tránsito"} {isLoadingOperational ? "" : `(${inTransitCount})`}
             </TabsTrigger>
             <TabsTrigger value="movements" className="text-xs sm:text-sm py-2.5 rounded-xl gap-2 font-medium">
-              <History className="w-4 h-4 text-amber-400" />
+              <History className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
               {language === 'en' ? "Traceability Log" : "Trazabilidad Log"} {isLoadingOperational ? "" : `(${movements.length})`}
             </TabsTrigger>
           </TabsList>
@@ -730,7 +730,7 @@ export default function EPPInventory() {
                           <TableRow key={row.id} className="hover:bg-muted/20 border-b border-border/60">
                             <TableCell>
                               <div className="flex items-center gap-1.5 font-semibold text-foreground text-xs sm:text-sm">
-                                <MapPin className="w-3.5 h-3.5 text-purple-400" />
+                                <MapPin className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                                 {row.location_name}
                               </div>
                             </TableCell>
@@ -771,7 +771,7 @@ export default function EPPInventory() {
                       <div key={row.id} className="p-4 space-y-3 bg-card">
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <div className="flex items-center gap-1.5 text-xs text-purple-400 font-bold">
+                            <div className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-bold">
                               <MapPin className="w-3.5 h-3.5" />
                               {row.location_name}
                             </div>
@@ -815,7 +815,7 @@ export default function EPPInventory() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h3 className="font-bold text-base text-foreground flex items-center gap-2">
-                    <Truck className="w-5 h-5 text-purple-400" />
+                    <Truck className="w-5 h-5 text-emerald-500 dark:text-emerald-400" />
                     {language === 'en' ? "Cargo In Transit" : "Mercadería Viajando en Ruta"}
                   </h3>
                   <p className="text-xs text-muted-foreground">
@@ -828,7 +828,7 @@ export default function EPPInventory() {
                 <Button
                   size="sm"
                   onClick={() => navigate("/transferencias")}
-                  className="bg-purple-600 hover:bg-purple-500 text-white text-xs gap-1 rounded-xl h-9"
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs gap-1 rounded-xl h-9 font-medium shadow-sm"
                 >
                   {language === 'en' ? "View Transfers" : "Ver Transferencias"} <ArrowRight className="w-3.5 h-3.5" />
                 </Button>
@@ -858,10 +858,10 @@ export default function EPPInventory() {
                   {inTransitTransfers.map((t) => (
                     <div
                       key={t.id}
-                      className="bg-background border border-border rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+                      className="bg-background border border-border rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 hover:border-emerald-500/30 transition-colors"
                     >
                       <div>
-                        <span className="font-mono font-bold text-xs text-purple-400 block">{t.tracking_code}</span>
+                        <span className="font-mono font-bold text-xs text-emerald-600 dark:text-emerald-400 block">{t.tracking_code}</span>
                         <div className="flex items-center gap-2 text-xs text-foreground font-medium mt-1">
                           <span>{t.origin_location_name}</span>
                           <ArrowRight className="w-3 h-3 text-muted-foreground" />

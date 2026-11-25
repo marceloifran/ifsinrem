@@ -172,7 +172,7 @@ const Header = ({ userName = "Usuario", onLogout, isAdmin = false, userPlan }: H
                         flex items-center gap-1 px-2 md:px-3.5 py-1.5 md:py-2 rounded-md text-xs md:text-sm font-semibold
                         transition-all duration-200 whitespace-nowrap
                         ${isActive
-                          ? 'bg-white dark:bg-[#0c101d] text-slate-900 dark:text-white shadow-sm border border-slate-200/10 dark:border-slate-800/30'
+                          ? 'bg-white dark:bg-[#0d1612] text-emerald-600 dark:text-emerald-400 shadow-sm border border-emerald-500/20'
                           : 'text-muted-foreground dark:text-slate-400 hover:text-foreground dark:hover:text-white hover:bg-white/40 dark:hover:bg-slate-800/40'
                         }
                       `}

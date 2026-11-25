@@ -100,7 +100,7 @@ export default function Transfers() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="bg-purple-500/10 text-purple-400 border border-purple-500/20 text-xs px-2.5 py-0.5 rounded-full font-medium flex items-center gap-1">
+              <span className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs px-2.5 py-0.5 rounded-full font-medium flex items-center gap-1">
                 <Truck className="w-3 h-3" /> {t('trans.chainTitle')}
               </span>
             </div>
@@ -124,7 +124,7 @@ export default function Transfers() {
             {canManageTransfers && (
               <Button
                 onClick={() => setIsNewTransferOpen(true)}
-                className="gap-2 bg-purple-600 hover:bg-purple-500 text-white font-medium shadow-sm"
+                className="gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-medium shadow-sm"
               >
                 <Plus className="w-4 h-4" />
                 {t('trans.newDispatchBtn')}
@@ -165,7 +165,7 @@ export default function Transfers() {
           <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{t('trans.inTransitStat')}</span>
-              <Truck className="w-5 h-5 text-purple-400" />
+              <Truck className="w-5 h-5 text-emerald-500 dark:text-emerald-400" />
             </div>
             <div className="mt-2 flex items-baseline gap-2">
               <span className="text-2xl font-bold">{stats.inTransit}</span>
@@ -176,7 +176,7 @@ export default function Transfers() {
           <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{t('trans.completedStat')}</span>
-              <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+              <CheckCircle2 className="w-5 h-5 text-emerald-500 dark:text-emerald-400" />
             </div>
             <div className="mt-2 flex items-baseline gap-2">
               <span className="text-2xl font-bold">{stats.completed}</span>
@@ -198,7 +198,7 @@ export default function Transfers() {
           <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{t('trans.unitsMovedStat')}</span>
-              <Boxes className="w-5 h-5 text-blue-400" />
+              <Boxes className="w-5 h-5 text-emerald-500 dark:text-emerald-400" />
             </div>
             <div className="mt-2 flex items-baseline gap-2">
               <span className="text-2xl font-bold">{stats.totalItemsMoved}</span>
@@ -233,7 +233,7 @@ export default function Transfers() {
         {/* Transfers List */}
         {isLoading ? (
           <div className="py-20 text-center text-muted-foreground">
-            <div className="animate-spin w-8 h-8 border-2 border-purple-500 border-t-transparent rounded-full mx-auto mb-4" />
+            <div className="animate-spin w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full mx-auto mb-4" />
             Cargando transferencias y cadena de custodia...
           </div>
         ) : filteredTransfers.length === 0 ? (
@@ -248,7 +248,7 @@ export default function Transfers() {
             {canManageTransfers && (
               <Button
                 onClick={() => setIsNewTransferOpen(true)}
-                className="mt-4 gap-2 bg-purple-600 hover:bg-purple-500 text-white"
+                className="mt-4 gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-medium"
               >
                 <Plus className="w-4 h-4" /> Crear Primer Despacho
               </Button>
@@ -263,7 +263,7 @@ export default function Transfers() {
               return (
                 <div
                   key={trf.id}
-                  className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm hover:border-purple-500/40 transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+                  className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm hover:border-emerald-500/40 transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
                 >
                   {/* Left: Code, Route, Status */}
                   <div className="space-y-2 flex-1">
@@ -284,7 +284,7 @@ export default function Transfers() {
                     {/* Route Visual */}
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <div className="flex items-center gap-1 font-medium text-foreground">
-                        <MapPin className="w-3.5 h-3.5 text-purple-400" />
+                        <MapPin className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                         {trf.origin_location_name}
                       </div>
                       <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />

@@ -9,7 +9,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Mic, Send, Loader2, Sparkles, Zap, AudioLines, Check, X, Shield, Users, Boxes, ArrowRight } from "lucide-react";
+import { Mic, Send, Loader2, Sparkles, Check, X, Shield, Boxes, ArrowRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
@@ -17,7 +17,7 @@ import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { eppKeys } from "@/hooks/useEPPData";
 import { queryClaudeAssistant } from "@/services/claudeService";
-import { addEPPItem } from "@/services/eppService";
+import { addEPPItem, addEPPDelivery } from "@/services/eppService";
 import { checkRolePermission } from "@/services/permissionService";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -25,6 +25,42 @@ interface Message {
   role: "user" | "assistant";
   content: string;
 }
+
+interface DeliveryDraft {
+  employee_id?: string;
+  employee_name?: string;
+  epp_item_id?: string;
+  epp_name?: string;
+  quantity: number;
+}
+
+const EXECUTABLE_COMMANDS = [
+  { group: "Entregas", label: "Entregar EPP", message: "Entregar EPP", icon: "📋" },
+  { group: "Entregas", label: "Entregas pendientes de firma", message: "Entregas pendientes de firma", icon: "✍️" },
+  { group: "Inventario", label: "Consultar stock", message: "¿Cuánto stock de EPP hay disponible?", icon: "📦" },
+  { group: "Inventario", label: "Stock bajo", message: "Stock bajo", icon: "⚠️" },
+  { group: "Inventario", label: "Crear EPP", message: "Crear EPP casco de seguridad stock 0", icon: "➕" },
+  { group: "Inventario", label: "Ingreso de stock", message: "Ingreso de stock", icon: "📥" },
+  { group: "Personas", label: "Ver operarios", message: "Lista de operarios", icon: "👷" },
+  { group: "Personas", label: "Alta de operario", message: "Nuevo operario", icon: "👤" },
+  { group: "Logística", label: "Sedes y depósitos", message: "¿Cuáles son las sedes y depósitos?", icon: "📍" },
+  { group: "Logística", label: "Nueva sede", message: "Crear sede", icon: "🏢" },
+  { group: "Logística", label: "Transferir stock", message: "Transferir stock", icon: "🚚" },
+  { group: "Logística", label: "Transferencias", message: "Estado de transferencias", icon: "🔄" },
+  { group: "Logística", label: "Recibir transferencia", message: "Recibir transferencia", icon: "📦" },
+];
+
+const COMMANDS_HELP =
+  `👋 **Asistente de Operaciones**\n\nPodés dictar o tocar un comando. Todo lo que aparece acá se ejecuta de verdad:\n\n` +
+  `* 📋 **Entregar EPP** — *"Entregar 2 guantes a Juan Pérez"*\n` +
+  `* ✍️ **Pendientes de firma** — *"Entregas pendientes"*\n` +
+  `* 📦 **Stock** — *"Stock de cascos"* / *"Stock bajo"*\n` +
+  `* ➕ **Crear EPP** — *"Crear EPP casco 3M stock 20"*\n` +
+  `* 📥 **Ingreso** — *"Ingreso de stock 50 cascos"*\n` +
+  `* 👷 **Operarios** — *"Lista de operarios"* / *"Nuevo operario ... DNI ..."*\n` +
+  `* 📍 **Sedes** — *"Cuáles son las sedes"* / *"Crear sede en Pilar"*\n` +
+  `* 🚚 **Transferencias** — *"Transferir 5 cascos a Obra Norte"*\n\n` +
+  `Si falta un dato, dictá el nombre o tocá un botón. En la confirmación dictá **sí** o **no**.`;
 
 const extractEmployeeFromText = (text: string) => {
   let name = "";
@@ -83,6 +119,129 @@ const isEmployeeIntent = (normalized: string) =>
   normalized.includes("nuevo operario") ||
   normalized.includes("nuevo trabajador");
 
+const normalizeSearch = (value: string) =>
+  (value || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+
+const SPOKEN_NUMBERS: Record<string, number> = {
+  un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5,
+  seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12,
+};
+
+const SPOKEN_ORDINALS: Record<string, number> = {
+  primero: 1, primera: 1, segundo: 2, segunda: 2, tercero: 3, tercera: 3,
+  cuarto: 4, cuarta: 4, quinto: 5, quinta: 5, sexto: 6, sexta: 6,
+};
+
+const extractSpokenQuantity = (normalized: string, fallback = 1) => {
+  const digit = normalized.match(/\b(\d{1,4})\b/);
+  if (digit) return parseInt(digit[1], 10);
+  for (const [word, n] of Object.entries(SPOKEN_NUMBERS)) {
+    if (new RegExp(`\\b${word}\\b`).test(normalized)) return n;
+  }
+  return fallback;
+};
+
+const extractSpokenIndex = (normalized: string) => {
+  const opt = normalized.match(/(?:opcion|numero|nro|el|la)\s+(\d{1,2})\b/);
+  if (opt) return parseInt(opt[1], 10) - 1;
+  for (const [word, n] of Object.entries(SPOKEN_ORDINALS)) {
+    if (normalized.includes(word)) return n - 1;
+  }
+  return -1;
+};
+
+const tokenDistance = (a: string, b: string) => {
+  if (a === b) return 0;
+  if (!a.length || !b.length) return 99;
+  const m = a.length;
+  const n = b.length;
+  const row = Array.from({ length: n + 1 }, (_, i) => i);
+  for (let i = 1; i <= m; i++) {
+    let prev = i - 1;
+    row[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const tmp = row[j];
+      row[j] = a[i - 1] === b[j - 1] ? prev : Math.min(prev, row[j], row[j - 1]) + 1;
+      prev = tmp;
+    }
+  }
+  return row[n];
+};
+
+const findEmployeeMatch = (normalized: string, empList: any[]) => {
+  const n = normalizeSearch(normalized);
+  if (!n || !empList.length) return null;
+
+  const idx = extractSpokenIndex(n);
+  if (idx >= 0 && idx < empList.length) return empList[idx];
+
+  let found = empList.find((emp) => n.includes(normalizeSearch(emp.name)));
+  if (found) return found;
+
+  let best: any = null;
+  let bestScore = 0;
+  for (const emp of empList) {
+    const en = normalizeSearch(emp.name);
+    if (en.includes(n) && n.length >= 3) return emp;
+    const parts = en.split(" ").filter((p) => p.length > 2);
+    if (parts.some((p) => n.includes(p))) return emp;
+    const spoken = n.split(" ").filter((p) => p.length > 2);
+    let score = 0;
+    for (const s of spoken) {
+      for (const p of parts) {
+        if (s === p || s.includes(p) || p.includes(s)) score += 3;
+        else if (Math.min(s.length, p.length) >= 4 && tokenDistance(s, p) <= 1) score += 2;
+      }
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = emp;
+    }
+  }
+  return bestScore >= 2 ? best : null;
+};
+
+const findEppMatches = (normalized: string, eppList: any[]) => {
+  const n = normalizeSearch(normalized);
+  const idx = extractSpokenIndex(n);
+  if (idx >= 0 && idx < eppList.length) return [eppList[idx]];
+
+  const exact = eppList.filter((item) => {
+    const nItem = normalizeSearch(item.name);
+    const nCat = normalizeSearch(item.category || "");
+    return (nItem && n.includes(nItem)) || (nCat && nCat.length > 3 && n.includes(nCat));
+  });
+  if (exact.length) return exact;
+
+  const keywords = [
+    "guante", "guantes", "casco", "cascos", "bota", "botas", "borcegu",
+    "antiparra", "lente", "anteojo", "arnes", "protector", "tapon", "copa",
+    "barbijo", "mascara", "chaleco", "camisa", "pantalon",
+  ];
+  const matched: any[] = [];
+  for (const kw of keywords) {
+    if (!n.includes(kw)) continue;
+    const hit = eppList.find((item) => {
+      const itemNorm = normalizeSearch(item.name);
+      const catNorm = normalizeSearch(item.category || "");
+      return itemNorm.includes(kw) || catNorm.includes(kw);
+    });
+    if (hit && !matched.some((m) => m.id === hit.id)) matched.push(hit);
+  }
+  if (matched.length) return matched;
+
+  for (const item of eppList) {
+    const nItem = normalizeSearch(item.name);
+    const tokens = nItem.split(" ").filter((t) => t.length > 3);
+    if (tokens.some((t) => n.includes(t) || tokenDistance(n, t) <= 1)) return [item];
+  }
+  return [];
+};
+
 export function AIAssistantButton() {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -93,6 +252,7 @@ export function AIAssistantButton() {
     type: string;
     args: any;
   } | null>(null);
+  const [deliveryDraft, setDeliveryDraft] = useState<DeliveryDraft | null>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -114,11 +274,15 @@ export function AIAssistantButton() {
   const [eppItems, setEppItems] = useState<any[]>([]);
   const [locations, setLocations] = useState<any[]>([]);
   const [transfers, setTransfers] = useState<any[]>([]);
+  const [pendingDeliveries, setPendingDeliveries] = useState<any[]>([]);
 
   // Web Speech API Recognition Reference
   const recognitionRef = useRef<any>(null);
   const shouldKeepListeningRef = useRef(false);
   const transcriptBaseRef = useRef("");
+  const handleSendRef = useRef<(text?: string) => void>(() => {});
+  const autoSendTimerRef = useRef<number | null>(null);
+  const userStoppedVoiceRef = useRef(false);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -128,17 +292,19 @@ export function AIAssistantButton() {
     try {
       if (!companyId) return;
 
-      const [empRes, eppRes, locRes, trfRes] = await Promise.all([
+      const [empRes, eppRes, locRes, trfRes, delRes] = await Promise.all([
         supabase.from("employees").select("id, name, dni_cuil, job_title").eq("company_id", companyId).eq("status", "activo"),
         supabase.from("epp_items").select("id, name, stock, category, brand, type_model").eq("company_id", companyId),
         (supabase as any).from("locations").select("id, name, type, address, city, is_default, status").eq("company_id", companyId),
         (supabase as any).from("transfers").select("id, tracking_code, status, origin_location_id, destination_location_id, created_at").eq("company_id", companyId).order("created_at", { ascending: false }).limit(10),
+        supabase.from("epp_deliveries").select("id, status, quantity, employee_id, epp_item_id, created_at").eq("company_id", companyId).eq("status", "pendiente").order("created_at", { ascending: false }).limit(20),
       ]);
 
       if (empRes.data) setEmployees(empRes.data);
       if (eppRes.data) setEppItems(eppRes.data);
       if (locRes.data) setLocations(locRes.data);
       if (trfRes.data) setTransfers(trfRes.data);
+      if (delRes.data) setPendingDeliveries(delRes.data);
     } catch (e) {
       console.error("Error loading voice assistant context:", e);
     }
@@ -160,7 +326,6 @@ export function AIAssistantButton() {
 
       rec.onstart = () => {
         setIsRecording(true);
-        toast.info("Micrófono activo. Hablá todo lo que necesites y pulsá Finalizar dictado.");
       };
 
       rec.onresult = (event: any) => {
@@ -177,7 +342,16 @@ export function AIAssistantButton() {
         if (finalChunk) {
           transcriptBaseRef.current += finalChunk;
         }
-        setInput(transcriptBaseRef.current + interim);
+        const live = (transcriptBaseRef.current + interim).trim();
+        setInput(live);
+
+        if (finalChunk.trim().length >= 2) {
+          if (autoSendTimerRef.current) window.clearTimeout(autoSendTimerRef.current);
+          autoSendTimerRef.current = window.setTimeout(() => {
+            const spoken = transcriptBaseRef.current.trim();
+            if (spoken) handleSendRef.current(spoken);
+          }, 850);
+        }
       };
 
       rec.onerror = (event: any) => {
@@ -219,16 +393,22 @@ export function AIAssistantButton() {
   }, [companyId]);
 
   useEffect(() => {
-    if (!open && recognitionRef.current && shouldKeepListeningRef.current) {
+    if (!open && recognitionRef.current) {
       shouldKeepListeningRef.current = false;
-      recognitionRef.current.stop();
+      if (autoSendTimerRef.current) {
+        window.clearTimeout(autoSendTimerRef.current);
+        autoSendTimerRef.current = null;
+      }
+      try {
+        recognitionRef.current.stop();
+      } catch (_) {}
       setIsRecording(false);
     }
   }, [open]);
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages, isLoading, pendingAction]);
+  }, [messages, isLoading, pendingAction, deliveryDraft]);
 
   useEffect(() => {
     if (open && inputRef.current) {
@@ -244,7 +424,7 @@ export function AIAssistantButton() {
     trfList: any[],
     companyId: string,
     supervisorId: string
-  ): { success: boolean; response: string; pendingAction?: any } => {
+  ): { success: boolean; response: string; pendingAction?: any; deliveryDraft?: DeliveryDraft | null } => {
     const normalized = text.toLowerCase()
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
@@ -442,12 +622,32 @@ export function AIAssistantButton() {
     if (isGreeting) {
       return {
         success: true,
-        response: `👋 **¡Hola! Soy el Asistente Inteligente de IfsinRem (Ultra-Rápido)**\n\nPuedo ayudarte con cualquier consulta o acción del sistema en tiempo real:\n\n` +
-          `* 📍 **Sedes y Ubicaciones:** *"Cuántas sedes tenemos"*, *"Crear sede en Pilar"*\n` +
-          `* 📦 **Stock y Catálogo:** *"Cuánto stock hay de guantes"*, *"Crear EPP Casco 3M stock 50"*\n` +
-          `* 👷 **Operarios y Entregas:** *"Entregar guantes a Marcelo López"*, *"Nuevo operario Juan Pérez DNI 30123456"*\n` +
-          `* 🚚 **Transferencias y Recepciones:** *"Transferir 5 cascos a Obra Norte"*, *"Recibir transferencia TRF-..."*\n\n` +
-          `¿Qué te gustaría hacer?`
+        response: COMMANDS_HELP
+      };
+    }
+
+    const isPendingDeliveriesQuery =
+      normalized.includes("entregas pendientes") ||
+      normalized.includes("pendiente de firma") ||
+      normalized.includes("pendientes de firma") ||
+      normalized.includes("sin firmar") ||
+      normalized.includes("epp pendientes");
+
+    if (isPendingDeliveriesQuery) {
+      if (pendingDeliveries.length === 0) {
+        return {
+          success: true,
+          response: "✅ **No hay entregas pendientes de firma.** Todas las entregas registradas ya están firmadas."
+        };
+      }
+      const list = pendingDeliveries.slice(0, 12).map((d: any) => {
+        const emp = empList.find((e: any) => e.id === d.employee_id);
+        const item = eppList.find((i: any) => i.id === d.epp_item_id);
+        return `* ✍️ **${d.quantity || 1}x ${item?.name || "EPP"}** → **${emp?.name || "Operario"}**`;
+      }).join("\n");
+      return {
+        success: true,
+        response: `✍️ **Entregas pendientes de firma (${pendingDeliveries.length}):**\n\n${list}\n\nPodés ir a **Operarios** para firmar, o registrar una nueva con *"Entregar EPP"*.`
       };
     }
 
@@ -488,9 +688,7 @@ export function AIAssistantButton() {
 
     // CREATE TRANSFER
     if (normalized.includes("transferir") || normalized.includes("crear transferencia") || normalized.includes("mover stock")) {
-      let quantity = 1;
-      const numMatch = normalized.match(/\b\d+\b/);
-      if (numMatch) quantity = parseInt(numMatch[0], 10);
+      const quantity = extractSpokenQuantity(normalized, 1);
 
       // Match item
       const matchedEpp = eppList.find(item => {
@@ -543,9 +741,7 @@ export function AIAssistantButton() {
 
     // QUICK STOCK RECEPTION
     if (normalized.includes("ingreso de stock") || normalized.includes("ingreso de mercaderia") || normalized.includes("recibir mercaderia")) {
-      let quantity = 10;
-      const numMatch = normalized.match(/\b\d+\b/);
-      if (numMatch) quantity = parseInt(numMatch[0], 10);
+      const quantity = extractSpokenQuantity(normalized, 10);
 
       const matchedEpp = eppList.find(item => {
         const nItem = item.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -709,72 +905,23 @@ export function AIAssistantButton() {
       }
     }
 
-    // QUICK EPP DELIVERY (Enhanced Matcher)
-    const isDeliveryIntent = 
+    // QUICK EPP DELIVERY
+    const isDeliveryIntent =
       normalized.includes("entregar") ||
-      normalized.includes("entrega") ||
+      normalized.includes("entrega de epp") ||
+      normalized.includes("entrega epp") ||
       normalized.includes("entregue") ||
       normalized.includes("dar epp") ||
-      normalized.includes("dar") ||
+      normalized.includes("darle epp") ||
       normalized.includes("entregado") ||
-      normalized.includes("asignar") ||
-      normalized.includes("di ");
+      normalized.includes("asignar epp") ||
+      normalized.includes("asignar casco") ||
+      normalized.includes("asignar guante");
 
     if (isDeliveryIntent) {
-      // Find employee candidate (exact full name or substring)
-      let foundEmployee: any = null;
-      for (const emp of empList) {
-        const empNameNorm = emp.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-        if (normalized.includes(empNameNorm)) {
-          foundEmployee = emp;
-          break;
-        }
-      }
-
-      // If not exact full match, try name parts
-      if (!foundEmployee) {
-        for (const emp of empList) {
-          const parts = emp.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(" ");
-          for (const p of parts) {
-            if (p.length > 2 && normalized.includes(p)) {
-              foundEmployee = emp;
-              break;
-            }
-          }
-          if (foundEmployee) break;
-        }
-      }
-
-      // Find EPP candidate
-      let foundEpp: any = null;
-      for (const item of eppList) {
-        const itemNameNorm = item.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-        if (normalized.includes(itemNameNorm)) {
-          foundEpp = item;
-          break;
-        }
-      }
-
-      // Keywords fallback for EPP
-      if (!foundEpp) {
-        const keywords = [
-          "guante", "guantes", "casco", "cascos", "bota", "botas", "borcegu", "borceguies",
-          "antiparra", "antiparras", "lente", "lentes", "anteojo", "anteojos", "arnes",
-          "protector", "tapon", "tapones", "copa", "copas", "barbijo", "barbijos",
-          "mascara", "mascaras", "chaleco", "chalecos", "camisa", "pantalon", "ropa"
-        ];
-        for (const kw of keywords) {
-          if (normalized.includes(kw)) {
-            foundEpp = eppList.find(item => {
-              const itemNorm = item.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-              const catNorm = (item.category || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-              return itemNorm.includes(kw) || catNorm.includes(kw);
-            });
-            if (foundEpp) break;
-          }
-        }
-      }
-
+      const foundEmployee = findEmployeeMatch(normalized, empList);
+      const foundEpps = findEppMatches(normalized, eppList);
+      const foundEpp = foundEpps[0] || null;
       let quantity = 1;
       const numMatch = normalized.match(/\b\d+\b/);
       if (numMatch) quantity = parseInt(numMatch[0], 10);
@@ -782,43 +929,55 @@ export function AIAssistantButton() {
       if (foundEmployee && foundEpp) {
         return {
           success: true,
-          response: `📋 **Confirmar entrega de EPP**\n\n¿Confirmás el registro de esta entrega?\n\n* **${quantity}x ${foundEpp.name}** para **${foundEmployee.name}**\n\n*(Quedará registrado pendiente de firma digital)*`,
+          response: `📋 **Confirmar entrega de EPP**\n\n¿Confirmás registrar esta entrega?\n\n* **${quantity}x ${foundEpp.name}** para **${foundEmployee.name}**\n* Stock actual: ${foundEpp.stock ?? 0} un.\n\nQueda **pendiente de firma** del operario.`,
           pendingAction: {
             type: "quick_epp_delivery",
             args: {
               employee_id: foundEmployee.id,
-              epp_item_ids: [foundEpp.id],
-              quantities: [quantity],
-              notes: `Entregado por comando de voz/IA`
+              epp_item_ids: foundEpps.map((i: any) => i.id),
+              quantities: foundEpps.map(() => quantity),
+              notes: "Entregado por comando de voz/IA"
             }
           }
         };
       }
 
-      if (foundEmployee && !foundEpp) {
-        const defaultEpp = eppList[0];
-        if (defaultEpp) {
-          return {
-            success: true,
-            response: `📋 **Confirmar entrega de EPP**\n\nDetecté al operario **${foundEmployee.name}**. ¿Confirmás la entrega de **${quantity}x ${defaultEpp.name}**?`,
-            pendingAction: {
-              type: "quick_epp_delivery",
-              args: {
-                employee_id: foundEmployee.id,
-                epp_item_ids: [defaultEpp.id],
-                quantities: [quantity],
-                notes: `Entregado por comando de voz/IA`
-              }
-            }
-          };
-        }
-      }
+      const draft: DeliveryDraft = {
+        employee_id: foundEmployee?.id,
+        employee_name: foundEmployee?.name,
+        epp_item_id: foundEpp?.id,
+        epp_name: foundEpp?.name,
+        quantity
+      };
 
-      if (!foundEmployee) {
-        const empListPreview = empList.slice(0, 5).map((e: any) => `* 👷 **${e.name}** (${e.job_title || 'General'})`).join('\n');
+      if (!empList.length) {
         return {
           success: true,
-          response: `📋 **Entregar EPP**\n\n¿A qué operario le vas a entregar equipamiento? Podés dictar o escribir su nombre (ej: *"Entregar casco a [Nombre]"*) o elegir entre:\n\n${empListPreview || "*(Cargá operarios en la sección Operarios primero)*"}`
+          response: "📋 **Entregar EPP**\n\nNo hay operarios activos. Primero da de alta uno: *\"Nuevo operario Juan Pérez DNI 30123456\"*."
+        };
+      }
+
+      if (!foundEmployee && !foundEpp) {
+        return {
+          success: true,
+          response: "📋 **Entregar EPP**\n\nElegí el **operario** tocando un botón o escribiendo el nombre. Después elegís el EPP y la cantidad.",
+          deliveryDraft: draft
+        };
+      }
+
+      if (foundEmployee && !foundEpp) {
+        return {
+          success: true,
+          response: `📋 **Entregar EPP a ${foundEmployee.name}**\n\nElegí el **elemento** tocando un botón o escribiendo el nombre (ej: casco, guantes).`,
+          deliveryDraft: draft
+        };
+      }
+
+      if (!foundEmployee && foundEpp) {
+        return {
+          success: true,
+          response: `📋 **Entregar ${quantity}x ${foundEpp.name}**\n\n¿A qué **operario** se lo entregamos? Tocá un nombre o escribiló.`,
+          deliveryDraft: draft
         };
       }
     }
@@ -827,6 +986,50 @@ export function AIAssistantButton() {
       success: false,
       response: ""
     };
+  };
+
+  const buildDeliveryConfirmation = (draft: DeliveryDraft) => {
+    if (!draft.employee_id || !draft.epp_item_id) return null;
+    const item = eppItems.find((i) => i.id === draft.epp_item_id);
+    return {
+      response: `📋 **Confirmar entrega de EPP**\n\n¿Confirmás registrar esta entrega?\n\n* **${draft.quantity}x ${draft.epp_name}** para **${draft.employee_name}**\n* Stock actual: ${item?.stock ?? 0} un.\n\nQueda **pendiente de firma** del operario.`,
+      pendingAction: {
+        type: "quick_epp_delivery",
+        args: {
+          employee_id: draft.employee_id,
+          epp_item_ids: [draft.epp_item_id],
+          quantities: [draft.quantity],
+          notes: "Entregado por comando de voz/IA"
+        }
+      }
+    };
+  };
+
+  const applyDeliveryDraft = (patch: Partial<DeliveryDraft>) => {
+    const next: DeliveryDraft = {
+      quantity: deliveryDraft?.quantity || 1,
+      ...deliveryDraft,
+      ...patch,
+    };
+    const ready = buildDeliveryConfirmation(next);
+    if (ready) {
+      setDeliveryDraft(null);
+      setPendingAction(ready.pendingAction);
+      setMessages((msgs) => [...msgs, { role: "assistant", content: ready.response }]);
+      return;
+    }
+    setDeliveryDraft(next);
+    if (patch.employee_id && !next.epp_item_id) {
+      setMessages((msgs) => [
+        ...msgs,
+        { role: "assistant", content: `📋 Operario: **${next.employee_name}**. Dictá el **EPP** (casco, guantes, botas…) o tocá un botón.` }
+      ]);
+    } else if (patch.epp_item_id && !next.employee_id) {
+      setMessages((msgs) => [
+        ...msgs,
+        { role: "assistant", content: `📋 Ítem: **${next.quantity}x ${next.epp_name}**. Dictá el **nombre del operario** o tocá un botón.` }
+      ]);
+    }
   };
 
   const executePendingAction = async (actionToExecute?: { type: string; args: any }) => {
@@ -913,45 +1116,33 @@ export function AIAssistantButton() {
         ]);
       } else if (action.type === "quick_epp_delivery") {
         const { employee_id, epp_item_ids, quantities = [], notes } = action.args;
-
+        const emp = employees.find((e) => e.id === employee_id);
         const results = [];
+
         for (let idx = 0; idx < epp_item_ids.length; idx++) {
           const eppId = epp_item_ids[idx];
           const qty = Number(quantities[idx]) || 1;
+          const epp = eppItems.find((i) => i.id === eppId);
 
-          const { data: epp } = await supabase
-            .from("epp_items")
-            .select("id, name, stock")
-            .eq("id", eppId)
-            .single();
-
-          if (!epp) {
-            results.push(`❌ EPP con ID ${eppId} no encontrado.`);
-            continue;
-          }
-
-          const { error } = await supabase
-            .from("epp_deliveries")
-            .insert({
-              company_id: companyId,
+          try {
+            await addEPPDelivery(companyId, {
               employee_id,
               epp_item_id: eppId,
               quantity: qty,
+              delivery_date: new Date().toISOString().split("T")[0],
               supervisor_id: user.id,
               status: "pendiente",
-              notes: notes || `Entregado por comando de voz/IA`
+              notes: notes || "Entregado por comando de voz/IA",
             });
 
-          if (error) {
-            results.push(`❌ Error al registrar entrega de ${epp.name}: ${error.message}`);
-          } else {
-            const newStock = Math.max(0, epp.stock - qty);
-            await supabase
-              .from("epp_items")
-              .update({ stock: newStock })
-              .eq("id", eppId);
+            if (epp) {
+              const newStock = Math.max(0, (epp.stock || 0) - qty);
+              await supabase.from("epp_items").update({ stock: newStock }).eq("id", eppId);
+            }
 
-            results.push(`✅ **${qty}x ${epp.name}** registrado con éxito (pendiente de firma).`);
+            results.push(`✅ **${qty}x ${epp?.name || "EPP"}** entregado a **${emp?.name || "operario"}** (pendiente de firma).`);
+          } catch (err: any) {
+            results.push(`❌ Error al registrar ${epp?.name || "EPP"}: ${err?.message || "Error"}`);
           }
         }
 
@@ -959,9 +1150,11 @@ export function AIAssistantButton() {
           ...prev,
           {
             role: "assistant",
-            content: `📋 **Resultado de la entrega:**\n\n${results.join("\n")}`
+            content: `📋 **Entrega registrada**\n\n${results.join("\n")}\n\nPara firmar, abrí [Operarios](/operarios) y tocá la entrega pendiente.`
           }
         ]);
+        toast.success("Entrega de EPP registrada. Pendiente de firma.");
+        setDeliveryDraft(null);
       } else if (action.type === "update_employee") {
         const { employee_id, dni_cuil, job_title, phone, status } = action.args;
         const updates: any = {};
@@ -1100,9 +1293,9 @@ export function AIAssistantButton() {
       queryClient.invalidateQueries({ queryKey: ["transfers"] });
       queryClient.invalidateQueries({ queryKey: ["inventory"] });
       window.dispatchEvent(new CustomEvent("epp-data-changed"));
-      
-      // Clear pending action
+      await loadContextData();
       setPendingAction(null);
+      setDeliveryDraft(null);
     } catch (error) {
       console.error("Error executing pending action:", error);
       toast.error(error instanceof Error ? error.message : "Error al procesar la acción");
@@ -1119,34 +1312,80 @@ export function AIAssistantButton() {
     const text = (overrideInput ?? input).trim();
     if (!text || isLoading) return;
 
+    if (autoSendTimerRef.current) {
+      window.clearTimeout(autoSendTimerRef.current);
+      autoSendTimerRef.current = null;
+    }
+
     setInput("");
     transcriptBaseRef.current = "";
 
-    if (isRecording) {
-      shouldKeepListeningRef.current = false;
-      try {
-        recognitionRef.current?.stop();
-      } catch (_) {}
-      setIsRecording(false);
-    }
-
     const userMsg: Message = { role: "user", content: text };
     setMessages((prev) => [...prev, userMsg]);
+
+    if (deliveryDraft && !pendingAction) {
+      const normalized = normalizeSearch(text);
+      const isCancel =
+        normalized === "no" ||
+        normalized.includes("cancelar") ||
+        normalized.includes("cancela") ||
+        normalized.includes("olvidate") ||
+        normalized.includes("salir");
+      if (isCancel) {
+        setDeliveryDraft(null);
+        setMessages((prev) => [
+          ...prev,
+          { role: "assistant", content: "❌ Entrega cancelada. Dictá otro comando cuando quieras." }
+        ]);
+        return;
+      }
+
+      const qty = extractSpokenQuantity(normalized, deliveryDraft.quantity);
+      const qtyChanged = qty !== deliveryDraft.quantity;
+      const emp = deliveryDraft.employee_id ? null : findEmployeeMatch(normalized, employees);
+      const eppHits = deliveryDraft.epp_item_id ? [] : findEppMatches(normalized, eppItems);
+      const epp = eppHits[0];
+
+      if (emp || epp || qtyChanged) {
+        applyDeliveryDraft({
+          ...(emp ? { employee_id: emp.id, employee_name: emp.name } : {}),
+          ...(epp ? { epp_item_id: epp.id, epp_name: epp.name } : {}),
+          quantity: qty,
+        });
+        return;
+      }
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content: deliveryDraft.employee_id
+            ? `No reconocí el EPP. Dictá el nombre (casco, guantes…) o decí *opción 1*.`
+            : `No reconocí al operario. Dictá el nombre o decí *el primero* / *opción 2*.`
+        }
+      ]);
+      return;
+    }
 
     if (pendingAction) {
       const normalized = text.toLowerCase()
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, ""); // remove accents
 
-      const isConfirm = normalized === "si" || 
-                         normalized === "sí" || 
-                         normalized.includes("confirmar") || 
-                         normalized.includes("dale") || 
-                         normalized.includes("aceptar") || 
-                         normalized.includes("guardar") || 
-                         normalized.includes("ok") || 
+      const isConfirm = normalized === "si" ||
+                         normalized === "sí" ||
+                         normalized === "ok" ||
+                         normalized.includes("confirmar") ||
+                         normalized.includes("confirmo") ||
+                         normalized.includes("confirmado") ||
+                         normalized.includes("dale") ||
+                         normalized.includes("aceptar") ||
+                         normalized.includes("guardar") ||
                          normalized.includes("aprobar") ||
-                         normalized.includes("correcto");
+                         normalized.includes("correcto") ||
+                         normalized.includes("listo") ||
+                         normalized.includes("afirmativo") ||
+                         normalized.includes("registrar");
                          
       const isCancel = normalized === "no" || 
                         normalized.includes("cancelar") || 
@@ -1158,12 +1397,13 @@ export function AIAssistantButton() {
         await executePendingAction();
       } else if (isCancel) {
         setPendingAction(null);
+        setDeliveryDraft(null);
         setMessages((prev) => [
           ...prev,
-          { role: "assistant", content: "❌ Operación cancelada. ¿En qué más te puedo ayudar?" }
+          { role: "assistant", content: "❌ Operación cancelada. Dictá otro comando cuando quieras." }
         ]);
       } else {
-        const warnText = "⚠️ Tenés una acción pendiente de confirmación. Por favor, decime sí para confirmar o no para cancelar (o usá los botones abajo).";
+        const warnText = "⚠️ Tenés una acción pendiente. Dictá **sí** para confirmar o **no** para cancelar.";
         setMessages((prev) => [
           ...prev,
           { 
@@ -1194,6 +1434,12 @@ export function AIAssistantButton() {
 
       if (localResult.success) {
         setMessages((prev) => [...prev, { role: "assistant", content: localResult.response }]);
+        if (localResult.deliveryDraft) {
+          setDeliveryDraft(localResult.deliveryDraft);
+          setPendingAction(null);
+        } else if (!localResult.pendingAction) {
+          setDeliveryDraft(null);
+        }
         if (localResult.pendingAction) {
           if (localResult.pendingAction.type === "add_epp_item" && !canManageInventory) {
             setMessages((prev) => [
@@ -1202,6 +1448,7 @@ export function AIAssistantButton() {
             ]);
           } else {
             setPendingAction(localResult.pendingAction);
+            setDeliveryDraft(null);
           }
         }
         setIsLoading(false);
@@ -1231,6 +1478,10 @@ export function AIAssistantButton() {
     }
   };
 
+  handleSendRef.current = (spoken?: string) => {
+    void handleSend(spoken);
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -1238,38 +1489,115 @@ export function AIAssistantButton() {
     }
   };
 
+  const startListening = () => {
+    if (!recognitionRef.current) return;
+    userStoppedVoiceRef.current = false;
+    shouldKeepListeningRef.current = true;
+    try {
+      recognitionRef.current.start();
+    } catch (_) {
+      /* already started */
+    }
+  };
+
+  const stopListening = (submitPending = false) => {
+    userStoppedVoiceRef.current = true;
+    shouldKeepListeningRef.current = false;
+    if (autoSendTimerRef.current) {
+      window.clearTimeout(autoSendTimerRef.current);
+      autoSendTimerRef.current = null;
+    }
+    try {
+      recognitionRef.current?.stop();
+    } catch (_) {}
+    setIsRecording(false);
+    const leftover = transcriptBaseRef.current.trim();
+    if (submitPending && leftover) {
+      void handleSend(leftover);
+    }
+  };
+
+  useEffect(() => {
+    if (!open || userStoppedVoiceRef.current) return;
+    if ((deliveryDraft || pendingAction) && recognitionRef.current) {
+      startListening();
+    }
+  }, [open, deliveryDraft, pendingAction]);
+
   const handleVoiceToggle = () => {
     if (!recognitionRef.current) {
-      toast.error("Tu navegador no admite dictado por voz. Podés escribir el pedido o abrir el chat en Chrome o Edge.");
+      toast.error("Tu navegador no admite dictado por voz. Usá Chrome o Edge, o escribí el pedido.");
       return;
     }
 
     if (isRecording) {
-      shouldKeepListeningRef.current = false;
-      recognitionRef.current.stop();
-      setIsRecording(false);
-      if (transcriptBaseRef.current.trim()) {
-        toast.success("Dictado finalizado");
-      }
+      stopListening(true);
     } else {
-      shouldKeepListeningRef.current = true;
       transcriptBaseRef.current = input;
-      try {
-        recognitionRef.current.start();
-      } catch (e) {
-        shouldKeepListeningRef.current = false;
-        console.error(e);
-      }
+      startListening();
+      toast.info(
+        deliveryDraft
+          ? (deliveryDraft.employee_id ? "Escuchando el EPP… dictá el elemento." : "Escuchando… dictá el nombre del operario.")
+          : pendingAction
+            ? "Escuchando… dictá sí para confirmar o no para cancelar."
+            : "Escuchando. Dictá el comando: por ejemplo, entregar dos cascos a Juan."
+      );
     }
   };
 
-  const quickQuestions = [
-    { label: "📋 Entregar EPP a un operario", message: "Entregar EPP" },
-    { label: "➕ Crear un EPP", message: "Crear EPP casco de seguridad stock 0" },
-    { label: "📦 Consultar stock de inventario", message: "¿Cuánto stock de EPP hay disponible?" },
-    { label: "👷 Ver operarios activos", message: "¿Qué operarios están registrados en obra?" },
-    { label: "📍 Sedes y depósitos", message: "¿Cuáles son las sedes y depósitos de la empresa?" },
-  ];
+  const DeliveryPicker = () => {
+    if (!deliveryDraft || pendingAction) return null;
+    const showEmployees = !deliveryDraft.employee_id;
+    const showItems = Boolean(deliveryDraft.employee_id) && !deliveryDraft.epp_item_id;
+    const showQty = Boolean(deliveryDraft.employee_id && deliveryDraft.epp_item_id);
+
+    return (
+      <div className="mt-1 space-y-2">
+        {showEmployees && (
+          <div className="flex flex-wrap gap-1.5">
+            {employees.slice(0, 12).map((emp) => (
+              <button
+                key={emp.id}
+                type="button"
+                onClick={() => applyDeliveryDraft({ employee_id: emp.id, employee_name: emp.name })}
+                className="text-[11px] px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-200 hover:border-emerald-500/50 hover:text-white"
+              >
+                👷 {emp.name}
+              </button>
+            ))}
+          </div>
+        )}
+        {showItems && (
+          <div className="flex flex-wrap gap-1.5">
+            {eppItems.slice(0, 12).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => applyDeliveryDraft({ epp_item_id: item.id, epp_name: item.name })}
+                className="text-[11px] px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-200 hover:border-emerald-500/50 hover:text-white"
+              >
+                {item.name} ({item.stock ?? 0})
+              </button>
+            ))}
+          </div>
+        )}
+        {showQty && (
+          <div className="flex flex-wrap gap-1.5">
+            {[1, 2, 3, 5, 10].map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => applyDeliveryDraft({ quantity: n })}
+                className="text-[11px] px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-200 hover:border-emerald-500/50"
+              >
+                {n} un.
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   const MarkdownComponents = {
     a: ({ href, children }: { href?: string; children?: React.ReactNode }) => {
@@ -1336,6 +1664,7 @@ export function AIAssistantButton() {
                   onClick={() => {
                     setMessages([]);
                     setPendingAction(null);
+                    setDeliveryDraft(null);
                   }}
                   className="text-xs text-slate-400 hover:text-white hover:bg-slate-800/80 rounded-lg px-2.5 h-8 border border-slate-800 font-medium transition-colors"
                 >
@@ -1358,26 +1687,30 @@ export function AIAssistantButton() {
                   </div>
                   <h3 className="font-bold text-white text-base">¡Hola! ¿Qué necesitás gestionar hoy?</h3>
                   <p className="text-xs text-slate-400 leading-relaxed">
-                  Podés dictar con el micrófono o escribir para registrar EPP, consultar stock, gestionar entregas y dar de alta operarios. Cada cambio se confirma antes de guardarse.
+                    Dictá o tocá un comando. El paso a paso de entrega también se completa por voz: operario → EPP → “sí”.
                   </p>
                 </div>
 
-                <div className="space-y-2.5 pt-2">
-                  <p className="text-[11px] font-mono font-bold text-slate-400 uppercase tracking-wider text-center">
-                    Acciones Rápidas
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {quickQuestions.map((q) => (
-                      <button
-                        key={q.label}
-                        className="text-left text-xs bg-slate-900/80 hover:bg-slate-850 border border-slate-800 hover:border-emerald-500/40 text-slate-300 hover:text-white rounded-xl p-3 transition-all flex items-center justify-between group shadow-sm"
-                        onClick={() => handleSend(q.message)}
-                      >
-                        <span className="font-medium">{q.label}</span>
-                        <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-400 group-hover:translate-x-0.5 transition-all shrink-0 ml-1.5" />
-                      </button>
-                    ))}
-                  </div>
+                <div className="space-y-3 pt-1">
+                  {["Entregas", "Inventario", "Personas", "Logística"].map((group) => (
+                    <div key={group} className="space-y-1.5">
+                      <p className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider px-0.5">
+                        {group}
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                        {EXECUTABLE_COMMANDS.filter((q) => q.group === group).map((q) => (
+                          <button
+                            key={q.label}
+                            className="text-left text-xs bg-slate-900/80 hover:bg-slate-850 border border-slate-800 hover:border-emerald-500/40 text-slate-300 hover:text-white rounded-xl px-3 py-2.5 transition-all flex items-center justify-between group shadow-sm"
+                            onClick={() => handleSend(q.message)}
+                          >
+                            <span className="font-medium">{q.icon} {q.label}</span>
+                            <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-400 group-hover:translate-x-0.5 transition-all shrink-0 ml-1.5" />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             ) : (
@@ -1412,6 +1745,27 @@ export function AIAssistantButton() {
                   </div>
                 )}
 
+                {deliveryDraft && !pendingAction && !isLoading && (
+                  <div className="p-3 bg-slate-900 border border-emerald-700/30 rounded-2xl space-y-2">
+                    <p className="text-[11px] font-bold text-emerald-400">
+                      {deliveryDraft.employee_id
+                        ? `Operario: ${deliveryDraft.employee_name} — dictá el EPP o tocá uno`
+                        : "Dictá el nombre del operario o tocá un botón"}
+                    </p>
+                    <p className="text-[10px] text-slate-500">
+                      También sirve: “el primero”, “opción 2”, “dos unidades”.
+                    </p>
+                    <DeliveryPicker />
+                    <button
+                      type="button"
+                      className="text-[11px] text-slate-500 hover:text-slate-300"
+                      onClick={() => setDeliveryDraft(null)}
+                    >
+                      Cancelar entrega
+                    </button>
+                  </div>
+                )}
+
                 {/* Pending Action Card */}
                 {pendingAction && !isLoading && (
                   <div className="p-4 bg-slate-900 border border-emerald-700/40 rounded-2xl space-y-3 shadow-md">
@@ -1421,7 +1775,7 @@ export function AIAssistantButton() {
                     </div>
 
                     <p className="text-xs text-slate-300 leading-relaxed font-medium">
-                      ¿Confirmás que querés guardar esta operación en la base de datos de la empresa?
+                      Dictá <strong>sí</strong> / <strong>confirmar</strong> para guardar, o <strong>no</strong> para cancelar.
                     </p>
 
                     <div className="flex gap-2 pt-1">
@@ -1430,11 +1784,12 @@ export function AIAssistantButton() {
                         className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2 rounded-xl border-0 h-9 shadow-md shadow-emerald-600/20 flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <Check className="w-4 h-4" />
-                        <span>Sí, confirmar y registrar</span>
+                        <span>{pendingAction.type === "quick_epp_delivery" ? "Registrar entrega" : "Sí, confirmar y registrar"}</span>
                       </Button>
                       <Button
                         onClick={() => {
                           setPendingAction(null);
+                          setDeliveryDraft(null);
                           setMessages((prev) => [
                             ...prev,
                             { role: "assistant", content: "❌ Operación cancelada. ¿En qué más te puedo ayudar?" }
@@ -1463,9 +1818,15 @@ export function AIAssistantButton() {
               <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-medium animate-pulse">
                 <span className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-rose-400 animate-ping" />
-                  <span>Escuchando tu voz... Hablá libremente</span>
+                  <span>
+                    {deliveryDraft
+                      ? (deliveryDraft.employee_id ? "Dictá el EPP… (casco, guantes, opción 1)" : "Dictá el operario… (nombre o el primero)")
+                      : pendingAction
+                        ? "Dictá sí para confirmar o no para cancelar"
+                        : "Escuchando… dictá el comando y esperá un segundo"}
+                  </span>
                 </span>
-                <span className="text-[10px] font-mono text-rose-400">Pulsá Enviar o el micrófono al terminar</span>
+                <span className="text-[10px] font-mono text-rose-400">El micrófono envía solo al terminar la frase</span>
               </div>
             )}
 
@@ -1490,7 +1851,15 @@ export function AIAssistantButton() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder={isRecording ? "Dictando... habla ahora" : "Escribí o dictá: 'Crear EPP casco 3M, stock 20'..."}
+                placeholder={
+                  isRecording
+                    ? (deliveryDraft
+                      ? (deliveryDraft.employee_id ? "Dictá el EPP…" : "Dictá el operario…")
+                      : pendingAction
+                        ? "Dictá sí o no…"
+                        : "Dictando… hablá ahora")
+                    : "Ej: Entregar dos guantes a Juan Pérez"
+                }
                 disabled={isLoading}
                 className="h-11 rounded-xl border-slate-800 bg-[#0b1122] text-white text-sm focus-visible:ring-emerald-500/30 focus-visible:border-emerald-500/50 placeholder:text-slate-500"
               />

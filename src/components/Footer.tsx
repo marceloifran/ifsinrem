@@ -9,7 +9,7 @@ const Footer = () => {
   const iproupUrl = "https://www.iproup.com/startups/71259-startup-saltena-digitaliza-entregas-de-elementos-de-seguridad-y-se-expande-por-el-mundo";
 
   return (
-    <footer className="bg-black text-slate-400 font-sans border-t border-slate-900 py-16">
+    <footer className="bg-[#050807] text-slate-400 font-sans border-t border-emerald-950/40 py-16">
       <div className="container mx-auto px-4 sm:px-8 max-w-6xl">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start justify-between">
           
@@ -22,7 +22,7 @@ const Footer = () => {
                 <img src="/logo.png" alt="IfsinRem Logo" className="h-full w-full object-cover rounded-xl" />
               </div>
               <span className="text-2xl font-bold text-white tracking-tight">
-                ifsin<span className="text-emerald-400">rem</span>
+                ifsin<span className="text-[#6CCF63] font-extrabold">rem</span>
               </span>
             </div>
 

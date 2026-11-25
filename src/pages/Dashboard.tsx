@@ -253,7 +253,7 @@ export default function Dashboard() {
           <div className="flex flex-wrap items-center gap-2.5">
             <Button
               onClick={() => setIsNewTransferOpen(true)}
-              className="gap-2 bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs sm:text-sm h-10 px-4 rounded-xl shadow-sm"
+              className="gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm h-10 px-4 rounded-xl shadow-sm"
             >
               <Truck className="w-4 h-4" />
               {t('dash.newDispatch')}
@@ -310,13 +310,13 @@ export default function Dashboard() {
           {/* KPI 1: Sedes Físicas */}
           <div
             onClick={() => navigate("/ubicaciones")}
-            className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm hover:border-purple-500/40 hover:shadow-md transition-all cursor-pointer group"
+            className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm hover:border-emerald-500/40 hover:shadow-md transition-all cursor-pointer group"
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                 {t('dash.sitesAndWorks')}
               </span>
-              <div className="p-2 rounded-xl bg-purple-500/10 text-purple-400 group-hover:scale-110 transition-transform">
+              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform">
                 <Building2 className="w-4 h-4" />
               </div>
             </div>
@@ -328,7 +328,7 @@ export default function Dashboard() {
               )}
               <span className="text-xs text-muted-foreground">{t('dash.pointsInNetwork')}</span>
             </div>
-            <div className="mt-2 text-[11px] text-purple-400 font-medium flex items-center gap-1">
+            <div className="mt-2 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
               {t('dash.viewSiteNetwork')} <ChevronRight className="w-3 h-3" />
             </div>
           </div>
@@ -342,7 +342,7 @@ export default function Dashboard() {
               <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                 {t('dash.distributedStock')}
               </span>
-              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 group-hover:scale-110 transition-transform">
+              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform">
                 <Boxes className="w-4 h-4" />
               </div>
             </div>
@@ -354,7 +354,7 @@ export default function Dashboard() {
               )}
               <span className="text-xs text-muted-foreground">{t('dash.totalUnits')}</span>
             </div>
-            <div className="mt-2 text-[11px] text-emerald-400 font-medium flex items-center gap-1">
+            <div className="mt-2 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
               {t('dash.viewInventoryBySite')} <ChevronRight className="w-3 h-3" />
             </div>
           </div>
@@ -362,13 +362,13 @@ export default function Dashboard() {
           {/* KPI 3: En Tránsito */}
           <div
             onClick={() => navigate("/transferencias")}
-            className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm hover:border-purple-500/40 hover:shadow-md transition-all cursor-pointer group"
+            className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm hover:border-emerald-500/40 hover:shadow-md transition-all cursor-pointer group"
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                 {t('dash.inTransit')}
               </span>
-              <div className="p-2 rounded-xl bg-purple-500/10 text-purple-400 group-hover:scale-110 transition-transform">
+              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform">
                 <Truck className="w-4 h-4" />
               </div>
             </div>
@@ -380,7 +380,7 @@ export default function Dashboard() {
               )}
               <span className="text-xs text-muted-foreground">{t('dash.travelingOnRoute')}</span>
             </div>
-            <div className="mt-2 text-[11px] text-purple-400 font-medium flex items-center gap-1">
+            <div className="mt-2 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
               {t('dash.monitorDispatches')} <ChevronRight className="w-3 h-3" />
             </div>
           </div>
@@ -455,7 +455,7 @@ export default function Dashboard() {
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-bold text-base text-foreground flex items-center gap-2">
-                    <Truck className="w-5 h-5 text-purple-400" />
+                    <Truck className="w-5 h-5 text-emerald-500 dark:text-emerald-400" />
                     {t('dash.dispatchesAndTransfers')}
                   </h3>
                   <p className="text-xs text-muted-foreground">
@@ -467,7 +467,7 @@ export default function Dashboard() {
                   variant="ghost"
                   size="sm"
                   onClick={() => navigate("/transferencias")}
-                  className="text-xs gap-1 text-purple-400 hover:text-purple-300"
+                  className="text-xs gap-1 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500"
                 >
                   {t('dash.viewAll')} <ArrowRight className="w-3.5 h-3.5" />
                 </Button>
@@ -475,7 +475,7 @@ export default function Dashboard() {
 
               {kpis.inTransitList.length === 0 ? (
                 <div className="bg-background/40 border border-dashed border-border rounded-xl p-6 text-center">
-                  <CheckCircle2 className="w-7 h-7 text-emerald-400 mx-auto mb-2" />
+                  <CheckCircle2 className="w-7 h-7 text-emerald-500 dark:text-emerald-400 mx-auto mb-2" />
                   <p className="text-sm font-semibold text-foreground">{t('dash.noInTransit')}</p>
                   <p className="text-xs text-muted-foreground mt-0.5">{t('dash.noInTransitDesc')}</p>
                 </div>
@@ -484,19 +484,19 @@ export default function Dashboard() {
                   {kpis.inTransitList.slice(0, 3).map((trf) => (
                     <div
                       key={trf.id}
-                      className="bg-background border border-border rounded-xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 hover:border-purple-500/40 transition-colors"
+                      className="bg-background border border-border rounded-xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 hover:border-emerald-500/40 transition-colors"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold text-xs text-purple-400">{trf.tracking_code}</span>
-                          <span className="text-[10px] bg-purple-500/10 text-purple-400 border border-purple-500/20 px-2 py-0.5 rounded-full font-semibold">
+                          <span className="font-mono font-bold text-xs text-emerald-600 dark:text-emerald-400">{trf.tracking_code}</span>
+                          <span className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full font-semibold">
                             {t('dash.inTransitBadge')}
                           </span>
                         </div>
                         <div className="flex items-center gap-2 text-xs text-foreground font-medium">
                           <span>{trf.origin_location_name}</span>
                           <ArrowRight className="w-3 h-3 text-muted-foreground" />
-                          <span className="text-emerald-400">{trf.destination_location_name}</span>
+                          <span className="text-emerald-600 dark:text-emerald-400">{trf.destination_location_name}</span>
                         </div>
                         <span className="text-[11px] text-muted-foreground block">
                           {trf.items?.length || 0} ítems ({trf.total_units_dispatched || 0} unidades) {trf.transport_carrier ? `· ${trf.transport_carrier}` : ""}
@@ -596,7 +596,7 @@ export default function Dashboard() {
                             <Button
                               size="sm"
                               onClick={() => handleSignClick(del)}
-                              className="h-8 text-xs bg-amber-600 hover:bg-amber-500 text-white font-semibold gap-1"
+                              className="h-8 text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-semibold gap-1"
                             >
                               <FileSignature className="w-3.5 h-3.5" /> {t('dash.signOnSite')}
                             </Button>
@@ -614,8 +614,8 @@ export default function Dashboard() {
           <div className="space-y-6">
             {/* 1. Critical Stock Alert */}
             {stockAlerts.length > 0 && (
-              <div className="bg-card border border-amber-500/30 rounded-2xl p-5 shadow-sm space-y-3">
-                <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
+              <div className="bg-card border border-emerald-500/30 rounded-2xl p-5 shadow-sm space-y-3">
+                <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
                   <AlertTriangle className="w-4 h-4" />
                   {t('dash.minStockAlert')}
                 </div>
@@ -629,7 +629,7 @@ export default function Dashboard() {
                       className="bg-background/80 p-2.5 rounded-xl border border-border flex items-center justify-between text-xs"
                     >
                       <span className="font-semibold text-foreground truncate">{item.name}</span>
-                      <span className="font-mono font-bold text-amber-400 shrink-0 ml-2">
+                      <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 shrink-0 ml-2">
                         {item.stock} u.
                       </span>
                     </div>
@@ -642,14 +642,14 @@ export default function Dashboard() {
             <div className="bg-card border border-border rounded-2xl p-5 shadow-sm space-y-3">
               <div className="flex items-center justify-between">
                 <h4 className="font-bold text-sm text-foreground flex items-center gap-1.5">
-                  <Building2 className="w-4 h-4 text-purple-400" />
+                  <Building2 className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
                   {t('dash.siteNetwork')}
                 </h4>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => navigate("/ubicaciones")}
-                  className="h-7 text-xs text-purple-400 hover:text-purple-300 p-0"
+                  className="h-7 text-xs text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 p-0"
                 >
                   {t('dash.manage')}
                 </Button>
@@ -676,7 +676,7 @@ export default function Dashboard() {
             <div className="bg-card border border-border rounded-2xl p-5 shadow-sm space-y-3">
               <div className="flex items-center justify-between">
                 <h4 className="font-bold text-sm text-foreground flex items-center gap-1.5">
-                  <History className="w-4 h-4 text-amber-400" />
+                  <History className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
                   {t('dash.recentActivity')}
                 </h4>
                 <Button

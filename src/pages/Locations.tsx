@@ -261,7 +261,7 @@ export default function Locations() {
               onClick={() => navigate("/transferencias")}
               className="gap-2 border-border hover:bg-accent"
             >
-              <Truck className="w-4 h-4 text-purple-400" />
+              <Truck className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
               {t('loc.transfersBtn')}
             </Button>
             {canManageLocations && (
@@ -281,7 +281,7 @@ export default function Locations() {
           <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{t('loc.totalSites')}</span>
-              <Building2 className="w-5 h-5 text-purple-400" />
+              <Building2 className="w-5 h-5 text-emerald-500 dark:text-emerald-400" />
             </div>
             <div className="mt-2 flex items-baseline gap-2">
               {isLoading ? (
@@ -422,7 +422,7 @@ export default function Locations() {
                             </h3>
                             {loc.is_default && (
                               <span title={language === 'en' ? "Main Facility" : "Sede Principal"} className="inline-flex">
-                                <ShieldCheck className="w-4 h-4 text-purple-400" />
+                                <ShieldCheck className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
                               </span>
                             )}
                           </div>
