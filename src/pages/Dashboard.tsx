@@ -1,8 +1,16 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
+import {
+  Button as HeroButton,
+  Card,
+  CardBody,
+  CardHeader,
+  Chip,
+} from "@heroui/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -153,9 +161,9 @@ export default function Dashboard() {
       setQuantity(1);
       setNotes("");
       await queryClient.invalidateQueries({ queryKey: eppKeys.all });
-    } catch (err: any) {
+    } catch (err) {
       console.error("Error al registrar entrega EPP:", err);
-      toast.error(err.message || "Error al crear la entrega.");
+      toast.error(err instanceof Error ? err.message : "Error al crear la entrega.");
     } finally {
       setSavingDelivery(false);
     }
@@ -190,7 +198,7 @@ export default function Dashboard() {
       setDeliveryToSign(null);
       await queryClient.invalidateQueries({ queryKey: eppKeys.all });
       refreshOperationalData();
-    } catch (err: any) {
+    } catch (err) {
       console.error("Error al guardar firma:", err);
       toast.error("Error al procesar la firma.");
     }
@@ -234,9 +242,9 @@ export default function Dashboard() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2 border-b border-border/60">
           <div>
             <div className="flex items-center gap-2 mb-1.5">
-              <span className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs px-2.5 py-0.5 rounded-full font-semibold flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5" /> {t('dash.platformActive')}
-              </span>
+              <Chip size="sm" variant="flat" color="success" startContent={<ShieldCheck className="w-3.5 h-3.5" />}>
+                {t('dash.platformActive')}
+              </Chip>
               <span className="text-xs text-muted-foreground">
                 {profile?.company_name ? `· ${profile.company_name}` : ""}
               </span>
@@ -251,199 +259,202 @@ export default function Dashboard() {
 
           {/* Quick Action Shortcuts */}
           <div className="flex flex-wrap items-center gap-2.5">
-            <Button
-              onClick={() => setIsNewTransferOpen(true)}
-              className="gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm h-10 px-4 rounded-xl shadow-sm"
+            <HeroButton
+              onPress={() => setIsNewTransferOpen(true)}
+              color="success"
+              startContent={<Truck className="w-4 h-4" />}
+              className="font-semibold text-xs sm:text-sm h-10 px-4 rounded-xl"
             >
-              <Truck className="w-4 h-4" />
               {t('dash.newDispatch')}
-            </Button>
+            </HeroButton>
 
-            <Button
-              variant="outline"
-              onClick={() => navigate("/recepcion")}
-              className="gap-2 border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 font-semibold text-xs sm:text-sm h-10 px-3.5 rounded-xl"
+            <HeroButton
+              variant="bordered"
+              onPress={() => navigate("/recepcion")}
+              startContent={<QrCode className="w-4 h-4" />}
+              className="font-semibold text-xs sm:text-sm h-10 px-3.5 rounded-xl"
             >
-              <QrCode className="w-4 h-4" />
               {t('dash.qrReception')}
-            </Button>
+            </HeroButton>
 
-            <Button
-              variant="outline"
-              onClick={() => setShowDeliveryDialog(true)}
-              className="gap-2 border-border font-medium text-xs sm:text-sm h-10 px-3.5 rounded-xl hover:bg-accent"
+            <HeroButton
+              variant="light"
+              onPress={() => setShowDeliveryDialog(true)}
+              startContent={<FileSignature className="w-4 h-4 text-emerald-500" />}
+              className="font-medium text-xs sm:text-sm h-10 px-3.5 rounded-xl"
             >
-              <FileSignature className="w-4 h-4 text-emerald-500" />
               {t('dash.deliverEPP299')}
-            </Button>
+            </HeroButton>
           </div>
         </div>
 
         {/* Priority Exceptions Alert (If Any) */}
         {kpis.activeExceptionsCount > 0 && (
-          <div className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-rose-500/20 text-rose-400 flex-shrink-0">
-                <AlertTriangle className="w-5 h-5" />
+          <Card className="border border-danger/40 bg-danger/5">
+            <CardBody className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-xl bg-danger/20 text-danger flex-shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-danger text-sm">
+                    {kpis.activeExceptionsCount} {kpis.activeExceptionsCount === 1 ? t('dash.discrepancyDetected') : t('dash.discrepanciesDetected')}
+                  </h4>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {t('dash.discrepancyDesc')}
+                  </p>
+                </div>
               </div>
-              <div>
-                <h4 className="font-bold text-rose-400 text-sm">
-                  {kpis.activeExceptionsCount} {kpis.activeExceptionsCount === 1 ? t('dash.discrepancyDetected') : t('dash.discrepanciesDetected')}
-                </h4>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {t('dash.discrepancyDesc')}
-                </p>
-              </div>
-            </div>
-            <Button
-              size="sm"
-              onClick={() => navigate("/transferencias")}
-              className="bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold rounded-xl"
-            >
-              {t('dash.reviewIssues')}
-            </Button>
-          </div>
+              <HeroButton
+                size="sm"
+                color="danger"
+                onPress={() => navigate("/transferencias")}
+                className="text-xs font-semibold rounded-xl"
+              >
+                {t('dash.reviewIssues')}
+              </HeroButton>
+            </CardBody>
+          </Card>
         )}
 
         {/* 5 Operational KPIs Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {/* KPI 1: Sedes Físicas */}
-          <div
-            onClick={() => navigate("/ubicaciones")}
-            className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm hover:border-emerald-500/40 hover:shadow-md transition-all cursor-pointer group"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                {t('dash.sitesAndWorks')}
-              </span>
-              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform">
-                <Building2 className="w-4 h-4" />
+          <Card isPressable onPress={() => navigate("/ubicaciones")} className="border border-border shadow-sm hover:border-success/50 transition-colors">
+            <CardBody className="p-4 sm:p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                  {t('dash.sitesAndWorks')}
+                </span>
+                <div className="p-2 rounded-xl bg-success/10 text-success">
+                  <Building2 className="w-4 h-4" />
+                </div>
               </div>
-            </div>
-            <div className="mt-3 flex items-baseline gap-2">
-              {isLoadingOperational ? (
-                <div className="h-8 w-12 bg-muted/60 animate-pulse rounded-lg" />
-              ) : (
-                <span className="text-2xl sm:text-3xl font-extrabold text-foreground">{kpis.activeLocationsCount}</span>
-              )}
-              <span className="text-xs text-muted-foreground">{t('dash.pointsInNetwork')}</span>
-            </div>
-            <div className="mt-2 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
-              {t('dash.viewSiteNetwork')} <ChevronRight className="w-3 h-3" />
-            </div>
-          </div>
+              <div className="mt-3 flex items-baseline gap-2">
+                {isLoadingOperational ? (
+                  <Skeleton className="h-8 w-12 rounded-lg" />
+                ) : (
+                  <span className="text-2xl sm:text-3xl font-extrabold text-foreground">{kpis.activeLocationsCount}</span>
+                )}
+                <span className="text-xs text-muted-foreground">{t('dash.pointsInNetwork')}</span>
+              </div>
+              <div className="mt-2 text-[11px] text-success font-medium flex items-center gap-1">
+                {t('dash.viewSiteNetwork')} <ChevronRight className="w-3 h-3" />
+              </div>
+            </CardBody>
+          </Card>
 
           {/* KPI 2: Stock Distribuido */}
-          <div
-            onClick={() => navigate("/inventario")}
-            className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm hover:border-emerald-500/40 hover:shadow-md transition-all cursor-pointer group"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                {t('dash.distributedStock')}
-              </span>
-              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform">
-                <Boxes className="w-4 h-4" />
+          <Card isPressable onPress={() => navigate("/inventario")} className="border border-border shadow-sm hover:border-success/50 transition-colors">
+            <CardBody className="p-4 sm:p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                  {t('dash.distributedStock')}
+                </span>
+                <div className="p-2 rounded-xl bg-success/10 text-success">
+                  <Boxes className="w-4 h-4" />
+                </div>
               </div>
-            </div>
-            <div className="mt-3 flex items-baseline gap-2">
-              {isLoadingOperational || loadingItems ? (
-                <div className="h-8 w-16 bg-muted/60 animate-pulse rounded-lg" />
-              ) : (
-                <span className="text-2xl sm:text-3xl font-extrabold text-foreground">{kpis.totalPhysicalUnits}</span>
-              )}
-              <span className="text-xs text-muted-foreground">{t('dash.totalUnits')}</span>
-            </div>
-            <div className="mt-2 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
-              {t('dash.viewInventoryBySite')} <ChevronRight className="w-3 h-3" />
-            </div>
-          </div>
+              <div className="mt-3 flex items-baseline gap-2">
+                {isLoadingOperational || loadingItems ? (
+                  <Skeleton className="h-8 w-16 rounded-lg" />
+                ) : (
+                  <span className="text-2xl sm:text-3xl font-extrabold text-foreground">{kpis.totalPhysicalUnits}</span>
+                )}
+                <span className="text-xs text-muted-foreground">{t('dash.totalUnits')}</span>
+              </div>
+              <div className="mt-2 text-[11px] text-success font-medium flex items-center gap-1">
+                {t('dash.viewInventoryBySite')} <ChevronRight className="w-3 h-3" />
+              </div>
+            </CardBody>
+          </Card>
 
           {/* KPI 3: En Tránsito */}
-          <div
-            onClick={() => navigate("/transferencias")}
-            className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm hover:border-emerald-500/40 hover:shadow-md transition-all cursor-pointer group"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                {t('dash.inTransit')}
-              </span>
-              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform">
-                <Truck className="w-4 h-4" />
+          <Card isPressable onPress={() => navigate("/transferencias")} className="border border-border shadow-sm hover:border-success/50 transition-colors">
+            <CardBody className="p-4 sm:p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                  {t('dash.inTransit')}
+                </span>
+                <div className="p-2 rounded-xl bg-success/10 text-success">
+                  <Truck className="w-4 h-4" />
+                </div>
               </div>
-            </div>
-            <div className="mt-3 flex items-baseline gap-2">
-              {isLoadingOperational ? (
-                <div className="h-8 w-12 bg-muted/60 animate-pulse rounded-lg" />
-              ) : (
-                <span className="text-2xl sm:text-3xl font-extrabold text-foreground">{kpis.inTransitTransfersCount}</span>
-              )}
-              <span className="text-xs text-muted-foreground">{t('dash.travelingOnRoute')}</span>
-            </div>
-            <div className="mt-2 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
-              {t('dash.monitorDispatches')} <ChevronRight className="w-3 h-3" />
-            </div>
-          </div>
+              <div className="mt-3 flex items-baseline gap-2">
+                {isLoadingOperational ? (
+                  <Skeleton className="h-8 w-12 rounded-lg" />
+                ) : (
+                  <span className="text-2xl sm:text-3xl font-extrabold text-foreground">{kpis.inTransitTransfersCount}</span>
+                )}
+                <span className="text-xs text-muted-foreground">{t('dash.travelingOnRoute')}</span>
+              </div>
+              <div className="mt-2 text-[11px] text-success font-medium flex items-center gap-1">
+                {t('dash.monitorDispatches')} <ChevronRight className="w-3 h-3" />
+              </div>
+            </CardBody>
+          </Card>
 
           {/* KPI 4: Incidencias / Excepciones */}
-          <div
-            onClick={() => navigate("/transferencias")}
-            className={`bg-card border rounded-2xl p-4 sm:p-5 shadow-sm transition-all cursor-pointer group ${
-              kpis.activeExceptionsCount > 0 ? "border-rose-500/40 hover:border-rose-500" : "border-border hover:border-emerald-500/40"
+          <Card
+            isPressable
+            onPress={() => navigate("/transferencias")}
+            className={`border shadow-sm transition-colors ${
+              kpis.activeExceptionsCount > 0 ? "border-danger/40 hover:border-danger" : "border-border hover:border-success/50"
             }`}
           >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                {t('dash.discrepancies')}
-              </span>
-              <div className={`p-2 rounded-xl group-hover:scale-110 transition-transform ${
-                kpis.activeExceptionsCount > 0 ? "bg-rose-500/10 text-rose-400" : "bg-emerald-500/10 text-emerald-400"
-              }`}>
-                <AlertTriangle className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="mt-3 flex items-baseline gap-2">
-              {isLoadingOperational ? (
-                <div className="h-8 w-12 bg-muted/60 animate-pulse rounded-lg" />
-              ) : (
-                <span className={`text-2xl sm:text-3xl font-extrabold ${kpis.activeExceptionsCount > 0 ? "text-rose-400" : "text-foreground"}`}>
-                  {kpis.activeExceptionsCount}
+            <CardBody className="p-4 sm:p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                  {t('dash.discrepancies')}
                 </span>
-              )}
-              <span className="text-xs text-muted-foreground">{t('dash.incidents')}</span>
-            </div>
-            <div className={`mt-2 text-[11px] font-medium flex items-center gap-1 ${
-              kpis.activeExceptionsCount > 0 ? "text-rose-400" : "text-emerald-400"
-            }`}>
-              {kpis.activeExceptionsCount > 0 ? t('dash.attendExceptions') : t('dash.allConforming')} <ChevronRight className="w-3 h-3" />
-            </div>
-          </div>
+                <div className={`p-2 rounded-xl ${
+                  kpis.activeExceptionsCount > 0 ? "bg-danger/10 text-danger" : "bg-success/10 text-success"
+                }`}>
+                  <AlertTriangle className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="mt-3 flex items-baseline gap-2">
+                {isLoadingOperational ? (
+                  <Skeleton className="h-8 w-12 rounded-lg" />
+                ) : (
+                  <span className={`text-2xl sm:text-3xl font-extrabold ${kpis.activeExceptionsCount > 0 ? "text-danger" : "text-foreground"}`}>
+                    {kpis.activeExceptionsCount}
+                  </span>
+                )}
+                <span className="text-xs text-muted-foreground">{t('dash.incidents')}</span>
+              </div>
+              <div className={`mt-2 text-[11px] font-medium flex items-center gap-1 ${
+                kpis.activeExceptionsCount > 0 ? "text-danger" : "text-success"
+              }`}>
+                {kpis.activeExceptionsCount > 0 ? t('dash.attendExceptions') : t('dash.allConforming')} <ChevronRight className="w-3 h-3" />
+              </div>
+            </CardBody>
+          </Card>
 
           {/* KPI 5: Cumplimiento Legal SRT 299 */}
-          <div
-            onClick={() => navigate("/operarios")}
-            className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-sm hover:border-emerald-500/40 hover:shadow-md transition-all cursor-pointer group"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                {t('dash.legalSRT299')}
-              </span>
-              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 group-hover:scale-110 transition-transform">
-                <FileSignature className="w-4 h-4" />
+          <Card isPressable onPress={() => navigate("/operarios")} className="border border-border shadow-sm hover:border-success/50 transition-colors">
+            <CardBody className="p-4 sm:p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                  {t('dash.legalSRT299')}
+                </span>
+                <div className="p-2 rounded-xl bg-success/10 text-success">
+                  <FileSignature className="w-4 h-4" />
+                </div>
               </div>
-            </div>
-            <div className="mt-3 flex items-baseline gap-2">
-              {loadingDeliveries ? (
-                <div className="h-8 w-16 bg-muted/60 animate-pulse rounded-lg" />
-              ) : (
-                <span className="text-2xl sm:text-3xl font-extrabold text-emerald-500">{kpis.complianceRate}%</span>
-              )}
-              <span className="text-xs text-muted-foreground">{t('dash.signedLabel')}</span>
-            </div>
-            <div className="mt-2 text-[11px] text-muted-foreground font-medium flex items-center gap-1">
-              <span>{kpis.pendingSignatures} {t('dash.pendingSigs')}</span> <ChevronRight className="w-3 h-3" />
-            </div>
-          </div>
+              <div className="mt-3 flex items-baseline gap-2">
+                {loadingDeliveries ? (
+                  <Skeleton className="h-8 w-16 rounded-lg" />
+                ) : (
+                  <span className="text-2xl sm:text-3xl font-extrabold text-success">{kpis.complianceRate}%</span>
+                )}
+                <span className="text-xs text-muted-foreground">{t('dash.signedLabel')}</span>
+              </div>
+              <div className="mt-2 text-[11px] text-muted-foreground font-medium flex items-center gap-1">
+                <span>{kpis.pendingSignatures} {t('dash.pendingSigs')}</span> <ChevronRight className="w-3 h-3" />
+              </div>
+            </CardBody>
+          </Card>
         </div>
 
         {/* Main Dashboard Layout: 2 Columns */}
@@ -451,11 +462,11 @@ export default function Dashboard() {
           {/* Main Left Column (2/3) */}
           <div className="lg:col-span-2 space-y-8">
             {/* 1. Active In-Transit Monitor */}
-            <div className="bg-card border border-border rounded-2xl p-5 shadow-sm space-y-4">
-              <div className="flex items-center justify-between">
+            <Card className="border border-border shadow-sm">
+              <CardHeader className="flex items-center justify-between pb-2">
                 <div>
                   <h3 className="font-bold text-base text-foreground flex items-center gap-2">
-                    <Truck className="w-5 h-5 text-emerald-500 dark:text-emerald-400" />
+                    <Truck className="w-5 h-5 text-success" />
                     {t('dash.dispatchesAndTransfers')}
                   </h3>
                   <p className="text-xs text-muted-foreground">
@@ -463,19 +474,32 @@ export default function Dashboard() {
                   </p>
                 </div>
 
-                <Button
-                  variant="ghost"
+                <HeroButton
+                  variant="light"
                   size="sm"
-                  onClick={() => navigate("/transferencias")}
-                  className="text-xs gap-1 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500"
+                  onPress={() => navigate("/transferencias")}
+                  className="text-xs font-semibold text-success"
                 >
-                  {t('dash.viewAll')} <ArrowRight className="w-3.5 h-3.5" />
-                </Button>
-              </div>
-
-              {kpis.inTransitList.length === 0 ? (
+                  {t('dash.viewAll')} <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                </HeroButton>
+              </CardHeader>
+              <CardBody className="pt-0">
+              {isLoadingOperational ? (
+                <div className="space-y-3">
+                  {[0, 1, 2].map((i) => (
+                    <div key={i} className="bg-background border border-border rounded-xl p-3.5 flex items-center justify-between gap-3">
+                      <div className="space-y-2 flex-1">
+                        <Skeleton className="h-3.5 w-32" />
+                        <Skeleton className="h-3 w-48" />
+                        <Skeleton className="h-2.5 w-40" />
+                      </div>
+                      <Skeleton className="h-8 w-24 rounded-lg" />
+                    </div>
+                  ))}
+                </div>
+              ) : kpis.inTransitList.length === 0 ? (
                 <div className="bg-background/40 border border-dashed border-border rounded-xl p-6 text-center">
-                  <CheckCircle2 className="w-7 h-7 text-emerald-500 dark:text-emerald-400 mx-auto mb-2" />
+                  <CheckCircle2 className="w-7 h-7 text-success mx-auto mb-2" />
                   <p className="text-sm font-semibold text-foreground">{t('dash.noInTransit')}</p>
                   <p className="text-xs text-muted-foreground mt-0.5">{t('dash.noInTransitDesc')}</p>
                 </div>
@@ -484,19 +508,19 @@ export default function Dashboard() {
                   {kpis.inTransitList.slice(0, 3).map((trf) => (
                     <div
                       key={trf.id}
-                      className="bg-background border border-border rounded-xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 hover:border-emerald-500/40 transition-colors"
+                      className="bg-background border border-border rounded-xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 hover:border-success/40 transition-colors"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold text-xs text-emerald-600 dark:text-emerald-400">{trf.tracking_code}</span>
-                          <span className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full font-semibold">
+                          <span className="font-mono font-bold text-xs text-success">{trf.tracking_code}</span>
+                          <Chip size="sm" variant="flat" color="success" className="h-5 text-[10px]">
                             {t('dash.inTransitBadge')}
-                          </span>
+                          </Chip>
                         </div>
                         <div className="flex items-center gap-2 text-xs text-foreground font-medium">
                           <span>{trf.origin_location_name}</span>
                           <ArrowRight className="w-3 h-3 text-muted-foreground" />
-                          <span className="text-emerald-600 dark:text-emerald-400">{trf.destination_location_name}</span>
+                          <span className="text-success">{trf.destination_location_name}</span>
                         </div>
                         <span className="text-[11px] text-muted-foreground block">
                           {trf.items?.length || 0} ítems ({trf.total_units_dispatched || 0} unidades) {trf.transport_carrier ? `· ${trf.transport_carrier}` : ""}
@@ -515,26 +539,28 @@ export default function Dashboard() {
                         >
                           <Eye className="w-3.5 h-3.5 mr-1" /> QR
                         </Button>
-                        <Button
+                        <HeroButton
                           size="sm"
-                          onClick={() => navigate(`/recepcion/${trf.tracking_code}`)}
-                          className="text-xs h-8 px-3 bg-emerald-600 hover:bg-emerald-500 text-white font-medium flex-1 sm:flex-initial"
+                          color="success"
+                          onPress={() => navigate(`/recepcion/${trf.tracking_code}`)}
+                          className="text-xs h-8 px-3 font-semibold flex-1 sm:flex-initial"
                         >
                           <QrCode className="w-3.5 h-3.5 mr-1" /> {t('dash.receive')}
-                        </Button>
+                        </HeroButton>
                       </div>
                     </div>
                   ))}
                 </div>
               )}
-            </div>
+              </CardBody>
+            </Card>
 
             {/* 2. Recent EPP Deliveries (Preserved & Enhanced) */}
-            <div className="bg-card border border-border rounded-2xl p-5 shadow-sm space-y-4">
-              <div className="flex items-center justify-between">
+            <Card className="border border-border shadow-sm">
+              <CardHeader className="flex items-center justify-between pb-2">
                 <div>
                   <h3 className="font-bold text-base text-foreground flex items-center gap-2">
-                    <FileSignature className="w-5 h-5 text-emerald-400" />
+                    <FileSignature className="w-5 h-5 text-success" />
                     {t('dash.eppDeliveriesSheet')}
                   </h3>
                   <p className="text-xs text-muted-foreground">
@@ -542,17 +568,30 @@ export default function Dashboard() {
                   </p>
                 </div>
 
-                <Button
-                  variant="ghost"
+                <HeroButton
+                  variant="light"
                   size="sm"
-                  onClick={() => navigate("/operarios")}
-                  className="text-xs gap-1 text-emerald-400 hover:text-emerald-300"
+                  onPress={() => navigate("/operarios")}
+                  className="text-xs font-semibold text-success"
                 >
-                  {t('dash.viewWorkers')} <ArrowRight className="w-3.5 h-3.5" />
-                </Button>
-              </div>
-
-              {deliveries.length === 0 ? (
+                  {t('dash.viewWorkers')} <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                </HeroButton>
+              </CardHeader>
+              <CardBody className="pt-0">
+              {loadingDeliveries ? (
+                <div className="space-y-2.5">
+                  {[0, 1, 2, 3].map((i) => (
+                    <div key={i} className="bg-background border border-border rounded-xl p-3.5 flex items-center justify-between gap-3">
+                      <div className="space-y-2 flex-1">
+                        <Skeleton className="h-3.5 w-36" />
+                        <Skeleton className="h-3 w-44" />
+                        <Skeleton className="h-2.5 w-28" />
+                      </div>
+                      <Skeleton className="h-8 w-28 rounded-lg" />
+                    </div>
+                  ))}
+                </div>
+              ) : deliveries.length === 0 ? (
                 <div className="bg-background/40 border border-dashed border-border rounded-xl p-6 text-center">
                   <FileSignature className="w-7 h-7 text-muted-foreground/40 mx-auto mb-2" />
                   <p className="text-sm font-semibold text-foreground">{t('dash.noDeliveriesYet')}</p>
@@ -568,7 +607,7 @@ export default function Dashboard() {
                     return (
                       <div
                         key={del.id}
-                        className="bg-background border border-border rounded-xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 hover:border-emerald-500/30 transition-colors"
+                        className="bg-background border border-border rounded-xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 hover:border-success/30 transition-colors"
                       >
                         <div>
                           <div className="flex items-center gap-2">
@@ -589,17 +628,18 @@ export default function Dashboard() {
 
                         <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
                           {isSigned ? (
-                            <span className="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-1 rounded-full font-semibold flex items-center gap-1">
-                              <CheckCircle2 className="w-3.5 h-3.5" /> {t('dash.signedBadge')}
-                            </span>
+                            <Chip size="sm" variant="flat" color="success" startContent={<CheckCircle2 className="w-3.5 h-3.5" />} className="font-semibold">
+                              {t('dash.signedBadge')}
+                            </Chip>
                           ) : (
-                            <Button
+                            <HeroButton
                               size="sm"
-                              onClick={() => handleSignClick(del)}
-                              className="h-8 text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-semibold gap-1"
+                              color="success"
+                              onPress={() => handleSignClick(del)}
+                              className="h-8 text-xs font-semibold gap-1"
                             >
                               <FileSignature className="w-3.5 h-3.5" /> {t('dash.signOnSite')}
-                            </Button>
+                            </HeroButton>
                           )}
                         </div>
                       </div>
@@ -607,15 +647,17 @@ export default function Dashboard() {
                   })}
                 </div>
               )}
-            </div>
+              </CardBody>
+            </Card>
           </div>
 
           {/* Right Column (1/3): Stock Alarms & Activity Feed */}
           <div className="space-y-6">
             {/* 1. Critical Stock Alert */}
-            {stockAlerts.length > 0 && (
-              <div className="bg-card border border-emerald-500/30 rounded-2xl p-5 shadow-sm space-y-3">
-                <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+            {(stockAlerts.length > 0 || loadingStock) && (
+              <Card className="border border-warning/40 bg-warning/5 shadow-sm">
+                <CardBody className="p-5 space-y-3">
+                <div className="flex items-center gap-2 text-warning font-bold text-sm">
                   <AlertTriangle className="w-4 h-4" />
                   {t('dash.minStockAlert')}
                 </div>
@@ -623,44 +665,65 @@ export default function Dashboard() {
                   {t('dash.minStockDesc')}
                 </p>
                 <div className="space-y-1.5">
-                  {stockAlerts.slice(0, 4).map((item) => (
+                  {loadingStock ? (
+                    [0, 1, 2].map((i) => (
+                      <div key={i} className="bg-background/80 p-2.5 rounded-xl border border-border flex items-center justify-between">
+                        <Skeleton className="h-3.5 w-32" />
+                        <Skeleton className="h-3.5 w-10" />
+                      </div>
+                    ))
+                  ) : (
+                    stockAlerts.slice(0, 4).map((item) => (
                     <div
                       key={item.id}
                       className="bg-background/80 p-2.5 rounded-xl border border-border flex items-center justify-between text-xs"
                     >
                       <span className="font-semibold text-foreground truncate">{item.name}</span>
-                      <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 shrink-0 ml-2">
+                      <span className="font-mono font-bold text-warning shrink-0 ml-2">
                         {item.stock} u.
                       </span>
                     </div>
-                  ))}
+                  ))
+                  )}
                 </div>
-              </div>
+                </CardBody>
+              </Card>
             )}
 
             {/* 2. Red de Sedes Físicas Resumen */}
-            <div className="bg-card border border-border rounded-2xl p-5 shadow-sm space-y-3">
-              <div className="flex items-center justify-between">
+            <Card className="border border-border shadow-sm">
+              <CardHeader className="flex items-center justify-between pb-1 px-5 pt-5">
                 <h4 className="font-bold text-sm text-foreground flex items-center gap-1.5">
-                  <Building2 className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
+                  <Building2 className="w-4 h-4 text-success" />
                   {t('dash.siteNetwork')}
                 </h4>
-                <Button
-                  variant="ghost"
+                <HeroButton
+                  variant="light"
                   size="sm"
-                  onClick={() => navigate("/ubicaciones")}
-                  className="h-7 text-xs text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 p-0"
+                  onPress={() => navigate("/ubicaciones")}
+                  className="h-7 text-xs text-success font-semibold p-0"
                 >
                   {t('dash.manage')}
-                </Button>
-              </div>
-
+                </HeroButton>
+              </CardHeader>
+              <CardBody className="px-5 pb-5">
               <div className="space-y-2">
-                {locations.slice(0, 4).map((loc) => (
+                {isLoadingOperational ? (
+                  [0, 1, 2, 3].map((i) => (
+                    <div key={i} className="bg-background/80 p-2.5 rounded-xl border border-border flex items-center justify-between">
+                      <div className="space-y-1.5">
+                        <Skeleton className="h-3.5 w-28" />
+                        <Skeleton className="h-2.5 w-16" />
+                      </div>
+                      <Skeleton className="h-3.5 w-3.5 rounded" />
+                    </div>
+                  ))
+                ) : (
+                  locations.slice(0, 4).map((loc) => (
                   <div
                     key={loc.id}
                     onClick={() => navigate(`/inventario?location=${loc.id}`)}
-                    className="bg-background/80 p-2.5 rounded-xl border border-border flex items-center justify-between text-xs hover:border-emerald-500/30 cursor-pointer transition-colors"
+                    className="bg-background/80 p-2.5 rounded-xl border border-border flex items-center justify-between text-xs hover:border-success/40 cursor-pointer transition-colors"
                   >
                     <div>
                       <span className="font-semibold text-foreground block">{loc.name}</span>
@@ -668,29 +731,41 @@ export default function Dashboard() {
                     </div>
                     <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
                   </div>
-                ))}
+                ))
+                )}
               </div>
-            </div>
+              </CardBody>
+            </Card>
 
             {/* 3. Live Operational Timeline */}
-            <div className="bg-card border border-border rounded-2xl p-5 shadow-sm space-y-3">
-              <div className="flex items-center justify-between">
+            <Card className="border border-border shadow-sm">
+              <CardHeader className="flex items-center justify-between pb-1 px-5 pt-5">
                 <h4 className="font-bold text-sm text-foreground flex items-center gap-1.5">
-                  <History className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
+                  <History className="w-4 h-4 text-success" />
                   {t('dash.recentActivity')}
                 </h4>
-                <Button
-                  variant="ghost"
+                <HeroButton
+                  variant="light"
                   size="sm"
-                  onClick={() => navigate("/inventario")}
-                  className="h-7 text-xs text-muted-foreground p-0"
+                  onPress={() => navigate("/inventario")}
+                  className="h-7 text-xs text-muted-foreground font-medium p-0"
                 >
                   {t('dash.viewLog')}
-                </Button>
-              </div>
-
+                </HeroButton>
+              </CardHeader>
+              <CardBody className="px-5 pb-5">
               <div className="space-y-2.5">
-                {movements.length === 0 ? (
+                {loadingMovements ? (
+                  [0, 1, 2, 3].map((i) => (
+                    <div key={i} className="space-y-1.5 border-b border-border/50 pb-2 last:border-0">
+                      <div className="flex items-center justify-between">
+                        <Skeleton className="h-3 w-20" />
+                        <Skeleton className="h-2.5 w-14" />
+                      </div>
+                      <Skeleton className="h-2.5 w-40" />
+                    </div>
+                  ))
+                ) : movements.length === 0 ? (
                   <p className="text-xs text-muted-foreground py-2 italic">{t('dash.noRecentMovements')}</p>
                 ) : (
                   movements.slice(0, 4).map((m) => (
@@ -710,18 +785,21 @@ export default function Dashboard() {
                   ))
                 )}
               </div>
-            </div>
+              </CardBody>
+            </Card>
 
             {/* AI Assistant Callout */}
-            <div className="bg-muted/50 border border-border rounded-2xl p-4 space-y-2">
-              <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider block">
+            <Card className="border border-border bg-muted/50 shadow-sm">
+              <CardBody className="p-4 space-y-2">
+              <span className="text-xs font-bold text-success uppercase tracking-wider block">
                 {t('dash.aiAssistant')}
               </span>
               <p className="text-xs text-muted-foreground">
                 {t('dash.aiAssistantDesc')}
               </p>
               <AIAssistantButton />
-            </div>
+              </CardBody>
+            </Card>
           </div>
         </div>
       </div>
