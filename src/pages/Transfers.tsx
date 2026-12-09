@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Tabs,
   TabsList,
@@ -168,7 +169,7 @@ export default function Transfers() {
               <Truck className="w-5 h-5 text-emerald-500 dark:text-emerald-400" />
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-bold">{stats.inTransit}</span>
+              {isLoading ? <Skeleton className="h-8 w-10 rounded-lg" /> : <span className="text-2xl font-bold">{stats.inTransit}</span>}
               <span className="text-xs text-muted-foreground">{t('trans.inTransitStatSub')}</span>
             </div>
           </div>
@@ -179,7 +180,7 @@ export default function Transfers() {
               <CheckCircle2 className="w-5 h-5 text-emerald-500 dark:text-emerald-400" />
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-bold">{stats.completed}</span>
+              {isLoading ? <Skeleton className="h-8 w-10 rounded-lg" /> : <span className="text-2xl font-bold">{stats.completed}</span>}
               <span className="text-xs text-muted-foreground">{t('trans.completedStatSub')}</span>
             </div>
           </div>
@@ -190,7 +191,7 @@ export default function Transfers() {
               <AlertTriangle className="w-5 h-5 text-rose-400" />
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-bold">{stats.withDiff}</span>
+              {isLoading ? <Skeleton className="h-8 w-10 rounded-lg" /> : <span className="text-2xl font-bold">{stats.withDiff}</span>}
               <span className="text-xs text-muted-foreground">{t('trans.withDiffStatSub')}</span>
             </div>
           </div>
@@ -201,7 +202,7 @@ export default function Transfers() {
               <Boxes className="w-5 h-5 text-emerald-500 dark:text-emerald-400" />
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-bold">{stats.totalItemsMoved}</span>
+              {isLoading ? <Skeleton className="h-8 w-14 rounded-lg" /> : <span className="text-2xl font-bold">{stats.totalItemsMoved}</span>}
               <span className="text-xs text-muted-foreground">{t('trans.unitsMovedStatSub')}</span>
             </div>
           </div>
@@ -232,9 +233,18 @@ export default function Transfers() {
 
         {/* Transfers List */}
         {isLoading ? (
-          <div className="py-20 text-center text-muted-foreground">
-            <div className="animate-spin w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full mx-auto mb-4" />
-            Cargando transferencias y cadena de custodia...
+          <div className="space-y-3">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="bg-card border border-border rounded-2xl p-5 shadow-sm flex items-center gap-4">
+                <Skeleton className="h-11 w-11 rounded-xl shrink-0" />
+                <div className="space-y-2 flex-1">
+                  <Skeleton className="h-4 w-40" />
+                  <Skeleton className="h-3 w-56" />
+                  <Skeleton className="h-3 w-32" />
+                </div>
+                <Skeleton className="h-8 w-24 rounded-lg" />
+              </div>
+            ))}
           </div>
         ) : filteredTransfers.length === 0 ? (
           <div className="bg-card border border-dashed border-border rounded-2xl p-12 text-center">
