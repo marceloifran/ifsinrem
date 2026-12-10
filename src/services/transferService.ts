@@ -94,13 +94,19 @@ export const TRANSFER_STATUS_CONFIG: Record<TransferStatus, { label: string; bad
   },
 };
 
+const TRACKING_SUFFIX_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // sin 0/O/1/I/L
+
 /**
- * Genera un código de seguimiento único para la transferencia
+ * Genera un código de seguimiento único para la transferencia.
+ * Sufijo de 8 caracteres alfanuméricos (~2^41 combinaciones) para que no
+ * sea enumerable por fuerza bruta en el endpoint público de recepción.
  */
 export function generateTrackingCode(): string {
   const dateStr = new Date().toISOString().slice(2, 10).replace(/-/g, "");
-  const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-  return `TRF-${dateStr}-${randomSuffix}`;
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  const suffix = Array.from(bytes, (b) => TRACKING_SUFFIX_ALPHABET[b % TRACKING_SUFFIX_ALPHABET.length]).join("");
+  return `TRF-${dateStr}-${suffix}`;
 }
 
 /**

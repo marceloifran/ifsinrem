@@ -470,3 +470,70 @@ $$;
 
 REVOKE ALL ON FUNCTION public.receive_transfer(uuid, jsonb, jsonb, uuid) FROM public;
 GRANT EXECUTE ON FUNCTION public.receive_transfer(uuid, jsonb, jsonb, uuid) TO authenticated;
+
+-- ─── 7. Atomic manual stock adjustment (DATA-01) ─────────────────────
+-- Sets an absolute quantity and writes the adjustment movement in a single
+-- transaction. Fails entirely if the stock row cannot be written or the
+-- movement cannot be logged (previously logMovement swallowed errors).
+
+CREATE OR REPLACE FUNCTION public.adjust_location_stock(
+  p_company_id uuid,
+  p_location_id uuid,
+  p_item_id uuid,
+  p_new_quantity integer,
+  p_reason text DEFAULT NULL,
+  p_user_id uuid DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_caller_company uuid;
+  v_prev_qty integer;
+  v_difference integer;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'authentication required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT company_id INTO v_caller_company FROM public.profiles WHERE id = v_uid;
+  IF v_caller_company IS DISTINCT FROM p_company_id THEN
+    RAISE EXCEPTION 'forbidden: caller does not belong to company' USING ERRCODE = '42501';
+  END IF;
+
+  IF p_new_quantity IS NULL OR p_new_quantity < 0 THEN
+    RAISE EXCEPTION 'new quantity must be >= 0';
+  END IF;
+
+  SELECT quantity INTO v_prev_qty
+  FROM public.location_stock
+  WHERE location_id = p_location_id AND item_id = p_item_id
+  FOR UPDATE;
+
+  v_prev_qty := COALESCE(v_prev_qty, 0);
+  v_difference := p_new_quantity - v_prev_qty;
+
+  INSERT INTO public.location_stock (company_id, location_id, item_id, quantity, updated_at)
+  VALUES (p_company_id, p_location_id, p_item_id, p_new_quantity, now())
+  ON CONFLICT (location_id, item_id)
+  DO UPDATE SET quantity = EXCLUDED.quantity, updated_at = now();
+
+  INSERT INTO public.movements_log (
+    company_id, item_id, movement_type, quantity,
+    to_location_id, responsible_user_id, notes
+  ) VALUES (
+    p_company_id, p_item_id, 'ajuste_inventario', v_difference,
+    p_location_id, COALESCE(v_uid, p_user_id),
+    'Ajuste manual de inventario: ' || COALESCE(p_reason, 'sin motivo') ||
+    ' (de ' || v_prev_qty || ' a ' || p_new_quantity || ')'
+  );
+
+  RETURN jsonb_build_object('success', true, 'previous_quantity', v_prev_qty, 'new_quantity', p_new_quantity);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.adjust_location_stock(uuid, uuid, uuid, integer, text, uuid) FROM public;
+GRANT EXECUTE ON FUNCTION public.adjust_location_stock(uuid, uuid, uuid, integer, text, uuid) TO authenticated;

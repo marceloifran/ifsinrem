@@ -18,6 +18,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { eppKeys } from "@/hooks/useEPPData";
 import { queryClaudeAssistant } from "@/services/claudeService";
 import { addEPPItem, addEPPDelivery } from "@/services/eppService";
+import { createAndDispatchTransfer, getTransferByTrackingCode, processTransferReception } from "@/services/transferService";
 import { checkRolePermission } from "@/services/permissionService";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -1206,37 +1207,22 @@ export function AIAssistantButton() {
         window.dispatchEvent(new CustomEvent("locations-changed"));
       } else if (action.type === "create_transfer") {
         const { origin_location_id, destination_location_id, items, notes } = action.args;
-        const dateStr = new Date().toISOString().slice(2, 10).replace(/-/g, "");
-        const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-        const trackingCode = `TRF-${dateStr}-${randomSuffix}`;
 
-        const { data: trf, error: trfErr } = await (supabase as any)
-          .from("transfers")
-          .insert({
-            company_id: companyId,
-            origin_location_id,
-            destination_location_id,
-            tracking_code: trackingCode,
-            status: "despachada",
-            sender_user_id: user.id,
-            notes: notes || "Creada por Asistente de IA",
-            dispatched_at: new Date().toISOString()
-          })
-          .select()
-          .single();
-
-        if (trfErr) throw new Error(`Error al crear la transferencia: ${trfErr.message}`);
-
-        if (items && Array.isArray(items) && items.length > 0) {
-          const itemsToInsert = items.map((it: any) => ({
-            transfer_id: trf.id,
-            item_id: it.item_id,
-            requested_qty: it.quantity || 1,
-            dispatched_qty: it.quantity || 1,
-            status: "ok"
-          }));
-          await (supabase as any).from("transfer_items").insert(itemsToInsert);
-        }
+        // Ruta atómica: crea transferencia + ítems, descuenta stock de origen,
+        // genera qr_token y registra movimientos en una sola transacción.
+        const createdTransfer = await createAndDispatchTransfer({
+          companyId,
+          originLocationId: origin_location_id,
+          destinationLocationId: destination_location_id,
+          senderUserId: user.id,
+          notes: notes || "Creada por Asistente de IA",
+          dispatchImmediately: true,
+          items: (items || []).map((it: any) => ({
+            itemId: it.item_id,
+            quantity: it.quantity || 1,
+          })),
+        });
+        const trackingCode = createdTransfer.tracking_code;
 
         setMessages((prev) => [
           ...prev,
@@ -1248,26 +1234,45 @@ export function AIAssistantButton() {
         window.dispatchEvent(new CustomEvent("transfers-changed"));
       } else if (action.type === "receive_transfer") {
         const { tracking_code, transfer_id } = action.args;
-        let query = (supabase as any).from("transfers").update({
-          status: "recibida",
-          receiver_user_id: user.id,
-          received_at: new Date().toISOString()
-        });
 
+        // Resolver la transferencia (por id o tracking_code/qr_token)
+        let transfer = null;
         if (transfer_id) {
-          query = query.eq("id", transfer_id);
+          const { data } = await (supabase as any)
+            .from("transfers")
+            .select("*")
+            .eq("id", transfer_id)
+            .maybeSingle();
+          if (data) {
+            const full = await getTransferByTrackingCode(data.tracking_code);
+            transfer = full;
+          }
         } else if (tracking_code) {
-          query = query.eq("tracking_code", tracking_code);
+          transfer = await getTransferByTrackingCode(tracking_code);
         }
+        if (!transfer) throw new Error("No se encontró la transferencia a recibir.");
 
-        const { data: updTrf, error: recErr } = await query.select("id, tracking_code").single();
-        if (recErr) throw new Error(`Error al confirmar recepción: ${recErr.message}`);
+        // Recepción conforme por defecto (cantidades = despachadas), vía RPC atómico
+        const receivedItems = (transfer.items || []).map((it) => ({
+          itemId: it.item_id,
+          dispatchedQty: it.dispatched_qty,
+          receivedQty: it.dispatched_qty,
+        }));
+        await processTransferReception({
+          transferId: transfer.id,
+          trackingCode: transfer.tracking_code,
+          companyId: transfer.company_id,
+          destinationLocationId: transfer.destination_location_id,
+          receiverUserId: user.id,
+          receivedItems,
+          exceptions: [],
+        });
 
         setMessages((prev) => [
           ...prev,
           {
             role: "assistant",
-            content: `📥 **Transferencia recibida con éxito**\n\nSe confirmó la llegada de **${updTrf?.tracking_code || tracking_code}** y se actualizó el stock.`
+            content: `📥 **Transferencia recibida con éxito**\n\nSe confirmó la llegada de **${transfer.tracking_code}** y se actualizó el stock.`
           }
         ]);
         window.dispatchEvent(new CustomEvent("transfers-changed"));

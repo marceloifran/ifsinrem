@@ -19,9 +19,9 @@ import {
 import type { TransferStatus } from "@/types/inventory";
 
 describe("generateTrackingCode", () => {
-  it("matches the TRF-YYMMDD-NNNN format", () => {
+  it("matches the TRF-YYMMDD-XXXXXXXX format with unambiguous charset", () => {
     const code = generateTrackingCode();
-    expect(code).toMatch(/^TRF-\d{6}-\d{4}$/);
+    expect(code).toMatch(/^TRF-\d{6}-[A-HJ-NP-Z2-9]{8}$/);
   });
 
   it("uses the current date in YYMMDD", () => {

@@ -298,42 +298,20 @@ export async function adjustLocationStock(params: {
 }): Promise<void> {
   const { companyId, locationId, itemId, newQuantity, reason, userId } = params;
 
-  // 1. Obtener stock actual
-  const { data: currentStock } = await (supabase as any)
-    .from("location_stock")
-    .select("quantity")
-    .eq("location_id", locationId)
-    .eq("item_id", itemId)
-    .maybeSingle();
-
-  const prevQty = currentStock?.quantity || 0;
-  const difference = newQuantity - prevQty;
-
-  // 2. Upsert stock
-  const { error: upsertError } = await (supabase as any)
-    .from("location_stock")
-    .upsert({
-      company_id: companyId,
-      location_id: locationId,
-      item_id: itemId,
-      quantity: newQuantity,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: "location_id,item_id" });
-
-  if (upsertError) {
-    throw new Error(`Error al ajustar stock: ${upsertError.message}`);
-  }
-
-  // 3. Registrar auditoría de movimiento inmutable
-  await logMovement({
-    company_id: companyId,
-    item_id: itemId,
-    movement_type: "ajuste_inventario",
-    quantity: difference,
-    to_location_id: locationId,
-    responsible_user_id: userId,
-    notes: `Ajuste manual de inventario: ${reason} (de ${prevQty} a ${newQuantity})`,
+  // RPC transaccional: ajusta el stock y registra el movimiento en una sola
+  // operación (revierte todo si falla cualquiera de los dos pasos).
+  const { error } = await (supabase as any).rpc("adjust_location_stock", {
+    p_company_id: companyId,
+    p_location_id: locationId,
+    p_item_id: itemId,
+    p_new_quantity: newQuantity,
+    p_reason: reason,
+    p_user_id: userId || null,
   });
+
+  if (error) {
+    throw new Error(`Error al ajustar stock: ${error.message}`);
+  }
 }
 
 /**
