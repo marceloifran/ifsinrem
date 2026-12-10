@@ -537,3 +537,74 @@ $$;
 
 REVOKE ALL ON FUNCTION public.adjust_location_stock(uuid, uuid, uuid, integer, text, uuid) FROM public;
 GRANT EXECUTE ON FUNCTION public.adjust_location_stock(uuid, uuid, uuid, integer, text, uuid) TO authenticated;
+
+-- ─── 8. Company-scoped storage policies (SEC-02/SEC-04) ──────────────
+-- The original policies let ANY authenticated user read/upload objects in
+-- the signatures and labor-documents buckets across all tenants. Scope them
+-- to the caller's company.
+--
+-- Signature objects are stored as "signatures/<delivery_uuid>_sig.png"
+-- (name inside the bucket). Access is granted only when the referenced
+-- delivery belongs to the caller's company.
+
+DROP POLICY IF EXISTS "Authenticated users can upload signatures" ON storage.objects;
+DROP POLICY IF EXISTS "Authenticated users can view signatures" ON storage.objects;
+
+CREATE POLICY "Users can upload signatures for own company deliveries"
+  ON storage.objects FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    bucket_id = 'signatures'
+    AND name ~ '^signatures/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}_sig\.png$'
+    AND EXISTS (
+      SELECT 1
+      FROM public.epp_deliveries d
+      JOIN public.profiles p ON p.id = auth.uid()
+      WHERE d.company_id = p.company_id
+        AND d.id::text = substring(storage.objects.name from 12 for 36)
+    )
+  );
+
+CREATE POLICY "Users can view signatures of own company"
+  ON storage.objects FOR SELECT
+  TO authenticated
+  USING (
+    bucket_id = 'signatures'
+    AND EXISTS (
+      SELECT 1
+      FROM public.epp_deliveries d
+      JOIN public.profiles p ON p.id = auth.uid()
+      WHERE d.company_id = p.company_id
+        AND d.id::text = substring(storage.objects.name from 12 for 36)
+    )
+  );
+
+-- labor-documents: objects must live under "<company_id>/..." and SELECT is
+-- additionally verified against labor_documents.file_path when a row exists.
+DROP POLICY IF EXISTS "Authenticated users can upload labor documents" ON storage.objects;
+DROP POLICY IF EXISTS "Authenticated users can view labor documents" ON storage.objects;
+
+CREATE POLICY "Users can upload labor documents for own company"
+  ON storage.objects FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    bucket_id = 'labor-documents'
+    AND name LIKE ((SELECT company_id::text FROM public.profiles WHERE id = auth.uid()) || '/%')
+  );
+
+CREATE POLICY "Users can view labor documents of own company"
+  ON storage.objects FOR SELECT
+  TO authenticated
+  USING (
+    bucket_id = 'labor-documents'
+    AND (
+      name LIKE ((SELECT company_id::text FROM public.profiles WHERE id = auth.uid()) || '/%')
+      OR EXISTS (
+        SELECT 1
+        FROM public.labor_documents ld
+        JOIN public.profiles p ON p.id = auth.uid()
+        WHERE ld.file_path = storage.objects.name
+          AND ld.company_id = p.company_id
+      )
+    )
+  );
