@@ -16,7 +16,7 @@ export const BorderBeam: React.FC<BorderBeamProps> = ({
   duration = 8,
   borderWidth = 1.5,
   colorFrom = "#10b981", // emerald-500
-  colorTo = "#14b8a6", // teal-500
+  colorTo = "#2e7d4f", // teal-500
   delay = 0,
 }) => {
   return (

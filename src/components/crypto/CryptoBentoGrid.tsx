@@ -205,15 +205,15 @@ function AnimatedBeamCryptoFlow() {
         fromRef={inputRef1}
         toRef={centerRef}
         gradientStartColor="#10b981"
-        gradientStopColor="#14b8a6"
+        gradientStopColor="#2e7d4f"
         duration={3}
       />
       <AnimatedBeam
         containerRef={containerRef}
         fromRef={inputRef2}
         toRef={centerRef}
-        gradientStartColor="#14b8a6"
-        gradientStopColor="#06b6d4"
+        gradientStartColor="#2e7d4f"
+        gradientStopColor="#2e7d4f"
         duration={3.5}
       />
       <AnimatedBeam
@@ -221,14 +221,14 @@ function AnimatedBeamCryptoFlow() {
         fromRef={centerRef}
         toRef={outputRef1}
         gradientStartColor="#10b981"
-        gradientStopColor="#06b6d4"
+        gradientStopColor="#2e7d4f"
         duration={2.8}
       />
       <AnimatedBeam
         containerRef={containerRef}
         fromRef={centerRef}
         toRef={outputRef2}
-        gradientStartColor="#06b6d4"
+        gradientStartColor="#2e7d4f"
         gradientStopColor="#10b981"
         duration={3.2}
       />

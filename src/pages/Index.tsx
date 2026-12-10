@@ -59,14 +59,14 @@ function ProductPreview({ language }: { language: "es" | "en" }) {
           <div className="flex items-center gap-2.5">
             <img src="/logo.png" alt="" className="h-7 w-7 rounded-lg" />
             <span className="text-sm font-bold text-white">
-              ifsin<span className="text-[#6CCF63]">rem</span>
+              ifsin<span className="text-[#7cc7a1]">rem</span>
             </span>
             <span className="hidden rounded-md border border-emerald-500/20 px-2 py-1 text-[10px] text-emerald-300/70 sm:inline">
               {isEnglish ? "OPERATIONS" : "OPERACIONES"}
             </span>
           </div>
           <span className="flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#6CCF63] shadow-[0_0_6px_#6CCF63]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#2e7d4f] shadow-[0_0_6px_#7cc7a1]" />
             {isEnglish ? "Overview" : "Vista general"}
           </span>
         </div>
@@ -88,7 +88,7 @@ function ProductPreview({ language }: { language: "es" | "en" }) {
                     key={label}
                     className={`flex items-center gap-2 rounded-lg px-2.5 py-2 ${
                       active
-                        ? "bg-[#059BAC]/15 text-[#6CCF63] border border-[#6CCF63]/30 font-semibold"
+                        ? "bg-[#1f5c46]/15 text-[#7cc7a1] border border-[#7cc7a1]/30 font-semibold"
                         : "text-slate-400 hover:text-slate-200"
                     }`}
                   >
@@ -138,7 +138,7 @@ function ProductPreview({ language }: { language: "es" | "en" }) {
                   key={label}
                   className="rounded-xl border border-emerald-500/20 bg-[#0e1b15] p-3"
                 >
-                  <Icon className="mb-3 h-4 w-4 text-[#6CCF63]" />
+                  <Icon className="mb-3 h-4 w-4 text-[#7cc7a1]" />
                   <p className="text-[10px] text-slate-400">{label}</p>
                   <p className="mt-1 text-xs font-semibold text-white">{value}</p>
                 </div>
@@ -176,7 +176,7 @@ function ProductPreview({ language }: { language: "es" | "en" }) {
                     key={title}
                     className="flex items-center gap-3 rounded-lg border border-emerald-500/15 bg-[#08120e] px-3 py-2.5"
                   >
-                    <Icon className="h-4 w-4 shrink-0 text-[#6CCF63]" />
+                    <Icon className="h-4 w-4 shrink-0 text-[#7cc7a1]" />
                     <span className="min-w-0 flex-1 truncate text-[11px] text-slate-300">
                       {title}
                     </span>
@@ -291,7 +291,7 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-10 max-w-2xl">
-          <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
+          <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
             {isEnglish ? "A look inside the platform" : "Un recorrido por la plataforma"}
           </p>
           <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
@@ -317,16 +317,16 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
                 aria-selected={activeStep === index}
                 aria-controls="flow-screen"
                 onClick={() => setActiveStep(index)}
-                className={`flex h-[88px] w-[13rem] shrink-0 items-center rounded-xl border p-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6CCF63] lg:h-[88px] lg:w-full ${
+                className={`flex h-[88px] w-[13rem] shrink-0 items-center rounded-xl border p-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7cc7a1] lg:h-[88px] lg:w-full ${
                   activeStep === index
-                    ? "border-[#6CCF63]/40 bg-white shadow-lg shadow-black/20"
+                    ? "border-[#7cc7a1]/40 bg-white shadow-lg shadow-black/20"
                     : "border-white/10 bg-white/[0.03] hover:border-white/20 hover:bg-white/[0.06]"
                 }`}
               >
                 <span className="flex items-center gap-3">
                   <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
                     activeStep === index
-                      ? "bg-[#6CCF63] text-[#052e16] shadow-sm"
+                      ? "bg-[#2e7d4f] text-white shadow-sm"
                       : "bg-white/10 text-slate-300"
                   }`}>
                     <Icon className="h-4 w-4" />
@@ -350,7 +350,7 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
               <div className="flex min-w-0 items-center gap-2.5">
                 <img src="/logo.png" alt="" className="h-7 w-7 rounded-lg" />
                 <span className="truncate text-sm font-bold text-slate-900">
-                  ifsin<span className="text-[#059BAC] font-extrabold">rem</span>
+                  ifsin<span className="text-[#1f5c46] font-extrabold">rem</span>
                 </span>
                 <span className="hidden border-l border-slate-300 pl-2.5 text-xs text-slate-500 sm:inline">
                   {isEnglish ? "Operations" : "Operaciones"}
@@ -538,7 +538,7 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
                     <span
                       key={step.label}
                       className={`h-1 rounded-full transition-all ${
-                        activeStep === index ? "w-8 bg-[#6CCF63]" : "w-3 bg-white/15"
+                        activeStep === index ? "w-8 bg-[#2e7d4f]" : "w-3 bg-white/15"
                       }`}
                     />
                   ))}
@@ -615,7 +615,7 @@ function EppAutofillDemo({ language }: { language: "es" | "en" }) {
     >
       <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:px-8">
         <div className="max-w-lg">
-          <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
+          <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
             {isEnglish ? "See a PPE record come together" : "Mirá cómo se completa una ficha de EPP"}
           </p>
           <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
@@ -638,7 +638,7 @@ function EppAutofillDemo({ language }: { language: "es" | "en" }) {
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-[#f2f5f3] shadow-2xl shadow-black/50 ring-1 ring-white/10">
           <div className="flex items-center justify-between border-b border-slate-200 bg-[#e3e8e6] px-5 py-4">
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#059BAC]/15 text-[#059BAC]">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#1f5c46]/15 text-[#1f5c46]">
                 <PackageCheck className="h-4 w-4" />
               </span>
               <div>
@@ -672,7 +672,7 @@ function EppAutofillDemo({ language }: { language: "es" | "en" }) {
 
             <div className="mb-6 h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
               <motion.div
-                className="h-full rounded-full bg-[#059BAC]"
+                className="h-full rounded-full bg-[#1f5c46]"
                 animate={{ width: reduceMotion ? "100%" : `${(fieldIndex / fields.length) * 100}%` }}
                 transition={{ duration: reduceMotion ? 0 : 0.3 }}
               />
@@ -790,7 +790,7 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
     >
       <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:px-8">
         <div className="max-w-lg lg:order-2">
-          <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
+          <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
             {isEnglish ? "Delivery and signature, together" : "Entrega y firma, en una misma constancia"}
           </p>
           <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
@@ -813,7 +813,7 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-[#f2f5f3] shadow-2xl shadow-black/50 ring-1 ring-white/10 lg:order-1">
           <div className="flex items-center justify-between border-b border-slate-200 bg-[#e3e8e6] px-5 py-4">
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#059BAC]/15 text-[#059BAC]">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#1f5c46]/15 text-[#1f5c46]">
                 <FileText className="h-4 w-4" />
               </span>
               <div>
@@ -934,7 +934,7 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
                       <motion.path
                         d="M12 43 C24 42 27 19 34 21 C40 23 25 48 32 49 C38 50 48 28 54 30 C59 32 44 49 51 49 C60 50 69 27 76 29 C83 31 66 49 75 49 C83 49 90 40 95 39 C102 37 97 48 105 48 C116 49 122 35 129 36 C136 37 128 47 137 47 C147 47 155 32 161 33 C167 34 158 45 166 45 C175 45 183 36 190 35 C198 34 194 43 202 43 C211 43 216 36 228 33"
                         fill="none"
-                        stroke="#059BAC"
+                        stroke="#1f5c46"
                         strokeWidth="2.4"
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -965,7 +965,7 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
                   : isEnglish ? "Adding delivery details…" : "Agregando el detalle de entrega…"}
               </span>
               <span className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[10px] font-semibold ${
-                signatureVisible ? "bg-[#059BAC] text-white shadow-sm" : "bg-slate-100 text-slate-500"
+                signatureVisible ? "bg-[#1f5c46] text-white shadow-sm" : "bg-slate-100 text-slate-500"
               }`}>
                 {signatureVisible ? <Check className="h-3 w-3" /> : <PenLine className="h-3 w-3" />}
                 {signatureVisible
@@ -1159,7 +1159,7 @@ export default function Index() {
           <Link to="/" className="flex items-center gap-2.5" aria-label="IfsinRem, inicio">
             <img src="/logo.png" alt="" className="h-9 w-9 rounded-xl shadow-lg shadow-emerald-500/20 ring-1 ring-white/10" />
             <span className="text-xl font-bold tracking-tight text-white">
-              ifsin<span className="text-[#6CCF63] font-extrabold">rem</span>
+              ifsin<span className="text-[#7cc7a1] font-extrabold">rem</span>
             </span>
           </Link>
 
@@ -1168,7 +1168,7 @@ export default function Index() {
               <a
                 key={item.href}
                 href={item.href}
-                className="text-sm font-medium text-slate-300 transition-colors hover:text-[#6CCF63]"
+                className="text-sm font-medium text-slate-300 transition-colors hover:text-[#7cc7a1]"
               >
                 {item.label}
               </a>
@@ -1186,7 +1186,7 @@ export default function Index() {
             <button
               type="button"
               onClick={openCalendly}
-              className="hidden items-center gap-2 rounded-xl bg-[#6CCF63] hover:bg-[#7ed977] px-4 py-2.5 text-sm font-bold text-[#052e16] shadow-lg shadow-[#6CCF63]/20 transition-all hover:scale-[1.02] sm:inline-flex"
+              className="hidden items-center gap-2 rounded-xl bg-[#2e7d4f] hover:bg-[#3a9463] px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-[#2e7d4f]/20 transition-all hover:scale-[1.02] sm:inline-flex"
             >
               {isEnglish ? "Request a demo" : "Solicitar una demo"}
               <ArrowUpRight className="h-4 w-4" />
@@ -1230,7 +1230,7 @@ export default function Index() {
               <button
                 type="button"
                 onClick={openCalendly}
-                className="mt-2 inline-flex items-center justify-center gap-2 rounded-xl bg-[#6CCF63] px-4 py-3 text-sm font-bold text-[#052e16] shadow-lg shadow-[#6CCF63]/20"
+                className="mt-2 inline-flex items-center justify-center gap-2 rounded-xl bg-[#2e7d4f] px-4 py-3 text-sm font-bold text-white shadow-lg shadow-[#2e7d4f]/20"
               >
                 {isEnglish ? "Request a demo" : "Solicitar una demo"}
                 <ArrowUpRight className="h-4 w-4" />
@@ -1243,9 +1243,9 @@ export default function Index() {
       <main>
         <section className="relative isolate overflow-hidden bg-[#05130d]">
           {/* Ambient green glows */}
-          <div className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-[#6CCF63]/15 blur-[140px]" />
-          <div className="pointer-events-none absolute top-32 -right-48 h-[460px] w-[460px] rounded-full bg-[#059BAC]/20 blur-[130px]" />
-          <div className="pointer-events-none absolute bottom-0 -left-48 h-[420px] w-[420px] rounded-full bg-[#6CCF63]/10 blur-[120px]" />
+          <div className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-[#7cc7a1]/15 blur-[140px]" />
+          <div className="pointer-events-none absolute top-32 -right-48 h-[460px] w-[460px] rounded-full bg-[#1f5c46]/20 blur-[130px]" />
+          <div className="pointer-events-none absolute bottom-0 -left-48 h-[420px] w-[420px] rounded-full bg-[#7cc7a1]/10 blur-[120px]" />
           {/* Subtle grid texture */}
           <div
             className="pointer-events-none absolute inset-0 opacity-[0.35]"
@@ -1263,9 +1263,9 @@ export default function Index() {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
-              className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#6CCF63]/30 bg-[#6CCF63]/10 px-4 py-1.5 text-xs font-semibold text-[#6CCF63]"
+              className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#7cc7a1]/30 bg-[#7cc7a1]/10 px-4 py-1.5 text-xs font-semibold text-[#7cc7a1]"
             >
-              <span className="h-2 w-2 rounded-full bg-[#6CCF63] shadow-[0_0_10px_#6CCF63]" />
+              <span className="h-2 w-2 rounded-full bg-[#2e7d4f] shadow-[0_0_10px_#7cc7a1]" />
               {isEnglish
                 ? "Operational management and traceability platform"
                 : "Plataforma de gestión operativa y trazabilidad"}
@@ -1279,12 +1279,12 @@ export default function Index() {
               {isEnglish ? (
                 <>
                   Connect what happens in your operations{" "}
-                  <span className="text-[#6CCF63]">with reliable information.</span>
+                  <span className="text-[#7cc7a1]">with reliable information.</span>
                 </>
               ) : (
                 <>
                   Conectá lo que pasa en tus operaciones{" "}
-                  <span className="text-[#6CCF63]">con información confiable.</span>
+                  <span className="text-[#7cc7a1]">con información confiable.</span>
                 </>
               )}
             </motion.h1>
@@ -1317,14 +1317,14 @@ export default function Index() {
               <button
                 type="button"
                 onClick={openCalendly}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#6CCF63] hover:bg-[#7ed977] px-7 py-3 text-sm font-bold text-[#052e16] shadow-xl shadow-[#6CCF63]/25 transition-all hover:scale-[1.03]"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#2e7d4f] hover:bg-[#3a9463] px-7 py-3 text-sm font-bold text-white shadow-xl shadow-[#2e7d4f]/25 transition-all hover:scale-[1.03]"
               >
                 {isEnglish ? "Request a demo" : "Solicitar una demo"}
                 <ArrowRight className="h-4 w-4" />
               </button>
               <a
                 href="#demo-operativa"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-3 text-sm font-semibold text-white backdrop-blur transition-colors hover:border-[#6CCF63]/50 hover:bg-[#6CCF63]/10"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-3 text-sm font-semibold text-white backdrop-blur transition-colors hover:border-[#7cc7a1]/50 hover:bg-[#7cc7a1]/10"
               >
                 {isEnglish ? "See the product tour" : "Ver el recorrido del producto"}
                 <ArrowDown className="h-4 w-4" />
@@ -1338,7 +1338,7 @@ export default function Index() {
             >
               {[isEnglish ? "Stock by location" : "Stock por sede", isEnglish ? "QR dispatches" : "Despachos con QR", isEnglish ? "Worker delivery history" : "Historial por trabajador"].map((item) => (
                 <span key={item} className="inline-flex items-center gap-1.5">
-                  <Check className="h-3.5 w-3.5 text-[#6CCF63]" />
+                  <Check className="h-3.5 w-3.5 text-[#7cc7a1]" />
                   {item}
                 </span>
               ))}
@@ -1410,7 +1410,7 @@ export default function Index() {
                 ].map((item) => (
                   <span key={item} className="flex items-center gap-10 whitespace-nowrap text-sm font-semibold uppercase tracking-[0.18em] text-slate-400">
                     {item}
-                    <Sparkles className="h-3.5 w-3.5 text-[#6CCF63]/70" />
+                    <Sparkles className="h-3.5 w-3.5 text-[#7cc7a1]/70" />
                   </span>
                 ))}
               </div>
@@ -1421,7 +1421,7 @@ export default function Index() {
         <motion.section {...sectionReveal} id="problema" className="scroll-mt-20 border-y border-white/10 bg-[#071a12] py-20 sm:py-24">
           <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[0.85fr_1.15fr] lg:items-start lg:px-8">
             <div className="max-w-lg">
-              <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
                 {isEnglish ? "The real challenge" : "El desafío real"}
               </p>
               <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
@@ -1462,7 +1462,7 @@ export default function Index() {
                   transition={{ duration: 0.45, delay: i * 0.06 }}
                   className="flex gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm"
                 >
-                  <span className="mt-0.5 h-fit rounded-full bg-[#6CCF63]/15 p-1.5 text-[#6CCF63]">
+                  <span className="mt-0.5 h-fit rounded-full bg-[#7cc7a1]/15 p-1.5 text-[#7cc7a1]">
                     <ArrowRight className="h-3.5 w-3.5" />
                   </span>
                   <p className="text-sm leading-6 text-slate-300">{item}</p>
@@ -1475,7 +1475,7 @@ export default function Index() {
         <motion.section {...sectionReveal} id="beneficios" className="scroll-mt-20 py-20 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mx-auto mb-12 max-w-2xl text-center">
-              <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
                 {isEnglish ? "Concrete benefits" : "Beneficios concretos"}
               </p>
               <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
@@ -1495,9 +1495,9 @@ export default function Index() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: "-60px" }}
                   transition={{ duration: 0.5, delay: i * 0.07 }}
-                  className="group rounded-2xl border border-white/10 bg-white/[0.04] p-6 backdrop-blur-sm transition-all hover:border-[#6CCF63]/40 hover:bg-white/[0.07] hover:shadow-xl hover:shadow-[#6CCF63]/5"
+                  className="group rounded-2xl border border-white/10 bg-white/[0.04] p-6 backdrop-blur-sm transition-all hover:border-[#7cc7a1]/40 hover:bg-white/[0.07] hover:shadow-xl hover:shadow-[#2e7d4f]/5"
                 >
-                  <span className="inline-flex rounded-xl bg-[#6CCF63]/15 p-3 text-[#6CCF63] transition-colors group-hover:bg-[#6CCF63]/25">
+                  <span className="inline-flex rounded-xl bg-[#7cc7a1]/15 p-3 text-[#7cc7a1] transition-colors group-hover:bg-[#7cc7a1]/25">
                     <Icon className="h-5 w-5" />
                   </span>
                   <h3 className="mt-5 text-lg font-semibold text-white">{title}</h3>
@@ -1511,7 +1511,7 @@ export default function Index() {
         <motion.section {...sectionReveal} id="plataforma" className="scroll-mt-20 bg-[#071a12] py-20 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-14 max-w-2xl">
-              <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
                 {isEnglish ? "One workspace for your operation" : "Un espacio de trabajo para tu operación"}
               </p>
               <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
@@ -1562,12 +1562,12 @@ export default function Index() {
                   className="group grid gap-4 border-b border-white/10 px-2 py-8 transition-colors last:border-b-0 hover:bg-white/5 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8 sm:px-6"
                 >
                   <div className="max-w-2xl">
-                    <h3 className="text-xl font-semibold tracking-tight text-white transition-colors group-hover:text-[#6CCF63] sm:text-2xl">
+                    <h3 className="text-xl font-semibold tracking-tight text-white transition-colors group-hover:text-[#7cc7a1] sm:text-2xl">
                       {title}
                     </h3>
                     <p className="mt-2 text-sm leading-6 text-slate-400 sm:text-base">{description}</p>
                   </div>
-                  <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#6CCF63]">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#7cc7a1]">
                     {link}
                     <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </span>
@@ -1584,7 +1584,7 @@ export default function Index() {
         <motion.section {...sectionReveal} id="funcionalidades" className="scroll-mt-20 py-20 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mx-auto mb-12 max-w-2xl text-center">
-              <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
                 {isEnglish ? "Grouped by what you need" : "Agrupadas por lo que necesitás"}
               </p>
               <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
@@ -1606,14 +1606,14 @@ export default function Index() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: "-60px" }}
                   transition={{ duration: 0.5, delay: i * 0.08 }}
-                  className="group flex flex-col rounded-2xl border border-white/10 bg-white/[0.04] p-6 backdrop-blur-sm transition-all hover:border-[#6CCF63]/40 hover:bg-white/[0.07] hover:shadow-xl hover:shadow-[#6CCF63]/5"
+                  className="group flex flex-col rounded-2xl border border-white/10 bg-white/[0.04] p-6 backdrop-blur-sm transition-all hover:border-[#7cc7a1]/40 hover:bg-white/[0.07] hover:shadow-xl hover:shadow-[#2e7d4f]/5"
                 >
-                  <span className="inline-flex w-fit rounded-xl bg-[#6CCF63]/15 p-3 text-[#6CCF63] transition-colors group-hover:bg-[#6CCF63]/25">
+                  <span className="inline-flex w-fit rounded-xl bg-[#7cc7a1]/15 p-3 text-[#7cc7a1] transition-colors group-hover:bg-[#7cc7a1]/25">
                     <Icon className="h-5 w-5" />
                   </span>
                   <h3 className="mt-5 text-lg font-semibold text-white">{title}</h3>
                   <p className="mt-3 flex-1 text-sm leading-6 text-slate-400">{description}</p>
-                  <p className="mt-5 border-t border-white/10 pt-4 text-xs font-bold text-[#6CCF63]">
+                  <p className="mt-5 border-t border-white/10 pt-4 text-xs font-bold text-[#7cc7a1]">
                     {outcome}
                   </p>
                 </motion.article>
@@ -1625,7 +1625,7 @@ export default function Index() {
         <motion.section {...sectionReveal} id="como-funciona" className="scroll-mt-20 border-y border-white/10 bg-[#071a12] py-20 sm:py-24">
           <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:px-8">
             <div className="max-w-lg">
-              <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
                 {isEnglish ? "A clear process" : "Un proceso claro"}
               </p>
               <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
@@ -1636,7 +1636,7 @@ export default function Index() {
                   ? "Follow the flow your team already knows, with the information connected at each stage."
                   : "Seguí el circuito que tu equipo ya conoce, con la información conectada en cada etapa."}
               </p>
-              <a href="#agendar-demo" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#6CCF63] hover:text-[#7ed977]">
+              <a href="#agendar-demo" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#7cc7a1] hover:text-[#3a9463]">
                 {isEnglish ? "Talk through your workflow" : "Revisemos tu circuito operativo"}
                 <ArrowRight className="h-4 w-4" />
               </a>
@@ -1651,7 +1651,7 @@ export default function Index() {
                   transition={{ duration: 0.45, delay: index * 0.06 }}
                   className="flex gap-4 rounded-xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm sm:items-center sm:p-5"
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#6CCF63] text-sm font-bold text-[#052e16] shadow-lg shadow-[#6CCF63]/20">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#2e7d4f] text-sm font-bold text-white shadow-lg shadow-[#2e7d4f]/20">
                     {index + 1}
                   </span>
                   <span className="text-sm leading-6 text-slate-200 sm:text-base">{step}</span>
@@ -1664,7 +1664,7 @@ export default function Index() {
         <motion.section {...sectionReveal} id="tecnologia" className="scroll-mt-20 py-20 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-10 max-w-2xl">
-              <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
                 {isEnglish ? "Tools in service of the work" : "Herramientas al servicio del trabajo"}
               </p>
               <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
@@ -1684,9 +1684,9 @@ export default function Index() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: "-40px" }}
                   transition={{ duration: 0.5, delay: i * 0.07 }}
-                  className="flex gap-4 rounded-xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-sm transition-all hover:border-[#6CCF63]/40 hover:bg-white/[0.07]"
+                  className="flex gap-4 rounded-xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-sm transition-all hover:border-[#7cc7a1]/40 hover:bg-white/[0.07]"
                 >
-                  <span className="h-fit rounded-lg bg-[#6CCF63]/15 p-2.5 text-[#6CCF63]">
+                  <span className="h-fit rounded-lg bg-[#7cc7a1]/15 p-2.5 text-[#7cc7a1]">
                     <Icon className="h-5 w-5" />
                   </span>
                   <div>
@@ -1707,7 +1707,7 @@ export default function Index() {
         <motion.section {...sectionReveal} id="sectores" className="scroll-mt-20 border-y border-white/10 bg-[#071a12] py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-8 max-w-2xl">
-              <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
                 {isEnglish ? "Built for distributed work" : "Pensada para operaciones distribuidas"}
               </p>
               <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
@@ -1724,9 +1724,9 @@ export default function Index() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: "-40px" }}
                   transition={{ duration: 0.45, delay: i * 0.07 }}
-                  className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm transition-all hover:border-[#6CCF63]/40 hover:bg-white/[0.07]"
+                  className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm transition-all hover:border-[#7cc7a1]/40 hover:bg-white/[0.07]"
                 >
-                  <Icon className="h-5 w-5 shrink-0 text-[#6CCF63]" />
+                  <Icon className="h-5 w-5 shrink-0 text-[#7cc7a1]" />
                   <span className="text-sm font-semibold text-slate-200">{name}</span>
                 </motion.div>
               ))}
@@ -1742,7 +1742,7 @@ export default function Index() {
         <motion.section {...sectionReveal} id="implementacion" className="scroll-mt-20 py-20 sm:py-24">
           <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:px-8">
             <div className="max-w-lg">
-              <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
                 {isEnglish ? "From demo to operation" : "De la demo a la operación"}
               </p>
               <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
@@ -1755,7 +1755,7 @@ export default function Index() {
                   ? "IfsinRem is not an outsourced service: your company runs its own operations on the platform. We accompany you through the initial implementation."
                   : "IfsinRem no es un servicio tercerizado: tu empresa gestiona sus propias operaciones en la plataforma. Te acompañamos durante la implementación inicial."}
               </p>
-              <a href="#agendar-demo" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#6CCF63] hover:text-[#7ed977]">
+              <a href="#agendar-demo" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#7cc7a1] hover:text-[#3a9463]">
                 {isEnglish ? "Start with a diagnostic" : "Empecemos con un diagnóstico"}
                 <ArrowRight className="h-4 w-4" />
               </a>
@@ -1770,7 +1770,7 @@ export default function Index() {
                   transition={{ duration: 0.45, delay: index * 0.08 }}
                   className="flex gap-4 rounded-xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm sm:items-center sm:p-5"
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#6CCF63] text-sm font-bold text-[#052e16] shadow-lg shadow-[#6CCF63]/20">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#2e7d4f] text-sm font-bold text-white shadow-lg shadow-[#2e7d4f]/20">
                     {index + 1}
                   </span>
                   <span className="text-sm leading-6 text-slate-200 sm:text-base">{step}</span>
@@ -1783,7 +1783,7 @@ export default function Index() {
         <motion.section {...sectionReveal} id="confianza" className="scroll-mt-20 py-16 sm:py-20">
           <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
             <div className="max-w-2xl">
-              <div className="mb-4 inline-flex items-center gap-2 text-sm font-bold text-[#6CCF63]">
+              <div className="mb-4 inline-flex items-center gap-2 text-sm font-bold text-[#7cc7a1]">
                 <ShieldCheck className="h-4 w-4" />
                 {isEnglish ? "A practical approach" : "Una mirada operativa"}
               </div>
@@ -1798,22 +1798,41 @@ export default function Index() {
                   : "IfsinRem conecta circuitos cotidianos de inventario y entrega, desde el depósito hasta el frente de trabajo."}
               </p>
             </div>
-            <a
-              href={iproupUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-slate-200 backdrop-blur transition-colors hover:border-[#6CCF63]/50 hover:text-[#6CCF63]"
-            >
-              {isEnglish ? "Read the iProUP story" : "Leer la nota en iProUP"}
-              <ArrowUpRight className="h-4 w-4" />
-            </a>
+            <div className="flex shrink-0 flex-col gap-3 sm:flex-row md:flex-col lg:flex-row">
+              <a
+                href={iproupUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-slate-200 backdrop-blur transition-colors hover:border-[#7cc7a1]/50 hover:text-[#7cc7a1]"
+              >
+                {isEnglish ? "iProUP feature" : "Nota en iProUP"}
+                <ArrowUpRight className="h-4 w-4" />
+              </a>
+              <a
+                href="https://infopymes.info/2026/11/ifsinrem-seguridad-laboral-pymes/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-slate-200 backdrop-blur transition-colors hover:border-[#7cc7a1]/50 hover:text-[#7cc7a1]"
+              >
+                {isEnglish ? "InfoPymes article" : "Nota en InfoPymes"}
+                <ArrowUpRight className="h-4 w-4" />
+              </a>
+              <button
+                type="button"
+                onClick={openCalendly}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#2e7d4f] hover:bg-[#3a9463] px-5 py-3 text-sm font-bold text-white shadow-lg shadow-[#2e7d4f]/25 transition-all hover:scale-[1.02]"
+              >
+                {isEnglish ? "Book a demo" : "Agendar demo"}
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         </motion.section>
 
         <motion.section {...sectionReveal} id="faq" className="scroll-mt-20 py-20 sm:py-24">
           <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div className="mb-12 text-center">
-              <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
                 {isEnglish ? "Frequently asked questions" : "Preguntas frecuentes"}
               </p>
               <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
@@ -1885,11 +1904,11 @@ export default function Index() {
               ).map(({ q, a }, i) => (
                 <details
                   key={q}
-                  className="group rounded-xl border border-white/10 bg-white/[0.04] backdrop-blur-sm open:border-[#6CCF63]/40 open:bg-white/[0.06] transition-colors"
+                  className="group rounded-xl border border-white/10 bg-white/[0.04] backdrop-blur-sm open:border-[#7cc7a1]/40 open:bg-white/[0.06] transition-colors"
                 >
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 text-sm font-semibold text-white sm:text-base [&::-webkit-details-marker]:hidden">
                     {q}
-                    <ChevronRight className="h-4 w-4 shrink-0 text-[#6CCF63] transition-transform group-open:rotate-90" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#7cc7a1] transition-transform group-open:rotate-90" />
                   </summary>
                   <p className="px-5 pb-5 text-sm leading-7 text-slate-400">{a}</p>
                 </details>
@@ -1899,8 +1918,8 @@ export default function Index() {
         </motion.section>
 
         <motion.section {...sectionReveal} id="agendar-demo" className="scroll-mt-20 relative isolate overflow-hidden border-t border-white/10 bg-[#0a2417] py-20 sm:py-28">
-          <div className="pointer-events-none absolute -top-24 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-[#6CCF63]/15 blur-[130px]" />
-          <div className="pointer-events-none absolute -bottom-24 right-0 h-[340px] w-[340px] rounded-full bg-[#059BAC]/20 blur-[120px]" />
+          <div className="pointer-events-none absolute -top-24 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-[#7cc7a1]/15 blur-[130px]" />
+          <div className="pointer-events-none absolute -bottom-24 right-0 h-[340px] w-[340px] rounded-full bg-[#1f5c46]/20 blur-[120px]" />
           <div
             className="pointer-events-none absolute inset-0 opacity-40"
             style={{
@@ -1913,7 +1932,7 @@ export default function Index() {
           />
 
           <div className="relative mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
-            <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
+            <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
               {isEnglish ? "Ready to see it in action?" : "¿Listo para verlo en acción?"}
             </p>
             <h2 className="landing-heading mt-4 text-4xl tracking-tight text-white sm:text-5xl">
@@ -1929,7 +1948,7 @@ export default function Index() {
             <button
               type="button"
               onClick={openCalendly}
-              className="mt-9 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#6CCF63] hover:bg-[#7ed977] px-8 py-3.5 text-sm font-bold text-[#052e16] shadow-xl shadow-[#6CCF63]/25 transition-all hover:scale-[1.03]"
+              className="mt-9 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#2e7d4f] hover:bg-[#3a9463] px-8 py-3.5 text-sm font-bold text-white shadow-xl shadow-[#2e7d4f]/25 transition-all hover:scale-[1.03]"
             >
               {isEnglish ? "Request a demo" : "Solicitar una demo"}
               <ArrowRight className="h-4 w-4" />

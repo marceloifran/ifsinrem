@@ -57,7 +57,7 @@ const CLR = {
   danger: "#ef4444",
   warning: "#f59e0b",
   success: "#10b981",
-  primary: "#06b6d4",
+  primary: "#2e7d4f",
   purple: "#8b5cf6",
   muted: "#64748b",
 };

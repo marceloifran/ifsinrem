@@ -24,7 +24,7 @@ interface MonoRoundedDonutProps {
 
 const DEFAULT_PALETTE = [
   "#10b981", // Emerald
-  "#06b6d4", // Cyan
+  "#2e7d4f", // Cyan
   "#8b5cf6", // Purple
   "#f59e0b", // Amber
   "#3b82f6", // Blue
