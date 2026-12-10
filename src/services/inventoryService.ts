@@ -56,40 +56,8 @@ export async function getInventoryItems(companyId: string, typeFilter?: ItemType
   const { data, error } = await query;
 
   if (error) {
-    console.warn("Tabla inventory_items no disponible aún, fallback a epp_items:", error);
-    // Fallback retrocompatible con epp_items
-    const { data: eppData, error: eppError } = await supabase
-      .from("epp_items")
-      .select("*")
-      .eq("company_id", companyId)
-      .order("name", { ascending: true });
-
-    if (eppError) {
-      console.error("Error al obtener epp_items:", eppError);
-      return [];
-    }
-
-    return (eppData || []).map((e: any) => ({
-      id: e.id,
-      company_id: e.company_id,
-      name: e.name,
-      description: e.description || undefined,
-      type: "epp" as ItemType,
-      category: e.category || "otro",
-      unit: "unidad" as ItemUnit,
-      min_global_stock: 5,
-      total_stock: e.stock || 0,
-      in_transit_stock: 0,
-      status: "activo" as const,
-      metadata: {
-        certifying_body: e.certifying_body,
-        certificate_number: e.certificate_number,
-        brand: e.brand,
-        model: e.model,
-      },
-      created_at: e.created_at,
-      updated_at: e.updated_at,
-    }));
+    console.error("Error al obtener inventory_items:", error);
+    return [];
   }
 
   // Traer stock total acumulado de cada ítem
@@ -136,40 +104,6 @@ export async function createInventoryItem(item: Omit<InventoryItem, "id" | "crea
     .single();
 
   if (error) {
-    // Si falla porque no existe aún la tabla, guardar en epp_items si es EPP
-    if (item.type === "epp") {
-      const { data: eppFallback, error: eppErr } = await (supabase as any)
-        .from("epp_items")
-        .insert([
-          {
-            company_id: item.company_id,
-            name: item.name,
-            description: item.description || null,
-            category: item.category || "otro",
-            stock: item.total_stock || 0,
-            brand: item.metadata?.brand || null,
-            model: item.metadata?.model || null,
-            certifying_body: item.metadata?.certifying_body || null,
-            certificate_number: item.metadata?.certificate_number || null,
-          }
-        ])
-        .select()
-        .single();
-      
-      if (eppErr) throw new Error(eppErr.message);
-      return {
-        id: eppFallback.id,
-        company_id: eppFallback.company_id,
-        name: eppFallback.name,
-        description: eppFallback.description,
-        type: "epp",
-        category: eppFallback.category,
-        unit: "unidad",
-        min_global_stock: 5,
-        total_stock: eppFallback.stock,
-        status: "activo",
-      };
-    }
     throw new Error(`Error al crear ítem de inventario: ${error.message}`);
   }
 
@@ -199,22 +133,7 @@ export async function updateInventoryItem(id: string, updates: Partial<Inventory
     .single();
 
   if (error) {
-    // Fallback a epp_items si aplica
-    const { data: eppUpd, error: eppErr } = await (supabase as any)
-      .from("epp_items")
-      .update({
-        name: updates.name,
-        description: updates.description,
-        category: updates.category,
-        brand: updates.metadata?.brand,
-        model: updates.metadata?.model,
-      })
-      .eq("id", id)
-      .select()
-      .single();
-
-    if (eppErr) throw new Error(error.message);
-    return eppUpd;
+    throw new Error(`Error al actualizar ítem de inventario: ${error.message}`);
   }
 
   return data;
@@ -230,12 +149,7 @@ export async function deleteInventoryItem(id: string): Promise<boolean> {
     .eq("id", id);
 
   if (error) {
-    const { error: eppErr } = await (supabase as any)
-      .from("epp_items")
-      .delete()
-      .eq("id", id);
-
-    if (eppErr) throw new Error(error.message);
+    throw new Error(`Error al eliminar ítem de inventario: ${error.message}`);
   }
 
   return true;

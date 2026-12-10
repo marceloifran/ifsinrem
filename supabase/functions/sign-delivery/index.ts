@@ -150,7 +150,7 @@ serve(async (req) => {
         hash_payload_version: "v1",
       })
       .eq("id", delivery_id)
-      .select("*, employee:employees(name, dni_cuil, job_title), epp_item:epp_items(name, category, type_model, brand, certified, certification_body, certification_number)")
+      .select("*, employee:employees(name, dni_cuil, job_title), epp_item:inventory_items(name, category, metadata)")
       .single();
 
     if (updateError) {

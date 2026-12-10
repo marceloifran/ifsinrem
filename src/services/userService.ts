@@ -517,7 +517,18 @@ export async function deleteCompany(companyId: string): Promise<void> {
 
     await supabase.from('user_invitations').delete().eq('company_id', companyId);
     await supabase.from('epp_deliveries').delete().eq('company_id', companyId);
-    await supabase.from('epp_items').delete().eq('company_id', companyId);
+    await supabase.from('transfer_exceptions').delete().eq('company_id', companyId);
+    const { data: companyTransfers } = await supabase
+      .from('transfers').select('id').eq('company_id', companyId);
+    const transferIds = (companyTransfers || []).map(t => t.id);
+    if (transferIds.length) {
+      await supabase.from('transfer_items').delete().in('transfer_id', transferIds);
+    }
+    await supabase.from('transfers').delete().eq('company_id', companyId);
+    await supabase.from('movements_log').delete().eq('company_id', companyId);
+    await supabase.from('location_stock').delete().eq('company_id', companyId);
+    await supabase.from('inventory_items').delete().eq('company_id', companyId);
+    await supabase.from('locations').delete().eq('company_id', companyId);
     await supabase.from('employees').delete().eq('company_id', companyId);
 
     const { data: companyProfiles } = await supabase

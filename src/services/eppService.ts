@@ -28,6 +28,7 @@ export interface EPPItem {
   stock: number;
   created_at: string;
   updated_at: string;
+  status?: 'activo' | 'inactivo';
   type_model?: string | null;
   brand?: string | null;
   certified?: string | null;
@@ -125,30 +126,121 @@ export async function deleteEmployee(employeeId: string): Promise<void> {
 }
 
 // ─── EPP ITEMS CRUD ──────────────────────────────────────────────────────────
+// Canonical catalog: inventory_items (type='epp'). EPP-specific attributes
+// (type_model, brand, certifications) live in the metadata JSONB column and
+// stock is the sum of location_stock across the company's locations.
+
+const EPP_ITEM_TYPE = 'epp';
+
+function eppMetadataFromItem(item: Partial<EPPItem>): Record<string, any> {
+  return {
+    type_model: item.type_model ?? null,
+    brand: item.brand ?? null,
+    certified: item.certified ?? null,
+    certification_body: item.certification_body ?? null,
+    certification_number: item.certification_number ?? null,
+  };
+}
+
+function mapInventoryRowToEPPItem(row: any, stockByItem: Map<string, number>): EPPItem {
+  const m = row.metadata || {};
+  return {
+    id: row.id,
+    company_id: row.company_id,
+    name: row.name,
+    description: row.description ?? null,
+    category: row.category ?? null,
+    stock: stockByItem.get(row.id) ?? 0,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+    status: row.status,
+    type_model: m.type_model ?? null,
+    brand: m.brand ?? null,
+    certified: m.certified ?? null,
+    certification_body: m.certification_body ?? null,
+    certification_number: m.certification_number ?? null,
+  };
+}
+
+async function getEPPStockTotals(companyId: string, itemIds: string[]): Promise<Map<string, number>> {
+  const totals = new Map<string, number>();
+  if (!itemIds.length) return totals;
+  const { data } = await (supabase as any)
+    .from('location_stock')
+    .select('item_id, quantity')
+    .eq('company_id', companyId)
+    .in('item_id', itemIds);
+  (data || []).forEach((row: any) => {
+    totals.set(row.item_id, (totals.get(row.item_id) || 0) + (row.quantity || 0));
+  });
+  return totals;
+}
+
+async function getDefaultLocationId(companyId: string): Promise<string | null> {
+  const { data } = await (supabase as any)
+    .from('locations')
+    .select('id')
+    .eq('company_id', companyId)
+    .eq('is_default', true)
+    .maybeSingle();
+  return data?.id || null;
+}
 
 export async function getEPPItems(companyId: string): Promise<EPPItem[]> {
   const { data, error } = await (supabase as any)
-    .from('epp_items')
+    .from('inventory_items')
     .select('*')
     .eq('company_id', companyId)
+    .eq('type', EPP_ITEM_TYPE)
+    .eq('status', 'activo')
     .order('name', { ascending: true });
 
   if (error) throw error;
-  return (data || []) as EPPItem[];
+  const rows = data || [];
+  const stockByItem = await getEPPStockTotals(companyId, rows.map((r: any) => r.id));
+  return rows.map((r: any) => mapInventoryRowToEPPItem(r, stockByItem));
 }
 
 export async function addEPPItem(
   companyId: string,
   item: Omit<EPPItem, 'id' | 'company_id' | 'created_at' | 'updated_at'>
 ): Promise<EPPItem> {
+  const { stock, ...rest } = item;
   const { data, error } = await (supabase as any)
-    .from('epp_items')
-    .insert({ ...item, company_id: companyId })
+    .from('inventory_items')
+    .insert({
+      ...rest,
+      type: EPP_ITEM_TYPE,
+      unit: 'unidad',
+      metadata: eppMetadataFromItem(item),
+      company_id: companyId,
+    })
     .select()
     .single();
 
   if (error) throw error;
-  return data as EPPItem;
+
+  if (stock && stock > 0) {
+    await seedEPPStock(companyId, data.id, stock);
+  }
+
+  const stockByItem = await getEPPStockTotals(companyId, [data.id]);
+  return mapInventoryRowToEPPItem(data, stockByItem);
+}
+
+async function seedEPPStock(companyId: string, itemId: string, quantity: number): Promise<void> {
+  const locationId = await getDefaultLocationId(companyId);
+  if (!locationId) return;
+  await (supabase as any)
+    .from('location_stock')
+    .upsert({
+      company_id: companyId,
+      location_id: locationId,
+      item_id: itemId,
+      quantity,
+      min_stock: 5,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'location_id,item_id' });
 }
 
 export async function addEPPItemsBulk(
@@ -156,13 +248,45 @@ export async function addEPPItemsBulk(
   items: Omit<EPPItem, 'id' | 'company_id' | 'created_at' | 'updated_at'>[]
 ): Promise<number> {
   if (!items.length) return 0;
-  const rowsToInsert = items.map(item => ({ ...item, company_id: companyId }));
+  const rowsToInsert = items.map(({ stock, ...item }) => ({
+    name: item.name,
+    description: item.description ?? null,
+    category: item.category ?? null,
+    type: EPP_ITEM_TYPE,
+    unit: 'unidad',
+    min_global_stock: 5,
+    metadata: eppMetadataFromItem(item),
+    status: 'activo',
+    company_id: companyId,
+  }));
   const { data, error } = await (supabase as any)
-    .from('epp_items')
+    .from('inventory_items')
     .insert(rowsToInsert)
     .select('id');
 
   if (error) throw error;
+
+  // Seed initial stock at the default location for items that specify it
+  const locationId = await getDefaultLocationId(companyId);
+  if (locationId) {
+    const stockRows = items
+      .map((item, i) => ({ item, id: data?.[i]?.id }))
+      .filter((r) => r.id && r.item.stock && r.item.stock > 0)
+      .map((r) => ({
+        company_id: companyId,
+        location_id: locationId,
+        item_id: r.id,
+        quantity: r.item.stock,
+        min_stock: 5,
+        updated_at: new Date().toISOString(),
+      }));
+    if (stockRows.length) {
+      await (supabase as any)
+        .from('location_stock')
+        .upsert(stockRows, { onConflict: 'location_id,item_id' });
+    }
+  }
+
   return data?.length || 0;
 }
 
@@ -170,37 +294,153 @@ export async function updateEPPItem(
   itemId: string,
   updates: Partial<Omit<EPPItem, 'id' | 'company_id' | 'created_at' | 'updated_at'>>
 ): Promise<EPPItem> {
+  const { stock, ...fields } = updates;
+
+  const patch: Record<string, any> = {
+    ...fields,
+    updated_at: new Date().toISOString(),
+  };
+  // EPP-specific attributes live in metadata, not as inventory_items columns
+  for (const k of ['stock', 'type_model', 'brand', 'certified', 'certification_body', 'certification_number']) {
+    delete patch[k];
+  }
+
+  if (
+    fields.type_model !== undefined || fields.brand !== undefined ||
+    fields.certified !== undefined || fields.certification_body !== undefined ||
+    fields.certification_number !== undefined
+  ) {
+    const { data: current } = await (supabase as any)
+      .from('inventory_items')
+      .select('metadata')
+      .eq('id', itemId)
+      .single();
+    patch.metadata = {
+      ...(current?.metadata || {}),
+      ...eppMetadataFromItem(fields),
+    };
+  }
+
   const { data, error } = await (supabase as any)
-    .from('epp_items')
-    .update(updates)
+    .from('inventory_items')
+    .update(patch)
     .eq('id', itemId)
     .select()
     .single();
 
   if (error) throw error;
-  return data as EPPItem;
+
+  // Stock changes go through location_stock at the default location
+  if (stock !== undefined) {
+    const { data: itemRow } = await (supabase as any)
+      .from('inventory_items')
+      .select('company_id')
+      .eq('id', itemId)
+      .single();
+    if (itemRow?.company_id) {
+      const locationId = await getDefaultLocationId(itemRow.company_id);
+      if (locationId) {
+        const { data: current } = await (supabase as any)
+          .from('location_stock')
+          .select('quantity')
+          .eq('location_id', locationId)
+          .eq('item_id', itemId)
+          .maybeSingle();
+        const delta = stock - (current?.quantity || 0);
+        if (delta !== 0) {
+          await (supabase as any)
+            .from('location_stock')
+            .upsert({
+              company_id: itemRow.company_id,
+              location_id: locationId,
+              item_id: itemId,
+              quantity: Math.max(0, stock),
+              updated_at: new Date().toISOString(),
+            }, { onConflict: 'location_id,item_id' });
+        }
+      }
+    }
+  }
+
+  const stockByItem = await getEPPStockTotals(data.company_id, [data.id]);
+  return mapInventoryRowToEPPItem(data, stockByItem);
 }
 
 export async function deleteEPPItem(itemId: string): Promise<void> {
+  // Soft delete: preserves delivery history (epp_deliveries FK is RESTRICT)
   const { error } = await (supabase as any)
-    .from('epp_items')
-    .delete()
+    .from('inventory_items')
+    .update({ status: 'inactivo', updated_at: new Date().toISOString() })
     .eq('id', itemId);
+
+  if (error) throw error;
+}
+
+/**
+ * Adjusts an EPP item's stock at the company's default location.
+ * Used by flows that previously wrote epp_items.stock directly.
+ */
+export async function adjustEPPStock(
+  companyId: string,
+  itemId: string,
+  delta: number
+): Promise<void> {
+  const locationId = await getDefaultLocationId(companyId);
+  if (!locationId) throw new Error('No se encontró una ubicación por defecto para registrar el stock.');
+
+  const { data: current } = await (supabase as any)
+    .from('location_stock')
+    .select('quantity')
+    .eq('location_id', locationId)
+    .eq('item_id', itemId)
+    .maybeSingle();
+
+  const nextQty = Math.max(0, (current?.quantity || 0) + delta);
+  const { error } = await (supabase as any)
+    .from('location_stock')
+    .upsert({
+      company_id: companyId,
+      location_id: locationId,
+      item_id: itemId,
+      quantity: nextQty,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'location_id,item_id' });
 
   if (error) throw error;
 }
 
 // ─── EPP DELIVERIES ──────────────────────────────────────────────────────────
 
+// inventory_items stores EPP attributes inside metadata JSONB; flatten them
+// back into the shape the UI expects on delivery.epp_item.
+function flattenDeliveryItem(delivery: any): any {
+  if (!delivery?.epp_item) return delivery;
+  const m = delivery.epp_item.metadata || {};
+  return {
+    ...delivery,
+    epp_item: {
+      ...delivery.epp_item,
+      type_model: m.type_model ?? null,
+      brand: m.brand ?? null,
+      certified: m.certified ?? null,
+      certification_body: m.certification_body ?? null,
+      certification_number: m.certification_number ?? null,
+      metadata: undefined,
+    },
+  };
+}
+
+const DELIVERY_EPP_ITEM_SELECT = 'epp_item:inventory_items(name, category, metadata)';
+
 export async function getEPPDeliveries(companyId: string): Promise<EPPDelivery[]> {
   const { data, error } = await (supabase as any)
     .from('epp_deliveries')
-    .select('*, employee:employees(name, dni_cuil, job_title), epp_item:epp_items(name, category, type_model, brand, certified)')
+    .select(`*, employee:employees(name, dni_cuil, job_title), ${DELIVERY_EPP_ITEM_SELECT}`)
     .eq('company_id', companyId)
     .order('created_at', { ascending: false });
 
   if (error) throw error;
-  return (data || []) as any[];
+  return (data || []).map(flattenDeliveryItem) as any[];
 }
 
 export async function getEmployeeEPPDeliveries(
@@ -211,7 +451,7 @@ export async function getEmployeeEPPDeliveries(
 ): Promise<EPPDelivery[]> {
   const { data, error } = await (supabase as any)
     .from('epp_deliveries')
-    .select('id, company_id, employee_id, epp_item_id, quantity, delivery_date, supervisor_id, signature_path, status, signed_at, ip_address, geolocation, device_info, hash_sha256, notes, created_at, updated_at, epp_item:epp_items(name, category, type_model, brand, certified, certification_body, certification_number)')
+    .select(`id, company_id, employee_id, epp_item_id, quantity, delivery_date, supervisor_id, signature_path, status, signed_at, ip_address, geolocation, device_info, hash_sha256, notes, created_at, updated_at, ${DELIVERY_EPP_ITEM_SELECT}`)
     .eq('company_id', companyId)
     .eq('employee_id', employeeId)
     .order('created_at', { ascending: false })
@@ -219,7 +459,7 @@ export async function getEmployeeEPPDeliveries(
     .range(from, from + pageSize - 1);
 
   if (error) throw error;
-  return (data || []) as EPPDelivery[];
+  return (data || []).map(flattenDeliveryItem) as EPPDelivery[];
 }
 
 export async function getAllEmployeeEPPDeliveries(companyId: string, employeeId: string): Promise<EPPDelivery[]> {
@@ -240,11 +480,11 @@ export async function addEPPDelivery(
   const { data, error } = await (supabase as any)
     .from('epp_deliveries')
     .insert({ ...delivery, company_id: companyId })
-    .select('*, employee:employees(name, dni_cuil, job_title), epp_item:epp_items(name, category, type_model, brand, certified)')
+    .select(`*, employee:employees(name, dni_cuil, job_title), ${DELIVERY_EPP_ITEM_SELECT}`)
     .single();
 
   if (error) throw error;
-  return data as any;
+  return flattenDeliveryItem(data) as any;
 }
 
 // Check if a worker has signed any EPP delivery in the past
