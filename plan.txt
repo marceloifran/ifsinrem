@@ -1,0 +1,869 @@
+
+
+IFSinRem
+Plan maestro de evolución
+Producto · Web · Base de datos · Seguridad · Experiencia visual · Pitch deck · Posicionamiento · Expansión
+Versión 1.0 | 10 de diciembre de 2026
+
+PROPÓSITO
+Convertir IfsinRem en una plataforma B2B escalable para conectar trabajadores, activos, materiales y operaciones de campo con registros digitales confiables. La ambición es global; la ejecución debe comenzar por dominar un problema concreto y demostrar valor repetible.
+
+Documento elaborado a partir de la revisión del repositorio GitHub marceloifran/ifsinrem (rama main), el sitio público ifsinrem.site, el Pitch Deck de septiembre de 2026 y los contenidos públicos indexados de LinkedIn. Es una auditoría estática y un plan de trabajo; no equivale a un pentest, certificación legal ni prueba de producción.
+
+Índice
+1. Resumen ejecutivo y tesis de compañía
+2. Qué es IfsinRem y cómo debe plantearse
+3. Auditoría del producto y alcance funcional
+4. Web app: experiencia, flujos y arquitectura frontend
+5. Base de datos, seguridad y backend
+6. Diseño visual y sistema de interfaz
+7. Sitio público: estructura, mensaje y copy
+8. Pitch deck: reconstrucción slide por slide
+9. LinkedIn y narrativa institucional
+10. Estrategia de mercado, expansión y modelo de negocio
+11. Roadmap de ejecución
+12. Backlog priorizado y criterios de aceptación
+13. Métricas, experimentos y gobierno del producto
+14. Riesgos, supuestos y decisiones que faltan
+15. Mensajes recomendados y fuentes revisadas
+
+1. Resumen ejecutivo y tesis de compañía
+IfsinRem ya no debe presentarse solamente como un formulario digital para registrar entregas de EPP. El producto conecta una parte importante de una operación física con su registro digital: trabajadores, artículos, inventario, depósitos, transferencias, recepciones, entregas, conformidad y evidencia.
+La oportunidad de largo plazo es construir una plataforma operativa para empresas con trabajadores distribuidos en plantas, obras, depósitos, yacimientos y establecimientos. El punto de entrada comercial sigue siendo concreto: EPP y trazabilidad de entregas. La expansión posterior puede abarcar inventario operativo, activos, materiales, cumplimiento y otros flujos de trabajo de campo.
+TESIS CENTRAL
+IfsinRem conecta lo que ocurre físicamente en una operación con un registro digital confiable: qué elemento se entregó o movió, dónde ocurrió, quién intervino, cuándo sucedió y qué evidencia quedó.
+
+Diagnóstico
+Área
+Diagnóstico
+Decisión principal
+Producto
+Hay módulos funcionales más amplios que el mensaje actual del sitio.
+Ordenar el producto alrededor de flujos operativos, no de una lista de features.
+Frontend
+React + TypeScript + Vite; componentes y servicios crecieron por iteraciones.
+Mantener el stack; mejorar límites de dominio, estados y pruebas.
+Base de datos
+Supabase/PostgreSQL con RLS y migraciones acumuladas; coexistencia de modelos de inventario.
+Priorizar seguridad, integridad transaccional y modelo canónico.
+Seguridad
+Políticas públicas amplias detectadas en migraciones y endpoints que requieren protección.
+Bloquear exposición antes de ampliar clientes y datos reales.
+Marca y web
+El sitio tiene mensajes técnicos fuertes, pero algunos claims exceden la evidencia revisada.
+Pasar de promesas absolutas a beneficios demostrables.
+Deck
+Cuenta bien el flujo de EPP; la visión de plataforma aún no está suficientemente expresada.
+Reescribir la narrativa sin inflar tracción ni funcionalidades.
+Mercado
+El wedge inicial es identificable; el mercado global no debe calcularse sumando industrias sin método.
+Construir TAM/SAM/SOM desde unidades económicas y ACV verificables.
+
+Las cinco decisiones estratégicas
+Dominar primero la trazabilidad de entregas y movimientos de EPP en empresas multisede.
+Tratar EPP como el punto de entrada, no como el límite permanente del producto.
+Construir una arquitectura multiempresa segura, auditable y configurable por país.
+Vender resultados operativos: menos tiempo administrativo, menos discrepancias, más trazabilidad y mejor capacidad de respuesta.
+Comunicar una visión ambiciosa como dirección de construcción, no como funcionalidades que ya existen.
+2. Qué es IfsinRem y cómo debe plantearse
+2.1 Posicionamiento recomendado
+POSICIONAMIENTO DE COMPAÑÍA
+IfsinRem es una plataforma de operaciones de campo que conecta trabajadores, inventario y movimientos físicos con registros digitales trazables. Comienza resolviendo la gestión de EPP y puede expandirse hacia la gestión de materiales, activos y procesos operativos.
+
+En inglés, una formulación posible: “The operating platform connecting frontline work with trusted operational records.” No utilizar “Operating System for all frontline operations” como si ya fuera un producto completo; reservarlo como visión.
+2.2 Arquitectura de marca: hoy, siguiente etapa y visión
+Horizonte
+Qué incluye
+Cómo comunicarlo
+Hoy — producto actual
+Gestión de trabajadores, catálogo EPP, entregas, conformidad electrónica, constancias, QR, inventario multisede, transferencias y recepción móvil.
+“Gestioná entregas de EPP e inventario operativo con trazabilidad de punta a punta.”
+Siguiente — expansión cercana
+Mejoras de logística, asignación de materiales, activos, evidencia de recepción, alertas, reportes e integraciones prioritarias.
+“Conectá más movimientos y recursos de la operación en un mismo flujo.”
+Visión — plataforma global
+Capa de registro y coordinación de operaciones de campo, con módulos configurables, integraciones y adaptación normativa por país.
+“La infraestructura digital que conecta el trabajo de campo con la operación de la empresa.”
+
+2.3 Qué no hacer
+No cambiar el mensaje a “software para cualquier industria” sin definir un caso de uso prioritario por segmento.
+No decir que ya se administra toda la seguridad laboral si no existen módulos completos de incidentes, inspecciones, formación y riesgos.
+No usar “unicornio” como claim comercial ni como valuación implícita. La ambición debe aparecer en la visión, el tamaño de la oportunidad y el plan de expansión.
+No confundir firma electrónica, firma digital certificada, hash criptográfico y validez jurídica. Son conceptos distintos.
+No convertir cada oportunidad de cliente en una función a medida sin una lógica de producto reutilizable.
+2.4 Categoría de producto
+Categoría inicial recomendada: “Frontline Operations & Traceability Platform” o, en español, “Plataforma de operaciones y trazabilidad de campo”. Categoría de entrada: “PPE & Inventory Operations”. Esto permite conservar la especialización inicial y explicar la expansión.
+2.5 Cliente ideal inicial (ICP)
+Dimensión
+Definición inicial para validar
+Tipo de empresa
+Empresas industriales y de servicios con personal operativo distribuido.
+Sectores de entrada
+Minería, construcción/contratistas, energía, petróleo y gas, manufactura y servicios industriales.
+Complejidad operativa
+Más de una sede/obra/depósito; entregas recurrentes; movimiento de materiales; auditorías o necesidad de reconstruir registros.
+Usuarios compradores
+Responsable de Seguridad e Higiene, pañol/almacén, operaciones, administración y dirección.
+Usuarios diarios
+Pañoleros, supervisores, responsables HSE/SyH y administradores de empresa.
+Dolor de compra
+No poder responder rápido qué recibió una persona, qué stock existe, dónde está un material o qué ocurrió en una transferencia.
+Señal de buen fit
+El cliente acepta pilotear un flujo completo y compartir datos de tiempo, errores y volumen.
+
+3. Auditoría del producto y alcance funcional
+3.1 Módulos observados en el repositorio y el deck
+Dominio
+Elementos encontrados
+Estado de producto recomendado
+Trabajadores
+Padrón, legajo, datos laborales, relación con empresa y sede.
+Consolidar como entidad central; mejorar importación, duplicados y ciclo de vida.
+EPP
+Catálogo, entregas, firmas, historial, PDF/constancias, QR.
+Es el wedge comercial y debe ser el flujo más confiable.
+Inventario
+Catálogo y stock por ubicación, movimientos, alertas y Kardex.
+Unificar los modelos EPP e inventario operativo.
+Logística
+Transferencias, estados, recepción, diferencias y evidencia fotográfica.
+Cerrar el flujo de extremo a extremo con transacciones y estados consistentes.
+Documentación
+Reportes, exportaciones, constancias y verificación pública.
+Definir permisos y alcance exacto de cada documento.
+IA y conocimiento
+Funciones de asistente, base de conocimiento y búsqueda híbrida.
+Mantener como capa de productividad; no convertirla en el centro antes de asegurar datos y permisos.
+
+El deck de septiembre de 2026 describe cuatro pasos para la entrega: registrar, capturar conformidad, generar constancia y verificar por QR. También enumera inventario multisede, remitos QR, recepción móvil, historial por legajo y reportes. Esta secuencia debe convertirse en el flujo de producto de referencia.
+3.2 Flujos críticos que deben funcionar sin errores
+Alta de empresa → configuración de sedes/depósitos → invitación de usuarios → asignación de roles.
+Alta/importación de trabajadores → validación de identificadores → asignación a sede y puesto.
+Alta/importación de EPP/artículos → categoría, marca, modelo, talle, certificación y stock inicial.
+Entrega de EPP → selección de trabajador y artículos → confirmación de cantidades → firma → constancia → QR → historial.
+Transferencia → origen/destino → artículos y cantidades → despacho → seguimiento → recepción → diferencias y evidencia → actualización de stock.
+Auditoría → búsqueda por trabajador, fecha, artículo, sede y estado → exportación autorizada.
+Recuperación de cuenta, invitaciones, baja de usuarios y cambio de empresa sin filtración de datos.
+3.3 Mejoras funcionales de alto valor
+Función
+Qué mejorar
+Por qué importa
+Búsqueda global
+Buscar por DNI/legajo, nombre, artículo, QR, remito, sede y rango de fechas.
+Reduce el tiempo para resolver preguntas reales.
+Panel operativo
+Pendientes de recepción, stock crítico, entregas sin firma, transferencias demoradas y excepciones.
+Convierte el sistema en herramienta diaria, no solo archivo histórico.
+Historial unificado
+Una línea temporal por trabajador y por artículo, con evento, sede, responsable y evidencia.
+Aumenta trazabilidad y valor de auditoría.
+Importación
+Previsualización, validación por fila, errores descargables, deduplicación y rollback.
+Evita ensuciar datos empresariales.
+Offline/resiliencia
+Diseñar cola local para tareas de campo con sincronización segura si la conectividad es intermitente.
+Importante para obras y yacimientos; solo construir tras validar necesidad.
+Notificaciones
+Alertas configurables por rol, umbral y contexto; digest y escalamiento.
+Evita ruido y aumenta acción oportuna.
+Permisos
+Permisos por acción, sede y recurso; no solo roles globales.
+Las empresas necesitan delegar sin exponer toda la operación.
+Auditoría
+Registrar quién hizo qué, cuándo, desde dónde y qué cambió; separar eventos de estado actual.
+Permite investigar discrepancias y demostrar trazabilidad.
+
+3.4 UX: principios
+Una acción primaria por pantalla; no obligar a completar formularios extensos para tareas frecuentes.
+Optimizar primero el uso móvil de campo: botones grandes, lectura clara, cámara/QR, feedback inmediato y tolerancia a conectividad deficiente.
+Mostrar contexto: empresa, sede, depósito, trabajador y estado siempre visibles.
+Evitar pedir dos veces datos que ya existen; sugerir trabajador/artículo/sede desde el contexto.
+Confirmar acciones irreversibles y explicar qué cambia en stock o historial.
+Usar lenguaje operativo consistente: despacho, en tránsito, recibido, recibido con diferencias, firmado, pendiente.
+Mostrar estados vacíos que enseñen el siguiente paso, no pantallas sin orientación.
+Permitir deshacer o corregir con un evento compensatorio y motivo, no borrando evidencia histórica.
+4. Web app: experiencia, flujos y arquitectura frontend
+4.1 Navegación y organización
+La navegación debe seguir el trabajo de los usuarios y no la historia de cómo se fueron agregando pantallas. Propuesta de agrupación:
+Grupo de navegación
+Secciones
+Inicio
+Resumen operativo, tareas pendientes, alertas y actividad reciente.
+Personas
+Trabajadores, legajos, historial individual, usuarios y permisos.
+Inventario
+Catálogo de artículos, stock por sede, movimientos y ajustes.
+Logística
+Transferencias, despachos, recepción, excepciones y evidencias.
+Entregas y cumplimiento
+Entregas EPP, firma, constancias, verificación y obligaciones si aplica.
+Análisis
+Reportes, exportaciones, indicadores y auditoría.
+Administración
+Empresa, sedes, depósitos, integraciones, roles, configuración y facturación.
+
+4.2 Dashboard
+El dashboard debe responder en menos de 10 segundos: qué requiere atención hoy, dónde hay riesgo operativo y qué ocurrió recientemente.
+Tarjetas: entregas pendientes de firma, transferencias en tránsito, recepciones con diferencias, stock bajo mínimo y alertas próximas.
+Actividad reciente con filtros por sede y tipo de evento.
+Vista de stock por ubicación y artículos críticos.
+Accesos rápidos: registrar entrega, crear transferencia, recibir remito, importar trabajadores.
+Indicadores con definición y periodo visible. No mostrar métricas sin fuente o sin posibilidad de drill-down.
+4.3 Flujo de entrega de EPP
+Paso 1: elegir trabajador mediante búsqueda rápida, QR o selección reciente.
+Paso 2: agregar uno o más artículos con talla/modelo/cantidad; validar stock y reglas de entrega.
+Paso 3: revisar resumen antes de confirmar.
+Paso 4: capturar conformidad con identificación clara de quién firma y en nombre de quién.
+Paso 5: guardar desde servidor de forma atómica; emitir identificador y evidencia.
+Paso 6: generar constancia PDF y QR; el registro debe ser verificable y mostrar solo datos permitidos.
+Paso 7: actualizar historial del trabajador, stock y métricas mediante eventos consistentes.
+4.4 Flujo de transferencia
+Crear transferencia con origen, destino, responsable y detalle de artículos.
+Reservar o descontar stock de origen según política definida; impedir cantidades negativas.
+Emitir remito y código de seguimiento con token no predecible.
+Registrar despacho y eventos de transporte.
+Recepción móvil: escanear QR, cotejar cantidades y permitir diferencias justificadas.
+Adjuntar evidencia a excepciones con permisos privados y URLs temporales.
+Confirmar recepción y actualizar inventario de origen/destino en una transacción.
+Emitir comprobante de recepción y dejar evento de auditoría inmutable.
+4.5 Arquitectura frontend
+Separar dominios en módulos: people, PPE, inventory, transfers, compliance, reporting, identity.
+Evitar componentes de página que mezclen permisos, consultas, reglas de negocio y presentación.
+Mover reglas de negocio críticas al backend; el frontend no debe ser autoridad para stock, permisos o validez de eventos.
+Crear una capa de servicios tipada por dominio; eliminar casts `as any` gradualmente y usar tipos generados de Supabase.
+Normalizar claves de React Query por tenant, usuario, sede y filtros; invalidar caché tras cada mutación.
+Centralizar manejo de errores, estados de carga, reintentos y telemetría sin registrar datos personales sensibles.
+Agregar tests de componentes para formularios críticos y tests end-to-end de flujos completos.
+4.6 Calidad y accesibilidad
+Contraste WCAG AA, navegación por teclado, labels y mensajes de error asociados a campos.
+Formato local de fecha/hora, zona horaria explícita y moneda configurable.
+Confirmación visual y sonora/háptica opcional para escaneo y recepción en móvil.
+Pruebas en Android de gama media, iPhone, tablet y escritorio; conexiones lentas y pantallas pequeñas.
+Medir LCP, INP y CLS en landing y aplicación; dividir bundles de módulos pesados.
+5. Base de datos, seguridad y backend
+BLOQUEANTE
+No ampliar la exposición de datos reales hasta corregir y volver a probar las políticas RLS públicas detectadas. La auditoría fue estática: verificar las políticas efectivas desplegadas y el comportamiento real antes de concluir qué datos están expuestos.
+
+5.1 Hallazgos prioritarios del repositorio
+Hallazgo observado
+Riesgo
+Acción
+Migración `20260723_public_verification_rls.sql`: SELECT público `USING (true)` para anon/authenticated en epp_deliveries, employees, epp_items y companies.
+Exposición excesiva de datos empresariales y personales.
+Retirar políticas generales; crear RPC/vista de verificación que devuelva solo campos mínimos de una constancia.
+Bucket `signatures` configurado como público en la migración de verificación.
+Acceso no controlado a imágenes de firma.
+Hacer privado el bucket; servir firmas mediante autorización o URL firmada de corta duración.
+Migración operativa con lectura anónima de transfers/transfer_items sin filtrar por código de seguimiento.
+Posible lectura general de transferencias.
+Eliminar lectura anónima general; endpoint seguro con token de alta entropía y respuesta mínima.
+`send-email` aparece con `verify_jwt = false` y el código revisado no muestra autenticación propia suficiente antes de enviar.
+Abuso del proveedor de correo y reputación del dominio.
+Exigir JWT, validar rol/tenant, plantillas permitidas, rate limit, CAPTCHA si es público y logging.
+`create-user` toma el rol del cuerpo y permite admin/owner como llamante; falta validar jerarquía del rol solicitado.
+Escalada de privilegios dentro de una empresa.
+Matriz de permisos: solo owner crea owner; admin no promueve owner; validar límites de usuarios.
+Políticas de escritura operativa basadas en pertenencia a empresa sin permisos finos por rol.
+Usuarios con permisos excesivos.
+RLS por rol/acción/sede; validar en backend y en DB.
+Hash de firma generado en cliente usando primeros 100 caracteres de Base64; luego se guarda desde el cliente.
+La huella no cubre el archivo completo y el cliente controla el cálculo.
+Hash server-side sobre bytes completos y payload canónico; registrar evento inmutable.
+Stock y log de movimientos se actualizan en llamadas separadas; `logMovement` puede capturar error sin propagarlo.
+Stock sin movimiento correspondiente o historial incompleto.
+RPC/función transaccional; fallar toda la operación si falla cualquier paso.
+Dos modelos de inventario coexistentes: EPP e inventario operativo.
+Duplicación, fallback y divergencia de datos.
+Definir modelo canónico y plan de migración sin pérdida.
+Funciones de recepción actualizan transferencia e ítems en pasos separados.
+Estado parcialmente aplicado ante error intermedio.
+Transacción SQL/RPC con validaciones y control de concurrencia.
+
+5.2 Modelo de datos objetivo
+No se debe migrar a un esquema nuevo por estética. Primero documentar el esquema real y las dependencias; después definir entidades canónicas. Una dirección posible:
+Entidad
+Responsabilidad / campos conceptuales
+tenants / companies
+Empresa, país, configuración, plan, estado y parámetros de retención.
+sites
+Plantas, obras, yacimientos y sedes; pertenencia a tenant.
+locations
+Depósitos/pañoles/ubicaciones dentro de una sede.
+users / memberships
+Identidad de autenticación separada de pertenencia y rol en cada empresa.
+roles / permissions
+Permisos por acción y alcance; versión de política.
+workers
+Personas operativas, identificador externo, puesto, estado y atributos mínimos.
+items
+Catálogo unificado: PPE, consumible, herramienta, activo; categoría y atributos específicos.
+stock_balances
+Saldo por tenant, ubicación e item; cantidades reservadas/disponibles.
+stock_movements
+Libro de eventos: ingreso, egreso, transferencia, ajuste, entrega, devolución.
+transfers / transfer_lines
+Cabecera, origen/destino, estados y cantidades enviadas/recibidas.
+deliveries / delivery_lines
+Entrega a trabajador, detalle de artículos, conformidad y referencia a evidencia.
+evidence_files
+Metadatos, ruta privada, hash de archivo, tipo, propietario y política de acceso.
+audit_events
+Actor, acción, recurso, timestamp servidor, request id, before/after minimizado.
+public_verification_tokens
+Token aleatorio, recurso permitido, expiración/revocación y scope mínimo.
+
+5.3 Principios de diseño de base de datos
+Todas las tablas de negocio deben tener tenant_id o una relación inequívoca y protegida hacia el tenant.
+Índices compuestos para consultas por tenant + fecha, tenant + worker, tenant + location, tenant + item.
+Restricciones CHECK para cantidades positivas, estados válidos y coherencia de fechas.
+Foreign keys con políticas de borrado explícitas; evitar cascadas que destruyan historial legal/operativo.
+Idempotency keys para evitar duplicar entregas o recepciones al reintentar.
+Concurrencia: locks o actualizaciones condicionales para impedir doble asignación de stock.
+Separar estado actual (balances) del libro de movimientos (eventos). El balance debe poder reconstruirse o reconciliarse.
+Definir soft delete donde corresponda y retención legal/contractual para datos de empleados y documentos.
+Usar timestamps de servidor en UTC y guardar timezone de la sede cuando sea necesario.
+Generar tipos TypeScript desde el esquema; revisar migraciones con rollback y staging.
+5.4 Seguridad multi-tenant y RLS
+La regla debe ser “deny by default”. Cada política debe declarar quién puede SELECT/INSERT/UPDATE/DELETE y sobre qué tenant, sede y recurso. No basta con comprobar que el usuario esté autenticado.
+Crear una función SQL segura para resolver memberships y permisos, con `SECURITY DEFINER` solo cuando sea necesario, `search_path` fijo y permisos de ejecución mínimos.
+Probar explícitamente usuarios de Empresa A intentando leer y modificar datos de Empresa B.
+Probar anon, authenticated, owner, admin, supervisor y operativo para cada tabla y bucket.
+El rol service_role nunca debe aparecer en el frontend; secretos solo en Supabase/Vercel server-side.
+Usar MFA para owners/admins, política de sesiones y revocación de usuarios.
+Rate limiting y límites por tenant en endpoints de correo, IA, invitaciones, generación de PDF y verificación pública.
+Registrar eventos de acceso administrativo y exportaciones masivas.
+5.5 Verificación pública QR y evidencia
+El QR no debe dar acceso a la tabla ni al archivo. Debe resolver un token aleatorio revocable, idealmente con expiración configurable, y consultar una función del servidor. La respuesta pública debe mostrar solo: estado de verificación, empresa si está autorizado, referencia del documento, fecha y campos estrictamente necesarios. No exponer DNI completo, datos personales no necesarios, listado de todas las entregas del trabajador, firma original ni archivos privados.
+La verificación debe explicar qué valida y qué no valida. Un hash demuestra correspondencia entre contenido y huella si el cálculo y la custodia son correctos; por sí solo no certifica identidad, consentimiento ni validez jurídica.
+5.6 Firma y cadena de evidencia
+El servidor recibe el evento autenticado y verifica que el usuario pueda registrar la entrega.
+Se genera un payload canónico versionado que incluye tenant, entrega, líneas, identidad declarada del firmante, fecha del servidor y contexto de captura.
+Se almacena el archivo de firma completo en bucket privado; se calcula SHA-256 de los bytes completos.
+Se calcula hash del documento/payload canónico en servidor; se guarda versión de algoritmo y formato.
+El evento de firma es append-only; correcciones crean nuevos eventos vinculados, no sobrescriben el original.
+El PDF se genera desde datos confirmados del servidor y su hash se conserva.
+El endpoint de verificación recalcula o valida la evidencia y muestra el resultado con alcance explícito.
+Revisar con asesoría jurídica argentina qué tipo de firma corresponde, qué evidencia requiere la operación y cómo describirla comercialmente.
+5.7 Backend y funciones
+Función / área
+Trabajo
+send-email
+JWT obligatorio, autorización por tenant, allowlist de plantillas, límites, idempotencia y logs.
+send-whatsapp
+Autorización equivalente, validación de número/plantilla, cuotas y trazabilidad.
+create-user
+Validar membership, rol solicitante, rol asignable, cupo de plan y pertenencia al tenant.
+check-expiration / alertas
+Ejecución programada idempotente; no duplicar notificaciones; preferencia por tenant.
+ai-assistant
+Autorización antes de recuperar contexto; filtrar documentos por tenant y permisos; no confiar en instrucciones dentro de documentos.
+inventario/transferencias
+RPC transaccionales para cambios de stock y eventos asociados.
+verificación QR
+Endpoint público de alcance mínimo, token no predecible, rate limit y revocación.
+
+5.8 Pruebas obligatorias
+RLS: matriz de roles × tablas × operaciones × tenant.
+Storage: un usuario de otra empresa no puede leer ni sobrescribir firmas/evidencias.
+Firma: alterar un byte del archivo o un campo del payload invalida la verificación.
+Inventario: dos recepciones concurrentes no generan stock incorrecto ni saldo negativo.
+Transferencias: error en cualquier paso revierte todo el cambio de estado/stock.
+Email: llamadas sin JWT, con JWT inválido o sin permiso son rechazadas.
+Importaciones: duplicados, campos inválidos y archivos grandes no dañan datos existentes.
+IA: documentos de otro tenant nunca aparecen en respuestas, snippets, embeddings ni logs accesibles.
+6. Diseño visual y sistema de interfaz
+6.1 Dirección visual
+La interfaz debe comunicar precisión, claridad, confianza y uso industrial. Evitar el look genérico de dashboard SaaS lleno de tarjetas decorativas. La identidad debe sentirse moderna y sobria, con un lenguaje visual que funcione en una oficina, un depósito y una obra.
+Elemento
+Dirección recomendada
+Color principal
+Azul petróleo/grafito para estructura y confianza.
+Color de acción
+Verde/teal para acciones principales y estados positivos.
+Acento
+Ámbar para atención, stock bajo y alertas no críticas.
+Rojo
+Solo errores, bloqueos y riesgos reales.
+Fondos
+Neutros claros, superficies limpias; dark mode solo si está bien mantenido.
+Tipografía
+Sans legible (Inter/Aptos o equivalente), jerarquía corta y consistente.
+Iconografía
+Un solo set consistente; evitar mezclar librerías y estilos.
+Densidad
+Densidad media: tablas compactas en desktop, tarjetas/acciones grandes en móvil.
+Bordes y sombras
+Sutiles; jerarquía por espaciado y contraste, no por exceso de cajas.
+Datos
+Números tabulares, unidades y periodos visibles; estados siempre acompañados de texto.
+
+6.2 Componentes que deben estandarizarse
+App shell: sidebar, header, selector de empresa/sede y perfil.
+Page header: título, descripción breve, acción primaria y breadcrumbs.
+Data table: búsqueda, filtros, orden, paginación, selección y exportación autorizada.
+Status badge: un set único para estados de entrega, transferencia, inventario y evidencia.
+Form fields: label, helper text, validación inline, error y disabled state.
+Confirmation dialog: resumen de consecuencias antes de movimientos irreversibles.
+Empty state: explicación y CTA contextual.
+Loading skeleton y error state con reintento.
+Mobile action bar y lector QR con feedback visual claro.
+Timeline/event log con actor, fecha, sede, evento y evidencia.
+6.3 Rediseño de dashboard
+Estructura sugerida: encabezado con sede/periodo; fila de 4–5 indicadores operativos; sección de tareas pendientes; inventario crítico por ubicación; actividad reciente; accesos rápidos. El dashboard debe priorizar excepciones y decisiones, no mostrar números grandes sin acción.
+6.4 Principios de diseño móvil
+Optimizar una mano, uso en exteriores y lectura bajo luz intensa.
+Objetivos táctiles grandes, cámara/QR a un toque y confirmaciones sin ambigüedad.
+Evitar tablas anchas en móvil; convertir filas en cards resumidas y detalle progresivo.
+Guardar borradores localmente solo si existe estrategia de sincronización y resolución de conflictos.
+Mostrar claramente si una operación está guardada, pendiente de sincronizar o falló.
+7. Sitio público: estructura, mensaje y copy
+La web actual presenta IfsinRem como plataforma operativa integral, con logística multisede, remitos QR, recepción móvil, SRT 299/11, firma y stock. Tiene una buena amplitud funcional, pero contiene afirmaciones absolutas que deben revisarse a la luz del código y del deck.
+7.1 Claims que deben corregirse antes de rediseñar
+Texto actual detectado
+Problema
+Reemplazo recomendado
+“100% Validez Legal SRT 299/11”
+Promesa jurídica absoluta no respaldada por el hash ni por una revisión legal independiente.
+“Registros digitales diseñados para documentar entregas y facilitar su verificación. El alcance jurídico depende del caso y la normativa aplicable.”
+“Resolución ... Oficial Homologada”
+No presentar homologación si no existe resolución/certificado oficial específico que lo pruebe.
+“Flujo de documentación alineado con los datos requeridos por la Res. SRT 299/11”, sujeto a validación legal.
+“Firma digital”
+En Argentina “firma digital” tiene significado legal específico; el producto descrito parece capturar firma manuscrita electrónica.
+Usar “firma electrónica” hasta contar con dictamen jurídico que permita otra denominación.
+“Hash inalterable/infalsificable”
+El hash revisado se calcula en cliente y usa solo parte de la representación de la firma.
+“Huella criptográfica para verificar integridad”, únicamente después de implementar cálculo server-side correcto.
+“RLS garantiza aislamiento absoluto”
+Migración contiene políticas de lectura pública amplias; claim contradicho por código revisado.
+No hacer claim hasta cerrar RLS y completar pruebas de aislamiento.
+“0 carga manual”, “0 latencia”, “sin errores”
+Absolutos difíciles de demostrar y no necesarios para vender.
+Describir el paso que se automatiza y medir resultados reales.
+
+7.2 Nueva propuesta de valor
+HERO RECOMENDADO
+Conectá lo que pasa en tus operaciones con información confiable. Gestioná entregas de EPP, inventario y movimientos entre sedes en un solo flujo, con responsables, estados y evidencia trazable.
+
+Subtítulo: “Desde el depósito hasta la obra: registrá qué se entregó, dónde se movió, quién lo recibió y qué quedó pendiente. IfsinRem ayuda a que la operación física y su información estén siempre conectadas.”
+CTA principal: “Solicitar una demo”. CTA secundario: “Ver cómo funciona”. Evitar “Ingresar a la plataforma” como CTA principal para visitantes que todavía no conocen el producto.
+7.3 Estructura de landing page
+Sección
+Contenido y objetivo
+1. Hero
+Propuesta de valor, 1 frase, visual real de producto y CTA demo.
+2. Problema
+La operación ocurre en depósitos, obras y plantas; la información queda dispersa o llega tarde.
+3. Cómo funciona
+Flujo ilustrado: registrar → mover/entregar → confirmar → consultar.
+4. Módulos actuales
+EPP, inventario multisede, transferencias, recepción, historial y reportes. Etiquetar qué está disponible.
+5. Casos de uso
+Pañolero, responsable de SyH, supervisor de obra, operaciones corporativas.
+6. Evidencia/validación
+Clientes/casos autorizados, métricas con fecha y metodología, testimonios verificables.
+7. Seguridad y confianza
+Explicar controles reales y límites jurídicos sin claims absolutos.
+8. Integraciones/roadmap
+Solo integraciones existentes como “disponibles”; otras como “en evaluación”.
+9. FAQ
+Implementación, onboarding, permisos, datos, conectividad, firma, exportación y soporte.
+10. CTA final
+Piloto medible con alcance, duración y métricas acordadas.
+
+7.4 Copy de módulos
+Módulo
+Copy sugerido
+EPP y trabajadores
+“Cada entrega queda vinculada al trabajador, los artículos entregados, la fecha y su constancia.”
+Inventario
+“Consultá existencias por depósito, obra y sede; registrá ingresos, egresos y ajustes.”
+Transferencias
+“Seguí cada despacho desde el origen hasta la recepción, incluidas diferencias y evidencia.”
+Recepción móvil
+“Escaneá el remito en campo y registrá lo recibido sin volver a cargar toda la información.”
+Trazabilidad
+“Reconstruí qué ocurrió, quién intervino y cuándo, desde un historial centralizado.”
+IA
+“Usá lenguaje natural para reducir pasos y consultar información autorizada de la empresa.”
+
+7.5 Demostración comercial
+La demo debe contar un caso de uso real de 5–7 minutos: elegir trabajador → entregar EPP → capturar conformidad → emitir constancia → mover stock entre sedes → recibir con diferencia → mostrar historial y reporte. No hacer una demo de navegación por menú.
+7.6 SEO y contenido
+Crear páginas específicas por problema y sector, no duplicar landing con cambios mínimos de palabras.
+Temas iniciales: control de entrega de EPP, trazabilidad de pañoles, inventario en obras, remitos digitales entre sedes, historial de EPP por trabajador.
+Usar páginas sectoriales para minería, construcción, energía y manufactura solo cuando haya caso de uso y evidencia relevante.
+Publicar guías operativas y plantillas útiles; evitar contenido jurídico que parezca asesoramiento legal sin revisión.
+Configurar Search Console, analytics respetuoso de privacidad y eventos de conversión: demo iniciada, demo enviada, registro y activación.
+8. Pitch deck: reconstrucción slide por slide
+El deck actual tiene 10 slides y está bien ordenado para explicar la gestión de EPP. La siguiente versión debe conservar la prueba de producto, pero subir el nivel de la tesis: de un workflow de EPP a una capa operativa para empresas con equipos y recursos distribuidos.
+Slide nueva
+Objetivo
+Contenido
+1. Visión + categoría
+Capturar interés y explicar la compañía en una frase.
+IfsinRem conecta trabajadores, inventario y operaciones de campo con registros digitales trazables. Subtítulo: empezamos por EPP e inventario multisede.
+2. Problema sistémico
+Mostrar el costo del trabajo desconectado.
+Los movimientos físicos ocurren en sedes/obras; registros fragmentados dificultan saber qué se entregó, movió, recibió y quién respondió.
+3. Wedge inicial
+Enfocar el problema por el que ya pagan/pueden pagar.
+EPP: trabajador + artículo + entrega + conformidad + historial + evidencia.
+4. Producto hoy
+Demostrar el sistema con pantallas y un flujo completo.
+Módulos disponibles reales: personas, EPP, stock, transferencias, recepción, QR, reportes. Distinguir disponibilidad.
+5. Expansión de plataforma
+Mostrar por qué el wedge puede expandirse.
+Capa común de eventos/identidades/inventario/evidencia; módulos futuros: activos, materiales, inspecciones u otros solo según validación.
+6. Mercado
+Cuantificar oportunidad con metodología auditable.
+TAM global por empresas elegibles × ACV potencial; SAM por países/sectores soportados; SOM alcanzable por canal, capacidad y horizonte.
+7. Tracción y aprendizaje
+Probar adopción real y honestidad.
+Empresas en implementación, trabajadores, entregas, uso recurrente, retención, ingresos y pipeline separados por estado/fecha.
+8. Modelo de negocio
+Explicar cómo escala el ingreso.
+SaaS por empresa, módulos/sedes/usuarios/volumen según valor; onboarding/servicios si son necesarios y repetibles.
+9. Go-to-market y expansión
+Mostrar cómo se consigue y retiene cada cliente.
+Venta directa a ICP, consultores/partners, pilotos medibles, expansión dentro de cuentas, localización regional.
+10. Equipo, visión y ask
+Cerrar con ambición y pedido concreto.
+Fundador, capacidades, plan 18–24 meses, capital/alianzas buscadas y uso de fondos. No inventar ronda ni valoración.
+
+8.1 Qué conservar del deck actual
+El problema: registros dispersos, tiempo perdido y poca visibilidad.
+El flujo de cuatro pasos de entrega, conformidad, constancia y QR.
+Los módulos multisede, remitos y recepción móvil.
+La validación histórica, con fecha y definición clara de qué significa “implementación”.
+El impacto estimado de 27,8 horas solo si se mantiene identificado como escenario estimado, no ahorro comprobado.
+El disclaimer de que el valor probatorio depende del marco legal y requiere validación jurídica.
+8.2 Qué corregir
+El slide de diferenciación debe explicar la plataforma común y no limitarse a decir que integra módulos de EPP.
+El modelo de negocio debe reconciliar el deck con los precios comerciales vigentes; no mezclar versiones de planes o límites.
+Separar empresas usuarias, implementaciones, pilotos, evaluaciones, onboarding y pipeline.
+Actualizar métricas con fecha de corte y definir exactamente “trabajador registrado”, “entrega firmada” y “cliente activo”.
+No usar proyecciones de TAM sin fuentes, supuestos, ACV y metodología.
+8.3 TAM/SAM/SOM: método
+No poner un número grande solo para superar un umbral de un fondo. Construirlo desde la unidad económica.
+TAM: cantidad global de organizaciones con workforce operativo distribuido y procesos recurrentes de entrega/movimiento de recursos × ACV potencial por segmento.
+SAM: subconjunto de países, idiomas, regulaciones, industrias y tamaños que el producto puede atender con la localización y canales previstos.
+SOM: clientes alcanzables en 3–5 años según equipo comercial, capacidad de onboarding, canales, tasa de conversión, churn y ACV.
+Crear escenarios conservador/base/agresivo y sensibilidad de ACV; no mezclar cantidad de trabajadores con cantidad de empresas.
+Para cada país, documentar regulación, documentos exigidos, competidores, proceso de compra, integraciones y partner local.
+8.4 Diseño visual del deck
+16:9, una idea por slide, títulos que expresen conclusión.
+Capturas reales del producto en lugar de ilustraciones genéricas de stock.
+Un flujo principal grande y legible; no miniaturas ilegibles de pantallas.
+Un sistema de color consistente con la web/app; usar acento solo para datos o acciones clave.
+Gráficos con fuente, periodo, unidad y definición.
+Reducir texto; mover detalles técnicos y normativos a appendix.
+Agregar slide de arquitectura y seguridad solo después de corregir los hallazgos.
+9. LinkedIn y narrativa institucional
+El enlace compartido corresponde a la página de empresa de LinkedIn `linkedin.com/company/ifsint`. La vista completa de administración no pudo abrirse desde la herramienta; sí se encontraron publicaciones públicas indexadas de IfsinRem y del perfil fundador. Por eso, las recomendaciones se basan en el contenido público visible, no en analytics ni configuración interna.
+9.1 Narrativa que ya aparece en LinkedIn
+Una publicación de la página plantea la evolución desde entregas de EPP hacia una plataforma que conecta la operación física con su registro digital: inventario, transferencias, recepciones, asignaciones y trazabilidad. Esa dirección es consistente con la tesis recomendada.
+9.2 Descripción institucional sugerida
+DESCRIPCIÓN CORTA
+IfsinRem conecta las operaciones de campo con información digital trazable. Ayudamos a empresas industriales a gestionar entregas de EPP, inventario y movimientos entre sedes, desde el depósito hasta la recepción en obra.
+
+9.3 Tagline y mensajes
+Uso
+Mensaje
+Tagline
+La operación física, conectada con información confiable.
+Versión corta
+EPP, inventario y trazabilidad para operaciones distribuidas.
+Versión corporativa
+Una plataforma para conectar trabajadores, recursos y movimientos de campo con registros digitales.
+Visión
+Construir la infraestructura digital que conecta el trabajo de campo con la operación empresarial.
+
+9.4 Plan de contenido
+Pilar
+Frecuencia orientativa
+Ejemplos
+Problema real de campo
+1 por semana
+Errores de recepción, pérdida de remitos, búsqueda de constancias.
+Producto en uso
+1 por semana
+Video corto de entrega, QR, transferencia y recepción.
+Aprendizajes de clientes
+2 al mes
+Qué cambió en un flujo, sin revelar información confidencial.
+Visión de plataforma
+2 al mes
+Cómo conectar inventario, personas y eventos; explicar la evolución con honestidad.
+Fundador y construcción
+1–2 al mes
+Decisiones de producto, aprendizajes, origen desde Salta y construcción bootstrapped.
+
+La página de empresa debe tener banner que explique categoría y resultado, logo consistente, descripción corta, web, ubicación, CTA de demo y publicaciones ancladas: qué resuelve, cómo funciona, prueba de uso y visión. No medir éxito por seguidores solamente; medir conversaciones de ICP, demos y pilotos.
+9.5 Diferencia entre voz corporativa y fundador
+Página IfsinRem: habla de problema, producto, clientes, resultados, visión y oportunidades de colaboración.
+Perfil del fundador: habla de aprendizajes, decisiones, contexto de campo y construcción de la compañía.
+Evitar que ambas cuentas repitan exactamente el mismo texto. El fundador aporta perspectiva; la empresa aporta claridad de producto.
+10. Estrategia de mercado, expansión y modelo de negocio
+10.1 Secuencia de expansión
+Etapa
+Objetivo
+Condición para avanzar
+1. Argentina
+Consolidar ICP, retención, onboarding, referencias y economía unitaria.
+Clientes activos recurrentes, uso semanal, casos medibles, churn conocido y proceso repetible.
+2. LatAm inicial
+Validar 1–2 países con regulación y operación similares; evaluar Chile, Perú, Colombia, Brasil o México por separado.
+Partner/cliente ancla, localización, soporte legal y comercial, disposición a pagar.
+3. Plataforma regional
+Multi-país, monedas, idiomas, reglas configurables, integraciones y soporte.
+Producto replicable sin customización excesiva.
+4. Global
+Entrar a nuevos mercados a través de partners, integraciones y cuentas multinacionales.
+Retención alta, ventas repetibles, seguridad madura y capital/capacidad suficiente.
+
+10.2 Localización internacional
+Separar núcleo del producto de reglas por país; no hardcodear formularios o requisitos nacionales.
+Crear catálogo de jurisdicciones, tipos de documento, campos requeridos, retención y reglas de firma.
+Traducir interfaz, formatos de fecha/número y documentos; soporte de timezone y moneda.
+Revisar legalmente cada país antes de comunicar cumplimiento.
+Priorizar países con clientes, partners o distribución real; no abrir 5 países a la vez.
+10.3 Modelo de negocio
+La suscripción debe capturar valor operativo y crecer con la complejidad del cliente. No conviene limitar el modelo solamente a número de usuarios si el valor principal también depende de sedes, depósitos, módulos, volumen de movimientos, integraciones y nivel de soporte.
+Eje de monetización
+Cuándo usarlo
+Por empresa / base
+Precio mínimo para capturar valor del sistema y soporte.
+Por sede/depósito
+Cuando la complejidad y el valor aumentan con ubicaciones.
+Por módulos
+EPP, inventario/logística, analítica, integraciones avanzadas.
+Por volumen
+Solo si el volumen genera costo real o valor diferencial; evitar penalizar adopción.
+Enterprise
+SSO, SLA, auditoría avanzada, integraciones, soporte y controles de seguridad.
+
+No cambiar precios sin analizar disposición a pagar, costos de implementación, uso y retención. Mantener una oferta simple para el ICP inicial y probar expansión de ACV dentro de clientes existentes.
+10.4 Go-to-market
+Venta founder-led a responsables de Seguridad e Higiene, operaciones y almacenes.
+Pilotos con una sede y un flujo, duración acordada y métrica antes/después.
+Partners: consultores SyH, proveedores de EPP, integradores ERP y servicios industriales.
+Expansión dentro de cuenta: de una obra/depósito a varias sedes; de EPP a inventario y transferencias.
+Crear playbook de onboarding: importación, configuración, formación, primera operación, revisión de 30 días.
+11. Roadmap de ejecución
+Periodo
+Foco
+Entregables
+Días 0–15
+Contención de seguridad
+Inventario de políticas RLS efectivas; cerrar SELECT públicos; bucket privado; proteger email; matriz de roles; revisión de secretos.
+Días 16–30
+Integridad operativa
+RPC de stock/transferencias; hash server-side; verificación QR de mínimo privilegio; pruebas tenant isolation.
+Días 31–45
+Modelo de producto
+Mapa de entidades; decisión sobre inventario canónico; migración planificada; tipos generados; tests básicos.
+Días 46–60
+UX core
+Rediseño de dashboard, entrega, transferencia y recepción; métricas de tarea; prueba con usuarios de campo.
+Días 61–75
+Web y posicionamiento
+Nueva landing, claims revisados, video demo, casos de uso, CTA y analytics de conversión.
+Días 76–90
+Deck y GTM
+Deck actualizado, ICP, piloto estándar, pricing research, pipeline y métricas de cohortes.
+Meses 4–6
+Retención y repetibilidad
+Onboarding repetible, alertas, reportes, integraciones de mayor demanda, primer país piloto si hay señal.
+Meses 7–12
+Expansión validada
+Escalar canal/partners, localización de un país, módulos adicionales según demanda y unit economics.
+
+11.1 Orden de trabajo no negociable
+No lanzar un rediseño de marca o una expansión de funcionalidades mientras los permisos públicos y la integridad de inventario estén sin resolver. La confianza es parte del producto, no un trabajo posterior.
+11.2 Equipo y capacidad
+Con una persona fundadora y asesoría parcial, limitar el trabajo en curso. Priorizar seguridad y estabilidad con apoyo externo puntual si es necesario (auditoría RLS/pentest y revisión jurídica), mientras el fundador mantiene entrevistas, ventas y conocimiento de usuarios. No abrir simultáneamente múltiples módulos, países y canales.
+12. Backlog priorizado y criterios de aceptación
+ID
+Prioridad
+Tarea
+Criterio de aceptación
+SEC-01
+P0
+Eliminar lectura pública general de tablas de negocio.
+Anon no puede listar empleados, empresas, artículos, entregas ni transferencias.
+SEC-02
+P0
+Hacer privado bucket signatures.
+Un usuario no autorizado no puede descargar; URL firmada expira y se limita.
+SEC-03
+P0
+Proteger send-email y send-whatsapp.
+Sin JWT/permisos válidos no se envía; rate limit y logs funcionan.
+SEC-04
+P0
+Matriz de roles en RLS.
+Pruebas automatizadas prueban acceso permitido/denegado por rol y tenant.
+SEC-05
+P0
+Validar rol asignable en create-user.
+Admin no puede elevar a owner ni invitar fuera de su tenant.
+DATA-01
+P0
+Operaciones de stock atómicas.
+Si falla movimiento o balance, toda la operación revierte.
+DATA-02
+P0
+Recepción transaccional.
+Transferencia, líneas, stock y excepciones quedan consistentes o no se aplica nada.
+CRYPTO-01
+P1
+Hash server-side completo.
+Alterar un byte del archivo o payload invalida verificación.
+CRYPTO-02
+P1
+Auditoría append-only.
+Usuarios de aplicación no pueden editar/eliminar eventos históricos.
+DATA-03
+P1
+Modelo de inventario canónico.
+Un artículo/stock no existe duplicado en dos dominios sin relación explícita.
+QA-01
+P1
+Suite de pruebas de flujos.
+Tests para entrega, firma, transferencia, recepción, permisos y reintentos.
+UX-01
+P1
+Dashboard orientado a excepciones.
+Usuario identifica pendientes y toma acción sin navegar por múltiples menús.
+UX-02
+P1
+Optimizar recepción móvil.
+Escaneo, cotejo, diferencias y evidencia funcionan en dispositivos objetivo.
+WEB-01
+P1
+Actualizar claims y landing.
+No quedan afirmaciones de homologación/validez absoluta sin evidencia.
+DECK-01
+P1
+Nuevo deck de 10 slides.
+Visión, wedge, producto actual, expansión, mercado, tracción, GTM y ask coherentes.
+OPS-01
+P2
+Telemetría y métricas.
+Eventos de activación/uso se miden por tenant sin exponer PII.
+INT-01
+P2
+Primer paquete de localización.
+País elegido con cliente/partner, revisión legal y requisitos documentados.
+
+12.1 Definition of Done para cualquier feature
+Historia de usuario y problema validados con un usuario real.
+Permisos y tenant definidos antes de construir.
+Estados de carga, error, vacío y éxito diseñados.
+Validación en frontend y backend; reglas críticas en DB.
+Auditoría y observabilidad cuando cambia información relevante.
+Pruebas de regresión y revisión móvil.
+Documentación breve y feature flag si el riesgo lo justifica.
+Evento de producto para medir adopción y resultado.
+13. Métricas, experimentos y gobierno del producto
+13.1 Métrica principal
+NORTH STAR PROPUESTA
+Operaciones críticas completadas con trazabilidad válida por empresa activa y por periodo.
+
+Definición inicial: cantidad de entregas, transferencias y recepciones que terminan con datos obligatorios completos, permisos correctos, estado consistente y evidencia consultable. Debe medirse por tenant y separarse por tipo de operación.
+13.2 Métricas de producto
+Etapa
+Métrica
+Definición
+Adquisición
+Demos calificadas
+Demos con ICP, problema, decisor y próximo paso definidos.
+Activación
+Tiempo a primer valor
+Tiempo desde alta hasta primera operación completa y verificable.
+Adopción
+Empresas activas semanales
+Tenant con al menos una operación crítica completada por semana.
+Profundidad
+Operaciones por sede
+Entregas/transferencias/recepciones completadas por sede.
+Calidad
+Tasa de operaciones con excepción
+Operaciones con diferencias o errores sobre total.
+Retención
+Retención de logos y uso
+Empresas que siguen pagando y usando el producto por cohorte.
+Valor
+Tiempo de búsqueda / administración
+Medición antes/después en un flujo definido.
+Confiabilidad
+Tasa de operaciones fallidas
+Errores de transacción, duplicados y conciliaciones.
+Seguridad
+Incidentes y pruebas de aislamiento
+Hallazgos, accesos denegados correctos, tiempos de resolución.
+
+13.3 Experimentos de 30 días
+Observar 5 usuarios realizando una entrega completa; medir tiempo, errores y pasos.
+Observar 3 recepciones de transferencias en móvil; identificar puntos de fricción y problemas de conectividad.
+Medir cuánto tarda un responsable en encontrar una constancia y reconstruir una entrega.
+Comparar inventario físico vs sistema en una sede; medir discrepancias.
+Probar CTA y mensaje nuevo de landing con 10–15 conversaciones ICP; registrar conversión a demo.
+Entrevistar clientes actuales sobre qué módulo usarían semanalmente y por qué renovarían.
+13.4 Gobierno
+Revisión semanal de métricas y soporte; revisión quincenal de backlog; revisión mensual de retención, clientes y prioridades; revisión trimestral de expansión. Cada decisión de roadmap debe registrar problema, evidencia, impacto esperado, costo y métrica.
+14. Riesgos, supuestos y decisiones que faltan
+Riesgo / supuesto
+Qué falta comprobar
+Cómo resolverlo
+Aislamiento multiempresa
+Estado real de políticas desplegadas y datos expuestos.
+Exportar políticas activas, probar anon/auth/roles y contratar revisión externa.
+Validez de firma
+Qué tipo de firma captura el producto y qué valor probatorio se requiere.
+Dictamen jurídico y revisión de flujo técnico.
+Confiabilidad de inventario
+Consistencia en concurrencia, errores y reintentos.
+Tests de carga/concurrencia y conciliación de stock.
+Mercado global
+Número de empresas elegibles, ACV y competencia por país.
+Market sizing bottom-up con fuentes por país.
+Expansión de módulos
+Si los clientes piden materiales/activos/inspecciones y pagarían por ellos.
+Entrevistas, pilotos y preventa antes de desarrollar.
+Unit economics
+CAC, margen, onboarding, churn y soporte.
+Instrumentar cohortes, costos por cliente y tiempo de implementación.
+Capacidad de equipo
+Cuánto puede construir y vender el equipo actual.
+Limitar WIP y contratar ayuda especializada para seguridad/legal cuando haga falta.
+
+14.1 Decisiones que deben tomarse antes del rediseño final
+¿El producto se presenta como plataforma de operaciones de campo o como plataforma de seguridad laboral? Recomendación: operaciones de campo como categoría paraguas, EPP como wedge.
+¿Inventario abarca solo EPP o cualquier material/activo? Definir categorías y casos de uso prioritarios.
+¿Qué datos del QR deben ser públicos? Definir con asesoría legal y privacidad; default: mínimo indispensable.
+¿Cuál es el ICP de los próximos 6 meses? Elegir uno principal y uno secundario.
+¿Qué país internacional será el primero? Elegir por señal comercial, no por tamaño teórico del mercado.
+¿Qué métricas se pueden publicar con evidencia y autorización de clientes?
+15. Mensajes recomendados y fuentes revisadas
+15.1 Mensajes listos para utilizar
+Descripción de una línea
+IfsinRem conecta trabajadores, inventario y operaciones de campo con registros digitales trazables.
+Elevator pitch
+Las empresas industriales mueven EPP, materiales y recursos entre depósitos, plantas y obras todos los días. Muchas veces, lo que ocurre en el terreno no queda registrado de forma clara y oportuna. IfsinRem conecta esos movimientos con trabajadores, ubicaciones, responsables y evidencia digital. Empezamos por la gestión de EPP y el inventario multisede, con una visión de construir una plataforma operativa para equipos distribuidos.
+Visión
+Construir la infraestructura digital que conecta el trabajo de campo con la operación de las empresas.
+Tagline
+La operación física, conectada con información confiable.
+15.2 Fuentes revisadas
+Repositorio: https://github.com/marceloifran/ifsinrem (rama main; archivos de frontend, servicios, migraciones y Edge Functions revisados de forma estática).
+Sitio público: https://www.ifsinrem.site/ — contenido indexado del sitio, consultado el 10/12/2026.
+Página de empresa LinkedIn compartida: https://www.linkedin.com/company/ifsint/?viewAsMember=true — la vista completa no fue accesible; se revisó contenido público indexado relacionado con IfsinRem.
+Publicación de empresa indexada: https://es.linkedin.com/posts/ifsint_ifsinrem-saas-industria-activity-7507892678504656897-US8N
+Pitch Deck: IfsinRem Pitch Deck.pdf, 10 páginas, septiembre de 2026 (archivo adjunto en esta conversación).
+iProUP: https://www.iproup.com/startups/71259-startup-saltena-digitaliza-entregas-de-elementos-de-seguridad-y-se-expande-por-el-mundo
+Infopymes: https://infopymes.info/2026/11/ifsinrem-seguridad-laboral-pymes/
+15.3 Limitaciones de esta revisión
+No se ejecutó pentest, análisis dinámico, revisión de logs, revisión de backups, auditoría de configuración de producción, prueba de carga, revisión completa de dependencias ni dictamen legal. Las políticas y funciones mencionadas deben cotejarse con la configuración desplegada. El documento distingue funcionalidades observadas en código/deck de módulos futuros propuestos. Las cifras de validación del deck corresponden al corte allí indicado (agosto de 2026) y deben actualizarse antes de volver a presentarlo.
+
