@@ -290,6 +290,7 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
       }}
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="rounded-[2rem] border border-white/10 bg-black/20 p-5 shadow-2xl shadow-black/40 backdrop-blur-sm sm:p-8 lg:p-12">
         <div className="mb-10 max-w-2xl">
           <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
             {isEnglish ? "A look inside the platform" : "Un recorrido por la plataforma"}
@@ -550,6 +551,7 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
             </div>
           </div>
         </div>
+        </div>
       </div>
     </motion.section>
   );
@@ -613,7 +615,9 @@ function EppAutofillDemo({ language }: { language: "es" | "en" }) {
       id="demo-epp"
       className="demo-stage-epp scroll-mt-20 border-b border-white/10 py-16 sm:py-24"
     >
-      <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="rounded-[2rem] border border-white/10 bg-black/20 p-5 shadow-2xl shadow-black/40 backdrop-blur-sm sm:p-8 lg:p-12">
+      <div className="grid items-center gap-10 lg:grid-cols-[0.8fr_1.2fr]">
         <div className="max-w-lg">
           <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
             {isEnglish ? "See a PPE record come together" : "Mirá cómo se completa una ficha de EPP"}
@@ -738,6 +742,8 @@ function EppAutofillDemo({ language }: { language: "es" | "en" }) {
           </div>
         </div>
       </div>
+      </div>
+      </div>
     </motion.section>
   );
 }
@@ -788,7 +794,9 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
       id="demo-firma"
       className="demo-stage-sign scroll-mt-20 border-b border-white/10 py-16 sm:py-24"
     >
-      <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="rounded-[2rem] border border-white/10 bg-black/20 p-5 shadow-2xl shadow-black/40 backdrop-blur-sm sm:p-8 lg:p-12">
+      <div className="grid items-center gap-10 lg:grid-cols-[0.8fr_1.2fr]">
         <div className="max-w-lg lg:order-2">
           <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
             {isEnglish ? "Delivery and signature, together" : "Entrega y firma, en una misma constancia"}
@@ -975,6 +983,8 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
             </div>
           </div>
         </div>
+      </div>
+      </div>
       </div>
     </motion.section>
   );

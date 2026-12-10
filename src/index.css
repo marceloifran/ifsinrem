@@ -176,23 +176,23 @@
    tinted background, like the per-section panels on lapyme.com.ar */
 .demo-stage-flow {
   background:
-    radial-gradient(50rem 26rem at 12% -10%, rgba(124, 199, 161, 0.12), transparent 60%),
-    radial-gradient(40rem 24rem at 90% 110%, rgba(46, 125, 79, 0.14), transparent 60%),
-    #0b241a;
+    radial-gradient(52rem 30rem at 12% -10%, rgba(124, 199, 161, 0.28), transparent 62%),
+    radial-gradient(42rem 26rem at 88% 108%, rgba(46, 125, 79, 0.35), transparent 62%),
+    linear-gradient(180deg, #0f3524 0%, #0b2a1c 55%, #081d13 100%);
 }
 
 .demo-stage-epp {
   background:
-    radial-gradient(50rem 26rem at 85% -10%, rgba(124, 199, 161, 0.10), transparent 60%),
-    radial-gradient(40rem 24rem at 8% 110%, rgba(31, 92, 70, 0.16), transparent 60%),
-    #0e2019;
+    radial-gradient(52rem 30rem at 85% -10%, rgba(124, 199, 161, 0.22), transparent 62%),
+    radial-gradient(42rem 26rem at 10% 110%, rgba(31, 92, 70, 0.4), transparent 62%),
+    linear-gradient(180deg, #123527 0%, #0e2a1e 55%, #0a1d14 100%);
 }
 
 .demo-stage-sign {
   background:
-    radial-gradient(55rem 28rem at 50% -15%, rgba(58, 148, 99, 0.14), transparent 60%),
-    radial-gradient(45rem 26rem at 50% 115%, rgba(124, 199, 161, 0.08), transparent 60%),
-    #091a13;
+    radial-gradient(56rem 30rem at 50% -15%, rgba(58, 148, 99, 0.3), transparent 62%),
+    radial-gradient(46rem 28rem at 50% 115%, rgba(124, 199, 161, 0.16), transparent 62%),
+    linear-gradient(180deg, #0d2f20 0%, #092015 55%, #06150e 100%);
 }
 
 @layer components {
