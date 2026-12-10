@@ -44,6 +44,8 @@ Publicar en la página `linkedin.com/company/ifsint` + founder personal. Métric
 - **Semana 3 — Autoridad:** republicar/enlazar nota iProUP + InfoPymes con contexto propio ("Cómo digitalizamos el registro de EPP para PyMEs").
 - **Semana 4 — Piloto:** oferta concreta "Piloto de 30 días, una sede, métricas antes/después" + caso/resultado `[CORCHETAR cuando exista]`.
 
+Posts completos listos para copiar/pegar en `docs/linkedin-content.md`. Research de precios en `docs/pricing-research.md`.
+
 Reglas: tono industrial-sobrio, sin hashtags genéricos de SaaS, responder comentarios en <24h, cada post termina con CTA de demo o diagnóstico.
 
 ## 6. Canales y partners
