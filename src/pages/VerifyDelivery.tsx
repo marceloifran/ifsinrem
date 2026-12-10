@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { getDeliveryVerification, getSignatureUrl, generateForm299PDF, type EPPDelivery } from "@/services/eppService";
+import { getDeliveryVerification, generateForm299PDF, type EPPDelivery } from "@/services/eppService";
 import { ShieldCheck, CheckCircle2, Building2, UserCheck, Smartphone, MapPin, Hash, Lock, Download, AlertTriangle, Loader2, PackageCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
@@ -22,14 +22,8 @@ export default function VerifyDelivery() {
         const res = await getDeliveryVerification(id);
         if (res) {
           setData(res);
-          const signedItem = res.allDeliveries?.find((d: any) => d.signature_path) || res.delivery;
-          if (signedItem?.signature_path) {
-            try {
-              const url = await getSignatureUrl(signedItem.signature_path);
-              setSigUrl(url);
-            } catch (err) {
-              console.error("Error loading signature URL:", err);
-            }
+          if (res.signature_url) {
+            setSigUrl(res.signature_url);
           }
         }
       } catch (err) {
@@ -47,7 +41,7 @@ export default function VerifyDelivery() {
       <div className="min-h-screen bg-[#04060a] flex items-center justify-center p-4 text-white">
         <div className="text-center space-y-4">
           <Loader2 className="w-10 h-10 animate-spin text-emerald-400 mx-auto" />
-          <p className="text-sm font-medium text-slate-400">Verificando firma y trazabilidad en la red SRT...</p>
+          <p className="text-sm font-medium text-slate-400">Verificando firma y trazabilidad...</p>
         </div>
       </div>
     );
@@ -60,7 +54,7 @@ export default function VerifyDelivery() {
           <AlertTriangle className="w-12 h-12 text-red-400 mx-auto" />
           <h2 className="text-xl font-bold text-white">Constancia No Encontrada</h2>
           <p className="text-xs text-slate-400">
-            El código de verificación o identificador de entrega no corresponde a ningún registro homologado en el sistema.
+            El código de verificación o identificador de entrega no corresponde a ningún registro del sistema.
           </p>
           <Button onClick={() => navigate('/')} variant="outline" className="border-slate-800 text-slate-300">
             Ir al Inicio
@@ -115,13 +109,13 @@ export default function VerifyDelivery() {
           </div>
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold text-emerald-400 uppercase tracking-widest mb-3">
             <CheckCircle2 size={13} />
-            Constancia Válida e Inalterable ({allDeliveries.length} {allDeliveries.length === 1 ? 'Elemento' : 'Elementos'})
+            Constancia Verificable ({allDeliveries.length} {allDeliveries.length === 1 ? 'Elemento' : 'Elementos'})
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white">
-            Verificación Oficial SRT N° 299/2011
+            Verificación de Constancia de Entrega de EPP
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-2 max-w-lg mx-auto">
-            Este documento digital acredita la totalidad de elementos entregados al trabajador con firma manuscrita electrónica y trazabilidad inalterable.
+            Este registro documenta la entrega de elementos de protección al trabajador con firma electrónica y huella de integridad SHA-256. El alcance jurídico depende del caso y la normativa aplicable.
           </p>
         </motion.div>
 
@@ -289,7 +283,7 @@ export default function VerifyDelivery() {
         </div>
 
         <p className="text-center text-[11px] text-slate-600 pt-4">
-          IfsinRem — Sistema de Gestión y Firma Digital de EPP Homologado conforme a Res. SRT N° 299/2011.
+          IfsinRem — Gestión de entregas de EPP con firma electrónica y verificación por QR. El alcance probatorio depende del marco legal aplicable.
         </p>
 
       </div>

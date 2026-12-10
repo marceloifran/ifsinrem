@@ -149,7 +149,7 @@ export function AnimatedBeamIfsinrem({
 
                 <Circle
                   ref={div4Ref}
-                  label={language === 'en' ? "Touch E-Signature" : "Firma Digital Táctil"}
+                  label={language === 'en' ? "Touch E-Signature" : "Firma Electrónica Táctil"}
                   sublabel={language === 'en' ? "Res. SRT 299/11 Official" : "Res. SRT 299/11 Oficial"}
                   className="border-purple-500/30 text-purple-400"
                 >

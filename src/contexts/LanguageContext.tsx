@@ -27,15 +27,15 @@ export const translations = {
     'nav.logout': 'Cerrar sesión',
 
     // Hero Section
-    'hero.badge': 'Res. SRT 299/11 · Firma Digital en Obra',
+    'hero.badge': 'Res. SRT 299/11 · Firma Electrónica en Obra',
     'hero.title1': 'Entrega de EPP y',
     'hero.titleGradient': 'Planilla 299 SRT',
     'hero.title2': 'en 1 Clic.',
-    'hero.subtitle': 'Registrá entregas por voz en obra, recolectá la firma táctil del trabajador en tu celular y generá la constancia legal inalterable con código QR.',
+    'hero.subtitle': 'Registrá entregas por voz en obra, recolectá la firma táctil del trabajador en tu celular y generá la constancia verificable con código QR.',
     'hero.btnStart': 'Comenzar ahora',
     'hero.btnDemo': 'Agendar Demo en Vivo',
-    'hero.legalVal': '⚖️ Validez Jurídica:',
-    'hero.legalValDesc': 'Conforme a Resolución SRT 299/11 y validez de firmas electrónicas/manuscritas según el Código Civil y Comercial.',
+    'hero.legalVal': '⚖️ Marco normativo:',
+    'hero.legalValDesc': 'Registros diseñados para documentar entregas de EPP conforme a la Res. SRT 299/11. El alcance jurídico depende del caso y la normativa aplicable.',
 
     // Stats Bar
     'stats.f299': 'F. 299/11',
@@ -43,11 +43,11 @@ export const translations = {
     'stats.clicks': '3 clics',
     'stats.clicksDesc': 'desde cualquier celular para registrar una entrega',
     'stats.paperless': '0 papeles',
-    'stats.paperlessDesc': 'trazabilidad legal completa y blindada ante auditorías',
+    'stats.paperlessDesc': 'trazabilidad completa de cada entrega y movimiento',
 
     // Control Operativo
     'control.tag': 'Control Operativo de EPP',
-    'control.title1': 'Firma manuscrita digital.',
+    'control.title1': 'Firma electrónica en obra.',
     'control.title2': 'Trazabilidad inmediata.',
     'control.desc': 'Olvidate de imprimir planillas, buscar al operario para que firme, y archivar biblioratos. El supervisor entrega la protección y el operario firma con el dedo en el celular del supervisor. Todo queda guardado.',
     'control.feat1Title': 'Alta Express',
@@ -64,20 +64,20 @@ export const translations = {
     'workflow.step1Title': '1. Carga Inteligente por Voz',
     'workflow.step1Sub': 'Dictado en campo sin tipear',
     'workflow.step1Desc': 'El supervisor presiona un botón y habla de forma natural. Nuestra IA interpreta nombres, talles y elementos de protección en tiempo real.',
-    'workflow.step2Title': '2. Firma Digital & Audit Trail',
-    'workflow.step2Sub': 'IP, Geolocalización GPS y Registro Muestra',
-    'workflow.step2Desc': 'El operario dibuja su firma táctil. El sistema registra la IP de la obra, ubicación GPS y sello de inalterabilidad.',
-    'workflow.step3Title': '3. Planilla 299/11 Oficial',
-    'workflow.step3Sub': 'Cumplimiento legal automático',
-    'workflow.step3Desc': 'El sistema genera al instante el PDF oficial con el formato exacto exigido por la Superintendencia de Riesgos del Trabajo (SRT).',
+    'workflow.step2Title': '2. Firma Electrónica & Trazabilidad',
+    'workflow.step2Sub': 'IP, Geolocalización GPS y Registro de Auditoría',
+    'workflow.step2Desc': 'El operario dibuja su firma táctil. El sistema registra la IP de la obra, ubicación GPS y una huella criptográfica de integridad calculada en servidor.',
+    'workflow.step3Title': '3. Planilla 299/11',
+    'workflow.step3Sub': 'Documentación operativa automática',
+    'workflow.step3Desc': 'El sistema genera al instante el PDF con el formato de la Planilla de Entrega de EPP utilizada conforme a la Res. SRT 299/11.',
     'workflow.step4Title': '4. Código QR & Verificación Pública',
-    'workflow.step4Sub': 'Sello Criptográfico SHA-256 e Inspección ART',
-    'workflow.step4Desc': 'Cada planilla incluye un código QR único. Al escanearlo desde cualquier teléfono, se valida la constancia inalterable en tiempo real ante la SRT/ART.',
+    'workflow.step4Sub': 'Huella SHA-256 e Inspección en Campo',
+    'workflow.step4Desc': 'Cada constancia incluye un código QR único. Al escanearlo, cualquiera puede verificar la entrega y su huella de integridad en tiempo real.',
 
     // Legal Feature
     'legal.tag': 'RESOLUCIÓN SRT 299/11',
     'legal.title': '¿Es legal el registro digital de EPP?',
-    'legal.desc': 'Sí, la Superintendencia de Riesgos del Trabajo (SRT) y el Código Civil y Comercial de la Nación habilitan y validan legalmente el formato digital y la firma electrónica para la entrega de elementos de protección. ifsinrem genera la Planilla 299 oficial firmada digitalmente, lista ante inspecciones del Ministerio de Trabajo o demandas de ART.',
+    'legal.desc': 'La Res. SRT 299/11 y el Código Civil y Comercial contemplan el uso de formatos digitales y firma electrónica en registros laborales. IfsinRem genera la Planilla 299 en formato digital con firma electrónica del trabajador y verificación por QR. Te recomendamos validar con tu asesor legal el alcance probatorio para tu operación.',
     'legal.btn': 'Digitalizar mi gestión',
 
     // Demo Section
@@ -99,13 +99,13 @@ export const translations = {
     // Auth & Login / Register
     'auth.badge': 'Control Absoluto en Obra',
     'auth.heroTitle': 'Digitalizá el control de seguridad laboral.',
-    'auth.heroDesc': 'Entregá equipos de protección personal, firmá planillas oficiales 299/11 digitalmente y blindá tu empresa ante contingencias legales.',
-    'auth.feat1Title': 'Firma digital manuscrita',
+    'auth.heroDesc': 'Entregá equipos de protección personal, firmá planillas 299/11 electrónicamente y mantené mejores registros operativos para tu empresa.',
+    'auth.feat1Title': 'Firma electrónica manuscrita',
     'auth.feat1Desc': 'El operario firma directo con el dedo desde el celular en obra',
     'auth.feat2Title': 'Asistente por voz con IA',
     'auth.feat2Desc': 'Dictá registros hablando: \'Casco amarillo para Carlos hoy\'',
     'auth.feat3Title': 'Planilla 299/11 automática',
-    'auth.feat3Desc': 'PDF oficial compilado al instante para auditorías y ART',
+    'auth.feat3Desc': 'PDF de constancia generado al instante para auditorías y registros',
 
     'auth.secureAccess': 'Acceso Seguro',
     'auth.welcomeBack': '¡Hola de nuevo!',
@@ -544,15 +544,15 @@ export const translations = {
     'nav.logout': 'Log out',
 
     // Hero Section
-    'hero.badge': 'Res. SRT 299/11 · On-Site Digital Signature',
+    'hero.badge': 'Res. SRT 299/11 · On-Site Electronic Signature',
     'hero.title1': 'PPE Delivery &',
     'hero.titleGradient': 'SRT Form 299',
     'hero.title2': 'in 1 Click.',
-    'hero.subtitle': 'Record deliveries by voice on-site, collect the worker\'s touch signature on your phone, and generate unalterable legal receipts with QR codes.',
+    'hero.subtitle': 'Record deliveries by voice on-site, collect the worker\'s touch signature on your phone, and generate verifiable receipts with QR codes.',
     'hero.btnStart': 'Get Started Now',
     'hero.btnDemo': 'Schedule Live Demo',
-    'hero.legalVal': '⚖️ Legal Validity:',
-    'hero.legalValDesc': 'Compliant with SRT Resolution 299/11 and electronic/manuscript signature validity under the Civil and Commercial Code.',
+    'hero.legalVal': '⚖️ Regulatory framework:',
+    'hero.legalValDesc': 'Records designed to document PPE deliveries under SRT Resolution 299/11. Legal scope depends on the case and applicable regulations.',
 
     // Stats Bar
     'stats.f299': 'Form 299/11',
@@ -560,11 +560,11 @@ export const translations = {
     'stats.clicks': '3 clicks',
     'stats.clicksDesc': 'from any mobile device to record a delivery',
     'stats.paperless': '0 paper',
-    'stats.paperlessDesc': 'complete legal traceability audit-proof',
+    'stats.paperlessDesc': 'full traceability of every delivery and movement',
 
     // Control Operativo
     'control.tag': 'PPE Operational Control',
-    'control.title1': 'Digital manuscript signature.',
+    'control.title1': 'Electronic signature on-site.',
     'control.title2': 'Instant traceability.',
     'control.desc': 'Forget printing forms, tracking down workers for signatures, and archiving binders. Supervisors deliver equipment and workers sign with a finger on the phone. Everything is logged securely.',
     'control.feat1Title': 'Express Onboarding',
@@ -581,20 +581,20 @@ export const translations = {
     'workflow.step1Title': '1. Smart Voice Recording',
     'workflow.step1Sub': 'On-site dictation without typing',
     'workflow.step1Desc': 'The supervisor presses a button and speaks naturally. Our AI interprets names, sizes, and protective items in real time.',
-    'workflow.step2Title': '2. Digital Signature & Audit Trail',
-    'workflow.step2Sub': 'IP, GPS Location & Sample Record',
-    'workflow.step2Desc': 'The worker draws a touch signature. The system logs site IP, GPS location, and unalterability seal.',
-    'workflow.step3Title': '3. Official Form 299/11',
-    'workflow.step3Sub': 'Automatic legal compliance',
-    'workflow.step3Desc': 'The system instantly generates the official PDF in the exact format required by the Superintendency of Occupational Risks (SRT).',
+    'workflow.step2Title': '2. Electronic Signature & Traceability',
+    'workflow.step2Sub': 'IP, GPS Location & Audit Record',
+    'workflow.step2Desc': 'The worker draws a touch signature. The system logs site IP, GPS location, and a server-computed integrity hash.',
+    'workflow.step3Title': '3. Form 299/11',
+    'workflow.step3Sub': 'Automatic operational documentation',
+    'workflow.step3Desc': 'The system instantly generates the PDF using the PPE delivery record format associated with SRT Resolution 299/11.',
     'workflow.step4Title': '4. QR Code & Public Verification',
-    'workflow.step4Sub': 'SHA-256 Cryptographic Seal & ART Inspection',
-    'workflow.step4Desc': 'Each form includes a unique QR code. Scanning it from any phone validates the unalterable receipt in real time for SRT/ART.',
+    'workflow.step4Sub': 'SHA-256 Hash & Field Inspection',
+    'workflow.step4Desc': 'Each receipt includes a unique QR code. Scanning it lets anyone verify the delivery and its integrity hash in real time.',
 
     // Legal Feature
     'legal.tag': 'RESOLUTION SRT 299/11',
     'legal.title': 'Is digital PPE recording legal?',
-    'legal.desc': 'Yes, the Superintendency of Occupational Risks (SRT) and the Civil and Commercial Code legally validate digital formats and electronic signatures for PPE delivery. ifsinrem generates official Form 299 digitally signed, ready for Labor Ministry inspections or insurance audits.',
+    'legal.desc': 'SRT Resolution 299/11 and the Civil and Commercial Code provide for digital formats and electronic signatures in labor records. IfsinRem generates Form 299 digitally with the worker\'s electronic signature and QR verification. We recommend validating the evidentiary scope with your legal advisor for your operation.',
     'legal.btn': 'Digitize my management',
 
     // Demo Section
@@ -616,13 +616,13 @@ export const translations = {
     // Auth & Login / Register
     'auth.badge': 'Absolute On-Site Control',
     'auth.heroTitle': 'Digitize workplace safety management.',
-    'auth.heroDesc': 'Deliver personal protective equipment, sign official 299/11 forms digitally, and shield your company against legal risks.',
-    'auth.feat1Title': 'Digital manuscript signature',
+    'auth.heroDesc': 'Deliver personal protective equipment, sign 299/11 forms electronically, and keep better operational records for your company.',
+    'auth.feat1Title': 'Electronic manuscript signature',
     'auth.feat1Desc': 'Workers sign directly with their finger on mobile phones on-site',
     'auth.feat2Title': 'AI Voice Assistant',
     'auth.feat2Desc': 'Dictate records by speaking: \'Yellow helmet for Carlos today\'',
     'auth.feat3Title': 'Automatic Form 299/11',
-    'auth.feat3Desc': 'Official PDF compiled instantly for audits and insurance',
+    'auth.feat3Desc': 'PDF receipt compiled instantly for audits and records',
 
     'auth.secureAccess': 'Secure Access',
     'auth.welcomeBack': 'Welcome back!',

@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -20,6 +21,28 @@ serve(async (req) => {
   }
 
   try {
+    // ─── Authorization ────────────────────────────────────────────────
+    // Accepts the service role key (internal cron/jobs) or a valid user JWT.
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const authHeader = req.headers.get("Authorization") || "";
+    const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+
+    if (!(bearer.length > 0 && bearer === supabaseServiceKey)) {
+      const callerClient = createClient(supabaseUrl, supabaseAnonKey, {
+        global: { headers: { Authorization: authHeader } },
+      });
+      const { data: { user: callerUser }, error: callerAuthError } = await callerClient.auth.getUser();
+      if (callerAuthError || !callerUser) {
+        return new Response(
+          JSON.stringify({ success: false, error: "No autorizado: token inválido" }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+    }
+    // ─── End authorization ────────────────────────────────────────────
+
     const { to, userName, obligationName, daysUntilDue, dueDate }: WhatsAppRequest = await req.json();
 
     console.log(`Sending WhatsApp to ${to} for obligation "${obligationName}"`);

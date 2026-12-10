@@ -72,6 +72,24 @@ serve(async (req) => {
       );
     }
 
+    // Only roles that exist in the app_role enum may be assigned.
+    const ASSIGNABLE_ROLES = ["owner", "admin", "responsable", "operativo"];
+    if (!ASSIGNABLE_ROLES.includes(role)) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Rol no válido" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Role hierarchy: only an owner may create another owner.
+    // Admins may assign admin/responsable/operativo but never owner.
+    if (role === "owner" && callerRole.role !== "owner") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Solo un propietario puede asignar el rol de propietario" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     if (password.length < 6) {
       return new Response(
         JSON.stringify({ success: false, error: "La contraseña debe tener al menos 6 caracteres" }),

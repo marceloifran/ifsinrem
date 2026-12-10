@@ -323,33 +323,25 @@ export async function signEPPDelivery(
 
   if (uploadError) throw uploadError;
 
-  const nowIso = new Date().toISOString();
   const ipAddress = auditOptions?.ip_address || (await fetchClientIP());
   const geolocation = auditOptions?.geolocation || (await fetchClientGeolocation());
   const deviceInfo = auditOptions?.device_info || (typeof navigator !== 'undefined' ? navigator.userAgent : 'Mobile Browser');
 
-  // Generate SHA-256 Hash of delivery metadata + signature bytes
-  const payloadToHash = `DELIVERY:${deliveryId}|TIME:${nowIso}|IP:${ipAddress}|GPS:${geolocation}|DEV:${deviceInfo}|SIG:${signatureBase64.substring(0, 100)}`;
-  const hashSHA256 = await generateSHA256Hash(payloadToHash);
-
-  // Update epp_deliveries record with audit metadata & hash
-  const { data, error } = await (supabase as any)
-    .from('epp_deliveries')
-    .update({
+  // The server computes the SHA-256 over the full signature bytes and a
+  // canonical payload, and records the signature timestamp itself.
+  const { data, error } = await supabase.functions.invoke('sign-delivery', {
+    body: {
+      delivery_id: deliveryId,
       signature_path: filePath,
-      status: 'firmado',
-      signed_at: nowIso,
       ip_address: ipAddress,
-      geolocation: geolocation,
+      geolocation,
       device_info: deviceInfo,
-      hash_sha256: hashSHA256,
-    })
-    .eq('id', deliveryId)
-    .select('*, employee:employees(name, dni_cuil, job_title), epp_item:epp_items(name, category, type_model, brand, certified, certification_body, certification_number)')
-    .single();
+    },
+  });
 
   if (error) throw error;
-  return data as any;
+  if (data?.success === false) throw new Error(data?.error || 'No se pudo registrar la firma.');
+  return data.delivery as any;
 }
 
 export async function getSignatureUrl(filePath: string): Promise<string> {
@@ -723,7 +715,7 @@ export async function buildForm299PDF(
     doc.setFont('Helvetica', 'normal');
     doc.setFontSize(6.5);
     doc.setTextColor(60, 60, 60);
-    doc.text(`Sistema Homologado de Firma Digital de Entregas de EPP con Trazabilidad Criptográfica de Inalterabilidad.`, 13, qrY + 11);
+    doc.text(`Registro de entrega de EPP con firma electrónica y huella de integridad SHA-256.`, 13, qrY + 11);
     
     const hashDisplay = firstSignedDelivery?.hash_sha256 || '9a4f8b... (Pendiente Sello Criptográfico)';
     doc.text(`Hash SHA-256: ${hashDisplay}`, 13, qrY + 16);
@@ -745,49 +737,24 @@ export async function generateForm299PDF(
 }
 
 // Service to fetch verification details for the public Verification Page (/verificar-constancia/:id)
+// Goes through the verify-delivery Edge Function, which returns a minimal
+// disclosure payload and a short-lived signed URL for the signature image.
 export async function getDeliveryVerification(deliveryId: string) {
-  let mainDelivery: any = null;
+  const { data, error } = await supabase.functions.invoke('verify-delivery', {
+    body: { id: deliveryId },
+  });
 
-  // 1. Try fetching exact delivery by ID with extended fields
-  const extRes = await (supabase as any)
-    .from('epp_deliveries')
-    .select('*, employee:employees(name, dni_cuil, job_title, file_number, company_id), epp_item:epp_items(name, category, type_model, brand, certified, certification_body, certification_number), company:companies(name, cuit, logo_url)')
-    .eq('id', deliveryId)
-    .maybeSingle();
-
-  if (!extRes.error && extRes.data) {
-    mainDelivery = extRes.data;
-  } else {
-    // Fallback to basic query if extended schema fields don't exist yet
-    const basicRes = await (supabase as any)
-      .from('epp_deliveries')
-      .select('*, employee:employees(name, dni_cuil, job_title, file_number, company_id), epp_item:epp_items(name, category), company:companies(name, cuit, logo_url)')
-      .eq('id', deliveryId)
-      .maybeSingle();
-    mainDelivery = basicRes.data;
+  if (error) {
+    console.error("Error fetching delivery verification:", error);
+    return null;
   }
 
-  // Determine target employee ID
-  const employeeId = mainDelivery?.employee_id || deliveryId;
+  const delivery = data?.delivery;
+  if (!delivery) return null;
 
-  // 2. Fetch ALL deliveries for this worker so the full EPP list can be validated
-  let allDeliveries: any[] = [];
-  const { data: empDeliveries } = await (supabase as any)
-    .from('epp_deliveries')
-    .select('*, employee:employees(name, dni_cuil, job_title, file_number, company_id), epp_item:epp_items(name, category, type_model, brand, certified, certification_body, certification_number), company:companies(name, cuit, logo_url)')
-    .eq('employee_id', employeeId)
-    .order('created_at', { ascending: false });
-
-  if (empDeliveries && empDeliveries.length > 0) {
-    allDeliveries = empDeliveries;
-    if (!mainDelivery) {
-      mainDelivery = empDeliveries[0];
-    }
-  } else if (mainDelivery) {
-    allDeliveries = [mainDelivery];
-  }
-
-  if (!mainDelivery) return null;
-
-  return { delivery: mainDelivery, allDeliveries };
+  return {
+    delivery,
+    allDeliveries: [delivery],
+    signature_url: data?.signature_url || null,
+  };
 }

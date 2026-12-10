@@ -490,7 +490,7 @@ const Reports = () => {
             pending={metrics.pending}
             complianceRate={metrics.complianceRate}
             title={language === 'en' ? "Signature & Compliance Funnel" : "Flujo de Firmas y Cumplimiento"}
-            subtitle={language === 'en' ? "Conversion pipeline of deliveries through digital signature" : "Funnel de conversión de entregas desde la creación hasta la firma digital"}
+            subtitle={language === 'en' ? "Conversion pipeline of deliveries through electronic signature" : "Funnel de conversión de entregas desde la creación hasta la firma electrónica"}
             isDark={isDark}
           />
 

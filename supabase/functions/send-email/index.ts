@@ -1,8 +1,25 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "https://esm.sh/resend@2.0.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const RESEND_FROM_EMAIL = Deno.env.get("RESEND_FROM_EMAIL") || "IfsinRem <no-reply@ifsinrem.site>";
+
+// Best-effort per-user rate limit for outbound email.
+const emailRateLimit = new Map<string, { count: number; resetAt: number }>();
+const EMAIL_RATE_LIMIT_MAX = 30;
+const EMAIL_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
+
+function isEmailRateLimited(key: string): boolean {
+  const now = Date.now();
+  const entry = emailRateLimit.get(key);
+  if (!entry || entry.resetAt < now) {
+    emailRateLimit.set(key, { count: 1, resetAt: now + EMAIL_RATE_LIMIT_WINDOW_MS });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > EMAIL_RATE_LIMIT_MAX;
+}
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -282,7 +299,7 @@ serve(async (req) => {
 
     const resend = new Resend(RESEND_API_KEY);
     const body: EmailRequest = await req.json();
-    console.log("📥 Payload recibido:", JSON.stringify(body));
+    console.log("📥 Payload recibido:", JSON.stringify({ ...body, to: body?.to ? "***" : body?.to }));
 
     const {
       to,
@@ -303,6 +320,70 @@ serve(async (req) => {
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
+
+    // ─── Authorization ────────────────────────────────────────────────
+    // Internal callers (e.g. check-expiration cron) authenticate with the
+    // service role key. Browser callers must present a valid user JWT.
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const authHeader = req.headers.get("Authorization") || "";
+    const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+
+    let callerIsInternal = bearer.length > 0 && bearer === supabaseServiceKey;
+    let callerRole: string | null = null;
+    let callerEmail: string | null = null;
+
+    if (!callerIsInternal) {
+      const callerClient = createClient(supabaseUrl, supabaseAnonKey, {
+        global: { headers: { Authorization: authHeader } },
+      });
+      const { data: { user: callerUser }, error: callerAuthError } = await callerClient.auth.getUser();
+      if (callerAuthError || !callerUser) {
+        return new Response(
+          JSON.stringify({ success: false, error: "No autorizado: token inválido" }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      callerEmail = callerUser.email || null;
+
+      const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+      const { data: roleRow } = await supabaseAdmin
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", callerUser.id)
+        .limit(1)
+        .maybeSingle();
+      callerRole = roleRow?.role || null;
+
+      if (isEmailRateLimited(callerUser.id)) {
+        return new Response(
+          JSON.stringify({ success: false, error: "Demasiados correos enviados. Intenta más tarde." }),
+          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const isPrivileged = callerRole === "owner" || callerRole === "admin";
+
+      // Invitations can only be sent by privileged roles.
+      if (type === "invitation" && !isPrivileged) {
+        return new Response(
+          JSON.stringify({ success: false, error: "No autorizado para enviar invitaciones" }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // Non-privileged users may only email themselves (test/alert to own address).
+      if (!isPrivileged && callerEmail && to.toLowerCase() !== callerEmail.toLowerCase()) {
+        return new Response(
+          JSON.stringify({ success: false, error: "No autorizado para enviar correos a terceros" }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+    }
+    // ─── End authorization ────────────────────────────────────────────
 
     let subject = "";
     let htmlContent = "";

@@ -1,14 +1,26 @@
 project_id = "rrxdlswuqwhoeojcksvs"
 
+# send-email requires a valid JWT (user) or the service role key (internal cron).
 [functions.send-email]
-verify_jwt = false
+verify_jwt = true
 
+[functions.send-whatsapp]
+verify_jwt = true
+
+[functions.create-user]
+verify_jwt = true
+
+[functions.sign-delivery]
+verify_jwt = true
+
+# Public QR verification endpoint: intentionally unauthenticated, but it only
+# exposes minimal data through get_public_delivery_verification() and issues
+# short-lived signed URLs for the signature image.
+[functions.verify-delivery]
+verify_jwt = false
 
 [functions.parse-obligations]
 verify_jwt = false
 
 [functions.ai-assistant]
-verify_jwt = false
-
-[functions.create-user]
-verify_jwt = false
+verify_jwt = true

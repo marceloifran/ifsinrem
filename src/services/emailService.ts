@@ -255,95 +255,6 @@ function generateInvitationHtml(
 }
 
 /**
- * Direct Resend API Fallback
- */
-async function sendViaDirectResendApi(
-    to: string,
-    type: 'alert' | 'invitation',
-    data: Record<string, any>
-): Promise<{ success: boolean; messageId?: string; error?: string }> {
-    const resendApiKey = import.meta.env.VITE_RESEND_API_KEY;
-    const fromEmail = import.meta.env.VITE_RESEND_FROM_EMAIL || 'IfsinRem <no-reply@ifsinrem.site>';
-
-    if (!resendApiKey) {
-        return {
-            success: false,
-            error: 'No se encontró VITE_RESEND_API_KEY configurada.',
-        };
-    }
-
-    try {
-        const {
-            userName = 'Usuario',
-            obligationName = 'Notificación',
-            daysUntilDue = 0,
-            dueDate = new Date().toISOString().split('T')[0],
-            invitedBy = 'Administrador',
-            inviteLink = typeof window !== 'undefined' ? `${window.location.origin}/auth` : 'https://www.ifsinrem.site/auth',
-            isTestEmail = false,
-        } = data;
-
-        let subject = '';
-        let htmlContent = '';
-
-        if (type === 'invitation') {
-            subject = `🎫 ${userName}, tienes una invitación en IfsinRem`;
-            htmlContent = generateInvitationHtml(userName, invitedBy, inviteLink);
-        } else {
-            const isOverdue = daysUntilDue < 0;
-            subject = isOverdue
-                ? `🚨 VENCIDA: ${obligationName}`
-                : daysUntilDue <= 7
-                    ? `⚠️ PRÓXIMO VENCIMIENTO: ${obligationName}`
-                    : `📅 Recordatorio: ${obligationName}`;
-
-            if (isTestEmail) {
-                subject = `✓ [PRUEBA] ${subject}`;
-            }
-
-            htmlContent = generateAlertHtml(userName, obligationName, daysUntilDue, dueDate, isTestEmail);
-        }
-
-        console.log(`📤 Enviando email vía endpoint local/serverless /api/send-email a ${to}...`);
-
-        const response = await fetch('/api/send-email', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                from: fromEmail,
-                to: [to],
-                subject,
-                html: htmlContent,
-            }),
-        });
-
-        const resData = await response.json();
-
-        if (!response.ok) {
-            console.error('❌ Error de Resend Direct API:', resData);
-            return {
-                success: false,
-                error: resData.message || resData.error || 'Error al comunicarse con Resend',
-            };
-        }
-
-        console.log('✅ Email enviado exitosamente vía Resend Direct API. ID:', resData.id);
-        return {
-            success: true,
-            messageId: resData.id,
-        };
-    } catch (err: any) {
-        console.error('❌ Error enviando email directamente vía Resend:', err);
-        return {
-            success: false,
-            error: err.message || 'Error de red al conectar con Resend API',
-        };
-    }
-}
-
-/**
  * Secure email dispatcher via Supabase Edge Function with automatic direct Resend fallback
  */
 async function sendViaEdgeFunction(
@@ -364,8 +275,8 @@ async function sendViaEdgeFunction(
 
         if (error || responseData?.success === false) {
             const errorMsg = error?.message || responseData?.error || 'Edge Function error';
-            console.warn(`⚠️ Supabase Edge Function no disponible (${errorMsg}). Usando fallback directo a API de Resend...`);
-            return await sendViaDirectResendApi(to, type, data);
+            console.error(`❌ Supabase Edge Function send-email falló: ${errorMsg}`);
+            return { success: false, error: errorMsg };
         }
 
         const messageId = responseData?.data?.id || responseData?.id;
@@ -375,8 +286,8 @@ async function sendViaEdgeFunction(
             messageId,
         };
     } catch (error: any) {
-        console.warn('⚠️ Excepción al invocar Edge Function. Ejecutando fallback directo a API de Resend...', error);
-        return await sendViaDirectResendApi(to, type, data);
+        console.error('❌ Excepción al invocar Edge Function send-email:', error);
+        return { success: false, error: error?.message || 'Error de red al enviar el correo' };
     }
 }
 

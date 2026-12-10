@@ -48,10 +48,11 @@ export function TransferDetailDialog({
   const [evidenceUrls, setEvidenceUrls] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    if (transfer?.tracking_code) {
-      generateTransferQR(transfer.tracking_code).then(setQrDataUrl);
+    const code = transfer?.qr_token || transfer?.tracking_code;
+    if (code) {
+      generateTransferQR(code).then(setQrDataUrl);
     }
-  }, [transfer?.tracking_code]);
+  }, [transfer?.qr_token, transfer?.tracking_code]);
 
   useEffect(() => {
     if (!open || !transfer) return;

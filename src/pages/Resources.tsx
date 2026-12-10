@@ -9,7 +9,7 @@ const articles = [
   {
     category: "Guía Práctica",
     title: "Cómo eliminar 100% el papel en la gestión de comprobantes de entrega",
-    description: "Paso a paso para migrar planillas físicas a constancias digitales con firma en pantalla y validación QR infalsificable.",
+    description: "Paso a paso para migrar planillas físicas a constancias digitales con firma en pantalla y validación QR de la entrega.",
     readTime: "5 min de lectura",
   },
   {
