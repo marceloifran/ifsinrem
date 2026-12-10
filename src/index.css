@@ -150,26 +150,49 @@
 }
 
 .landing-page {
-  font-family: 'Instrument Sans', 'Manrope', system-ui, sans-serif;
+  font-family: 'Geist Variable', 'Manrope', system-ui, sans-serif;
 }
 
 .landing-page h1,
 .landing-page .landing-heading {
-  font-family: 'Bricolage Grotesque', 'Manrope', system-ui, sans-serif;
+  font-family: 'Geist Variable', 'Manrope', system-ui, sans-serif;
   font-weight: 600;
   letter-spacing: -0.025em;
 }
 
 .landing-page .product-screen {
-  font-family: 'Manrope', system-ui, sans-serif;
+  font-family: 'Geist Variable', 'Manrope', system-ui, sans-serif;
 }
 
 .landing-page .product-screen h1,
 .landing-page .product-screen h2,
 .landing-page .product-screen h3 {
-  font-family: 'Manrope', system-ui, sans-serif;
+  font-family: 'Geist Variable', 'Manrope', system-ui, sans-serif;
   font-weight: 600;
   letter-spacing: -0.02em;
+}
+
+/* Demo stage backdrops: each animated product mockup sits on its own
+   tinted background, like the per-section panels on lapyme.com.ar */
+.demo-stage-flow {
+  background:
+    radial-gradient(50rem 26rem at 12% -10%, rgba(124, 199, 161, 0.12), transparent 60%),
+    radial-gradient(40rem 24rem at 90% 110%, rgba(46, 125, 79, 0.14), transparent 60%),
+    #0b241a;
+}
+
+.demo-stage-epp {
+  background:
+    radial-gradient(50rem 26rem at 85% -10%, rgba(124, 199, 161, 0.10), transparent 60%),
+    radial-gradient(40rem 24rem at 8% 110%, rgba(31, 92, 70, 0.16), transparent 60%),
+    #0e2019;
+}
+
+.demo-stage-sign {
+  background:
+    radial-gradient(55rem 28rem at 50% -15%, rgba(58, 148, 99, 0.14), transparent 60%),
+    radial-gradient(45rem 26rem at 50% 115%, rgba(124, 199, 161, 0.08), transparent 60%),
+    #091a13;
 }
 
 @layer components {

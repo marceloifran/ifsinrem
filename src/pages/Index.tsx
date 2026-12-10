@@ -279,7 +279,7 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
       {...sectionReveal}
       ref={sectionRef}
       id="demo-operativa"
-      className="scroll-mt-20 border-y border-white/10 py-16 sm:py-24"
+      className="demo-stage-flow scroll-mt-20 border-y border-white/10 py-16 sm:py-24"
       onPointerEnter={() => setIsPaused(true)}
       onPointerLeave={() => setIsPaused(false)}
       onFocus={() => setIsPaused(true)}
@@ -611,7 +611,7 @@ function EppAutofillDemo({ language }: { language: "es" | "en" }) {
       {...sectionReveal}
       ref={sectionRef}
       id="demo-epp"
-      className="scroll-mt-20 border-b border-white/10 py-16 sm:py-24"
+      className="demo-stage-epp scroll-mt-20 border-b border-white/10 py-16 sm:py-24"
     >
       <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:px-8">
         <div className="max-w-lg">
@@ -786,7 +786,7 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
       {...sectionReveal}
       ref={sectionRef}
       id="demo-firma"
-      className="scroll-mt-20 border-b border-white/10 py-16 sm:py-24"
+      className="demo-stage-sign scroll-mt-20 border-b border-white/10 py-16 sm:py-24"
     >
       <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:px-8">
         <div className="max-w-lg lg:order-2">

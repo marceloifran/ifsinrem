@@ -5,6 +5,7 @@ import { HeroUIProvider } from "@heroui/react";
 import { queryClient } from "./lib/queryClient";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import App from "./App.tsx";
+import "@fontsource-variable/geist";
 import "./index.css";
 
 if (import.meta.env.DEV && "serviceWorker" in navigator) {
