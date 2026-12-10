@@ -29,8 +29,14 @@ import {
 import { 
   getTransferByTrackingCode, 
   processTransferReception, 
-  TRANSFER_STATUS_CONFIG,
 } from "@/services/transferService";
+import {
+  buildReceivedItemsPayload,
+  detectReceptionExceptions,
+  hasQuantityDifferences,
+  inferExceptionType,
+  type ReceptionExceptionPayload,
+} from "@/lib/reception";
 import {
   useOperationalTransfers,
   useInvalidateOperationalData,
@@ -72,17 +78,7 @@ export default function MobileReception() {
 
   // Reception state
   const [receivedQuantities, setReceivedQuantities] = useState<Record<string, number>>({});
-  const [exceptions, setExceptions] = useState<
-    Array<{
-      itemId: string;
-      exceptionType: ExceptionType;
-      declaredQty: number;
-      actualQty: number;
-      photoUrl?: string;
-      photoFile?: File;
-      notes?: string;
-    }>
-  >([]);
+  const [exceptions, setExceptions] = useState<ReceptionExceptionPayload[]>([]);
 
   // Incident Modal
   const [selectedIncidentItem, setSelectedIncidentItem] = useState<TransferItem | null>(null);
@@ -168,14 +164,9 @@ export default function MobileReception() {
 
   const openIncidentModal = (item: TransferItem) => {
     setSelectedIncidentItem(item);
-    setIncidentActualQty(receivedQuantities[item.item_id] ?? item.dispatched_qty);
-    setIncidentType(
-      (receivedQuantities[item.item_id] ?? item.dispatched_qty) < item.dispatched_qty
-        ? "faltante"
-        : (receivedQuantities[item.item_id] ?? item.dispatched_qty) > item.dispatched_qty
-        ? "sobrante"
-        : "dano"
-    );
+    const actualQty = receivedQuantities[item.item_id] ?? item.dispatched_qty;
+    setIncidentActualQty(actualQty);
+    setIncidentType(inferExceptionType(item.dispatched_qty, actualQty));
     setIncidentNotes("");
     setIncidentPhoto(exceptions.find((exception) => exception.itemId === item.item_id)?.photoFile || null);
     setIsIncidentModalOpen(true);
@@ -213,29 +204,10 @@ export default function MobileReception() {
   const handleConfirmReception = async () => {
     if (!transfer) return;
 
-    const receivedItemsPayload = (transfer.items || []).map((it) => {
-      const recQty = receivedQuantities[it.item_id] ?? it.dispatched_qty;
-      return {
-        itemId: it.item_id,
-        dispatchedQty: it.dispatched_qty,
-        receivedQty: recQty,
-        differenceNotes: recQty !== it.dispatched_qty ? `Declarado en mano: ${recQty} de ${it.dispatched_qty}` : undefined,
-      };
-    });
+    const receivedItemsPayload = buildReceivedItemsPayload(transfer.items, receivedQuantities);
 
     // Detectar automáticamente diferencias si el usuario modificó cantidades sin abrir el modal de incidencias
-    const autoExceptions = [...exceptions];
-    receivedItemsPayload.forEach((it) => {
-      if (it.receivedQty !== it.dispatchedQty && !autoExceptions.some((e) => e.itemId === it.itemId)) {
-        autoExceptions.push({
-          itemId: it.itemId,
-          exceptionType: it.receivedQty < it.dispatchedQty ? "faltante" : "sobrante",
-          declaredQty: it.dispatchedQty,
-          actualQty: it.receivedQty,
-          notes: "Discrepancia detectada en conteo rápido de recepción.",
-        });
-      }
-    });
+    const autoExceptions = detectReceptionExceptions(receivedItemsPayload, exceptions);
 
     setIsSubmitting(true);
     try {
@@ -552,9 +524,7 @@ export default function MobileReception() {
                     <CheckCircle2 className="w-5 h-5" />
                     {isSubmitting
                       ? (language === 'en' ? "Processing reception..." : "Procesando recepción...")
-                      : exceptions.length > 0 || transfer.items?.some((item) =>
-                        (receivedQuantities[item.item_id] ?? item.dispatched_qty) !== item.dispatched_qty,
-                      )
+                      : exceptions.length > 0 || hasQuantityDifferences(transfer.items, receivedQuantities)
                       ? (language === 'en' ? "Confirm Reception with Differences" : "Confirmar Recepción con Diferencias")
                       : (language === 'en' ? "Confirm Reception Compliant (100% OK)" : "Confirmar Recepción Conforme (100% OK)")}
                   </Button>
