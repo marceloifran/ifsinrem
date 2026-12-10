@@ -1,12 +1,5 @@
 project_id = "rrxdlswuqwhoeojcksvs"
 
-# send-email requires a valid JWT (user) or the service role key (internal cron).
-[functions.send-email]
-verify_jwt = true
-
-[functions.send-whatsapp]
-verify_jwt = true
-
 [functions.create-user]
 verify_jwt = true
 

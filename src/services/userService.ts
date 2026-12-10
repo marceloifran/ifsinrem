@@ -2,7 +2,6 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { resolveUserRole } from '@/lib/userRoles';
 import { Shield, Eye, Crown, ShieldCheck, User } from 'lucide-react';
-import { sendInvitationEmail } from './emailService';
 
 type AppRole = Database['public']['Enums']['app_role'];
 
@@ -354,33 +353,9 @@ export async function inviteUser(
         }
     }
 
-    // Send the email (awaiting it now to catch errors)
-    const { data: adminProfile } = await supabase
-        .from('profiles')
-        .select('name')
-        .eq('id', user.id)
-        .maybeSingle();
-
-    try {
-        console.log(`📧 Intentando enviar invitación a ${email} para ${name}...`);
-        await sendInvitationEmail({
-            to: email,
-            userName: name,
-            invitedBy: adminProfile?.name || user.email || 'Un administrador',
-            inviteLink: `${window.location.origin}/auth?invited_email=${encodeURIComponent(email)}`
-        });
-        console.log('✅ Correo de invitación procesado correctamente por el servicio');
-    } catch (err: any) {
-        console.error('❌ Error crítico enviando email de invitación:', err);
-        return {
-            success: true,
-            message: `Invitación creada para ${email}, pero hubo un error en el envío: "${err.message}". El usuario puede registrarse directamente con este email.`,
-        };
-    }
-
     return {
         success: true,
-        message: `Invitación enviada con éxito a ${email}.`,
+        message: `Invitación creada para ${email}. El usuario puede registrarse directamente desde la pantalla de acceso con ese correo.`,
     };
 }
 
