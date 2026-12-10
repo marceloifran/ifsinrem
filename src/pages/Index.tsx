@@ -8,6 +8,7 @@ import {
   Boxes,
   Building2,
   Check,
+  ChevronRight,
   ClipboardCheck,
   Container,
   FileSearch,
@@ -990,6 +991,7 @@ export default function Index() {
     { href: "#plataforma", label: isEnglish ? "Platform" : "La plataforma" },
     { href: "#demo-operativa", label: isEnglish ? "Product tour" : "Ver el producto" },
     { href: "#sectores", label: isEnglish ? "Industries" : "Sectores" },
+    { href: "#faq", label: "FAQ" },
   ];
 
   const benefits = [
@@ -1186,7 +1188,7 @@ export default function Index() {
               onClick={openCalendly}
               className="hidden items-center gap-2 rounded-xl bg-[#6CCF63] hover:bg-[#7ed977] px-4 py-2.5 text-sm font-bold text-[#052e16] shadow-lg shadow-[#6CCF63]/20 transition-all hover:scale-[1.02] sm:inline-flex"
             >
-              {isEnglish ? "Request a consultation" : "Solicitar diagnóstico"}
+              {isEnglish ? "Request a demo" : "Solicitar una demo"}
               <ArrowUpRight className="h-4 w-4" />
             </button>
             <button
@@ -1230,7 +1232,7 @@ export default function Index() {
                 onClick={openCalendly}
                 className="mt-2 inline-flex items-center justify-center gap-2 rounded-xl bg-[#6CCF63] px-4 py-3 text-sm font-bold text-[#052e16] shadow-lg shadow-[#6CCF63]/20"
               >
-                {isEnglish ? "Request an operational review" : "Solicitar diagnóstico operativo"}
+                {isEnglish ? "Request a demo" : "Solicitar una demo"}
                 <ArrowUpRight className="h-4 w-4" />
               </button>
             </div>
@@ -1265,8 +1267,8 @@ export default function Index() {
             >
               <span className="h-2 w-2 rounded-full bg-[#6CCF63] shadow-[0_0_10px_#6CCF63]" />
               {isEnglish
-                ? "PPE management and traceability platform"
-                : "Plataforma de gestión operativa y trazabilidad de EPP"}
+                ? "Operational management and traceability platform"
+                : "Plataforma de gestión operativa y trazabilidad"}
             </motion.p>
             <motion.h1
               initial={{ opacity: 0, y: 24 }}
@@ -1276,13 +1278,13 @@ export default function Index() {
             >
               {isEnglish ? (
                 <>
-                  Your PPE operation,{" "}
-                  <span className="text-[#6CCF63]">organized end to end.</span>
+                  Connect what happens in your operations{" "}
+                  <span className="text-[#6CCF63]">with reliable information.</span>
                 </>
               ) : (
                 <>
-                  Tu operación de EPP,{" "}
-                  <span className="text-[#6CCF63]">organizada de punta a punta.</span>
+                  Conectá lo que pasa en tus operaciones{" "}
+                  <span className="text-[#6CCF63]">con información confiable.</span>
                 </>
               )}
             </motion.h1>
@@ -1293,8 +1295,8 @@ export default function Index() {
               className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-slate-300"
             >
               {isEnglish
-                ? "IfsinRem centralizes workers, deliveries, inventory and documentation in one place. Less administrative work, full control over every piece of PPE that moves through your operation."
-                : "IfsinRem centraliza trabajadores, entregas, inventario y documentación en un solo lugar. Menos carga administrativa, control total sobre cada EPP que se mueve en tu operación."}
+                ? "From the warehouse to the worksite: record what was delivered, where it moved, who received it and what's still pending. IfsinRem keeps the physical operation and its information connected."
+                : "Del depósito a la obra: registrá qué se entregó, dónde se movió, quién lo recibió y qué quedó pendiente. IfsinRem ayuda a que la operación física y su información estén siempre conectadas."}
             </motion.p>
             <motion.p
               initial={{ opacity: 0 }}
@@ -1317,7 +1319,7 @@ export default function Index() {
                 onClick={openCalendly}
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#6CCF63] hover:bg-[#7ed977] px-7 py-3 text-sm font-bold text-[#052e16] shadow-xl shadow-[#6CCF63]/25 transition-all hover:scale-[1.03]"
               >
-                {isEnglish ? "Request an operational review" : "Solicitar diagnóstico operativo"}
+                {isEnglish ? "Request a demo" : "Solicitar una demo"}
                 <ArrowRight className="h-4 w-4" />
               </button>
               <a
@@ -1361,9 +1363,9 @@ export default function Index() {
                   label: isEnglish ? "languages: Spanish and English" : "idiomas: español e inglés",
                 },
                 {
-                  value: 100,
-                  suffix: "%",
-                  label: isEnglish ? "of deliveries with a record and signature" : "de las entregas con constancia y firma",
+                  value: 5,
+                  suffix: "",
+                  label: isEnglish ? "connected modules: workers, EPP, inventory, transfers, reports" : "módulos conectados: trabajadores, EPP, inventario, transferencias y reportes",
                 },
               ].map((stat) => (
                 <div key={stat.label} className="text-center">
@@ -1808,6 +1810,94 @@ export default function Index() {
           </div>
         </motion.section>
 
+        <motion.section {...sectionReveal} id="faq" className="scroll-mt-20 py-20 sm:py-24">
+          <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+            <div className="mb-12 text-center">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#6CCF63]">
+                {isEnglish ? "Frequently asked questions" : "Preguntas frecuentes"}
+              </p>
+              <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
+                {isEnglish ? "Before you decide." : "Antes de decidir."}
+              </h2>
+            </div>
+            <div className="space-y-3">
+              {(isEnglish
+                ? [
+                    {
+                      q: "How does implementation work?",
+                      a: "We start with a diagnostic of your real workflow, then configure your company, sites, warehouses and PPE catalog, import your existing data and train your team. You run the platform from day one with support during the initial rollout.",
+                    },
+                    {
+                      q: "Can I import the data I already have?",
+                      a: "Yes. Workers and inventory can be imported in bulk from Excel, and the platform also accepts records created from text, documents or voice with AI assistance.",
+                    },
+                    {
+                      q: "Does the signature have legal validity?",
+                      a: "Deliveries capture an electronic signature together with evidence such as date, IP address, optional geolocation and a cryptographic integrity hash, all verifiable from a public link. The legal scope of an electronic record depends on the case and applicable regulations; we recommend validating it with your advisor.",
+                    },
+                    {
+                      q: "Do I need a permanent internet connection?",
+                      a: "The platform runs in the browser and reception is designed for mobile use in the field. For photo evidence and real-time sync we recommend a stable connection, but records are stored server-side as soon as the action is confirmed.",
+                    },
+                    {
+                      q: "How do permissions work?",
+                      a: "Each company defines roles — owner, admin, supervisor and field operator — with different levels of access to modules and actions, enforced at the database level, not just in the interface.",
+                    },
+                    {
+                      q: "Can I export my information?",
+                      a: "Yes. You can generate delivery records and operational reports in PDF, and the underlying data remains exportable. If you ever leave, your history is yours.",
+                    },
+                    {
+                      q: "Who can see my company's data?",
+                      a: "Data is isolated per company: each tenant only accesses its own workers, stock, transfers and documents. Public verification pages show only the minimum necessary information.",
+                    },
+                  ]
+                : [
+                    {
+                      q: "¿Cómo es la implementación?",
+                      a: "Empezamos con un diagnóstico de tu circuito real de trabajo, configuramos tu empresa, sedes, depósitos y catálogo de EPP, importamos tus datos existentes y capacitamos a tu equipo. Usás la plataforma desde el primer día con acompañamiento durante la implementación inicial.",
+                    },
+                    {
+                      q: "¿Puedo importar los datos que ya tengo?",
+                      a: "Sí. Trabajadores e inventario se pueden importar masivamente desde Excel, y la plataforma también permite crear registros a partir de texto, documentos o voz con asistencia de IA.",
+                    },
+                    {
+                      q: "¿La firma tiene validez legal?",
+                      a: "Las entregas registran una firma electrónica junto con evidencia como fecha, dirección IP, geolocalización opcional y un hash criptográfico de integridad, todo verificable desde un enlace público. El alcance jurídico de un registro electrónico depende del caso y la normativa aplicable; recomendamos validarlo con tu asesor.",
+                    },
+                    {
+                      q: "¿Necesito conexión permanente a internet?",
+                      a: "La plataforma funciona desde el navegador y la recepción está pensada para uso móvil en campo. Para evidencias fotográficas y sincronización en tiempo real recomendamos conexión estable, pero los registros quedan guardados en el servidor al confirmar cada acción.",
+                    },
+                    {
+                      q: "¿Cómo funcionan los permisos?",
+                      a: "Cada empresa define roles — titular, administrador, responsable y operario de campo — con distintos niveles de acceso a módulos y acciones, aplicados a nivel de base de datos y no solo en la interfaz.",
+                    },
+                    {
+                      q: "¿Puedo exportar mi información?",
+                      a: "Sí. Podés generar constancias de entrega y reportes operativos en PDF, y los datos subyacentes son exportables. Si algún día te vas, tu historial es tuyo.",
+                    },
+                    {
+                      q: "¿Quién puede ver los datos de mi empresa?",
+                      a: "Los datos están aislados por empresa: cada cliente solo accede a sus propios trabajadores, stock, transferencias y documentos. Las páginas públicas de verificación muestran únicamente la información mínima necesaria.",
+                    },
+                  ]
+              ).map(({ q, a }, i) => (
+                <details
+                  key={q}
+                  className="group rounded-xl border border-white/10 bg-white/[0.04] backdrop-blur-sm open:border-[#6CCF63]/40 open:bg-white/[0.06] transition-colors"
+                >
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 text-sm font-semibold text-white sm:text-base [&::-webkit-details-marker]:hidden">
+                    {q}
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#6CCF63] transition-transform group-open:rotate-90" />
+                  </summary>
+                  <p className="px-5 pb-5 text-sm leading-7 text-slate-400">{a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </motion.section>
+
         <motion.section {...sectionReveal} id="agendar-demo" className="scroll-mt-20 relative isolate overflow-hidden border-t border-white/10 bg-[#0a2417] py-20 sm:py-28">
           <div className="pointer-events-none absolute -top-24 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-[#6CCF63]/15 blur-[130px]" />
           <div className="pointer-events-none absolute -bottom-24 right-0 h-[340px] w-[340px] rounded-full bg-[#059BAC]/20 blur-[120px]" />
@@ -1841,7 +1931,7 @@ export default function Index() {
               onClick={openCalendly}
               className="mt-9 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#6CCF63] hover:bg-[#7ed977] px-8 py-3.5 text-sm font-bold text-[#052e16] shadow-xl shadow-[#6CCF63]/25 transition-all hover:scale-[1.03]"
             >
-              {isEnglish ? "Request an operational review" : "Solicitar diagnóstico operativo"}
+              {isEnglish ? "Request a demo" : "Solicitar una demo"}
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
