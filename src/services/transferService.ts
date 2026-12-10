@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { trackEvent } from "@/lib/telemetry";
 import { 
   Transfer, 
   TransferItem, 
@@ -391,6 +392,10 @@ export async function createAndDispatchTransfer(params: {
   if (!created) {
     throw new Error("La transferencia fue creada pero no pudo recuperarse.");
   }
+  trackEvent(companyId, "transfer_dispatched", {
+    items: items.length,
+    immediate: dispatchImmediately,
+  });
   return created;
 }
 
@@ -471,6 +476,14 @@ export async function processTransferReception(params: {
   if (rpcError) {
     await Promise.all(evidencePaths.filter((path): path is string => !!path).map(removeTransferEvidence));
     throw new Error(`Error al confirmar la recepción: ${rpcError.message}`);
+  }
+
+  trackEvent(companyId, "transfer_received", {
+    items: receivedItems.length,
+    has_exceptions: exceptions.length > 0,
+  });
+  if (exceptions.length > 0) {
+    trackEvent(companyId, "transfer_exception_reported", { count: exceptions.length });
   }
 
   return {

@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { trackEvent } from "@/lib/telemetry";
 import { getProfileNames } from "@/services/profileService";
 import { 
   InventoryItem, 
@@ -107,6 +108,7 @@ export async function createInventoryItem(item: Omit<InventoryItem, "id" | "crea
     throw new Error(`Error al crear ítem de inventario: ${error.message}`);
   }
 
+  trackEvent(item.company_id, "inventory_item_created", { type: item.type ?? null });
   return data;
 }
 

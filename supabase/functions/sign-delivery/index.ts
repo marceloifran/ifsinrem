@@ -161,6 +161,13 @@ serve(async (req) => {
       });
     }
 
+    // OPS-01: product telemetry (no PII — event + tenant only)
+    await supabaseAdmin.from("product_events").insert({
+      company_id: delivery.company_id,
+      event_name: "epp_delivery_signed",
+      properties: { quantity: delivery.quantity },
+    });
+
     return new Response(JSON.stringify({ success: true, delivery: updated }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },

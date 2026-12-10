@@ -1,6 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { resolveUserRole } from '@/lib/userRoles';
+import { trackEvent } from '@/lib/telemetry';
 import { Shield, Eye, Crown, ShieldCheck, User } from 'lucide-react';
 
 type AppRole = Database['public']['Enums']['app_role'];
@@ -353,6 +354,7 @@ export async function inviteUser(
         }
     }
 
+    trackEvent(profile.company_id, 'user_invited', { role: String(role) });
     return {
         success: true,
         message: `Invitación creada para ${email}. El usuario puede registrarse directamente desde la pantalla de acceso con ese correo.`,

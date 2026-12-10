@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { trackEvent } from '@/lib/telemetry';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import QRCode from 'qrcode';
@@ -83,6 +84,7 @@ export async function addEmployee(
     .single();
 
   if (error) throw error;
+  trackEvent(companyId, 'employee_created');
   return data as Employee;
 }
 
@@ -98,6 +100,7 @@ export async function addEmployeesBulk(
     .select('id');
 
   if (error) throw error;
+  trackEvent(companyId, 'employee_created', { bulk: true, count: data?.length || employees.length });
   return data?.length || 0;
 }
 
@@ -224,6 +227,7 @@ export async function addEPPItem(
     await seedEPPStock(companyId, data.id, stock);
   }
 
+  trackEvent(companyId, 'epp_item_created', { category: item.category ?? null });
   const stockByItem = await getEPPStockTotals(companyId, [data.id]);
   return mapInventoryRowToEPPItem(data, stockByItem);
 }
@@ -265,6 +269,7 @@ export async function addEPPItemsBulk(
     .select('id');
 
   if (error) throw error;
+  trackEvent(companyId, 'epp_item_created', { bulk: true, count: data?.length || items.length });
 
   // Seed initial stock at the default location for items that specify it
   const locationId = await getDefaultLocationId(companyId);
@@ -484,6 +489,7 @@ export async function addEPPDelivery(
     .single();
 
   if (error) throw error;
+  trackEvent(companyId, 'epp_delivery_created', { quantity: delivery.quantity ?? null });
   return flattenDeliveryItem(data) as any;
 }
 
