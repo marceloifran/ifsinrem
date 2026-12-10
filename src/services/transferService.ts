@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { trackEvent } from "@/lib/telemetry";
 import { 
   Transfer, 
   TransferItem, 
@@ -7,7 +8,6 @@ import {
   ExceptionType 
 } from "@/types/inventory";
 import QRCode from "qrcode";
-import { logMovement } from "./inventoryService";
 import { getProfileNames } from "./profileService";
 
 const TRANSFER_EVIDENCE_BUCKET = "transfer-evidence";
@@ -95,13 +95,19 @@ export const TRANSFER_STATUS_CONFIG: Record<TransferStatus, { label: string; bad
   },
 };
 
+const TRACKING_SUFFIX_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // sin 0/O/1/I/L
+
 /**
- * Genera un código de seguimiento único para la transferencia
+ * Genera un código de seguimiento único para la transferencia.
+ * Sufijo de 8 caracteres alfanuméricos (~2^41 combinaciones) para que no
+ * sea enumerable por fuerza bruta en el endpoint público de recepción.
  */
 export function generateTrackingCode(): string {
   const dateStr = new Date().toISOString().slice(2, 10).replace(/-/g, "");
-  const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-  return `TRF-${dateStr}-${randomSuffix}`;
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  const suffix = Array.from(bytes, (b) => TRACKING_SUFFIX_ALPHABET[b % TRACKING_SUFFIX_ALPHABET.length]).join("");
+  return `TRF-${dateStr}-${suffix}`;
 }
 
 /**
@@ -229,44 +235,24 @@ export async function getTransfers(companyId: string, statusFilter?: TransferSta
   });
 }
 
-/**
- * Obtiene una transferencia por su tracking code (usado en recepción mobile)
- */
-export async function getTransferByTrackingCode(trackingCode: string): Promise<Transfer | null> {
-  const cleanCode = trackingCode.trim().toUpperCase();
+type RpcTransferPayload = {
+  transfer: any;
+  items: any[];
+  exceptions: any[];
+};
 
-  const { data, error } = await (supabase as any)
-    .from("transfers")
-    .select(`
-      *,
-      origin:origin_location_id (name, type, address),
-      destination:destination_location_id (name, type, address),
-      transfer_items (
-        id, item_id, requested_qty, dispatched_qty, received_qty, status, difference_notes,
-        inventory_items:item_id (name, code, type, unit, category)
-      ),
-      transfer_exceptions (
-        id, item_id, exception_type, declared_qty, actual_qty, difference, photo_evidence_url, notes, resolved
-      )
-    `)
-    .eq("tracking_code", cleanCode)
-    .single();
+function mapRpcTransferPayload(data: RpcTransferPayload | null): Transfer | null {
+  if (!data?.transfer) return null;
+  const t = data.transfer;
 
-  if (error || !data) {
-    console.error(`Error al buscar transferencia ${cleanCode}:`, error);
-    return null;
-  }
-
-  const profileNames = await getProfileNames([data.sender_user_id, data.receiver_user_id]);
-
-  const items: TransferItem[] = (data.transfer_items || []).map((ti: any) => ({
+  const items: TransferItem[] = (data.items || []).map((ti: any) => ({
     id: ti.id,
-    transfer_id: data.id,
+    transfer_id: t.id,
     item_id: ti.item_id,
-    item_name: ti.inventory_items?.name || "Ítem",
-    item_code: ti.inventory_items?.code || undefined,
-    item_type: ti.inventory_items?.type || "consumible",
-    unit: ti.inventory_items?.unit || "unidad",
+    item_name: ti.item?.name || "Ítem",
+    item_code: ti.item?.code || undefined,
+    item_type: ti.item?.type || "consumible",
+    unit: ti.item?.unit || "unidad",
     requested_qty: ti.requested_qty,
     dispatched_qty: ti.dispatched_qty,
     received_qty: ti.received_qty,
@@ -274,9 +260,9 @@ export async function getTransferByTrackingCode(trackingCode: string): Promise<T
     difference_notes: ti.difference_notes,
   }));
 
-  const exceptions: TransferException[] = (data.transfer_exceptions || []).map((ex: any) => ({
+  const exceptions: TransferException[] = (data.exceptions || []).map((ex: any) => ({
     id: ex.id,
-    transfer_id: data.id,
+    transfer_id: t.id,
     item_id: ex.item_id,
     exception_type: ex.exception_type,
     declared_qty: ex.declared_qty,
@@ -288,34 +274,57 @@ export async function getTransferByTrackingCode(trackingCode: string): Promise<T
     created_at: ex.created_at,
   }));
 
+  const totalDispatched = items.reduce((acc, i) => acc + (i.dispatched_qty || 0), 0);
+  const totalReceived = items.reduce((acc, i) => acc + (i.received_qty || 0), 0);
+
   return {
-    id: data.id,
-    tracking_code: data.tracking_code,
-    company_id: data.company_id,
-    origin_location_id: data.origin_location_id,
-    origin_location_name: data.origin?.name || "Origen",
-    destination_location_id: data.destination_location_id,
-    destination_location_name: data.destination?.name || "Destino",
-    status: data.status,
-    sender_user_id: data.sender_user_id,
-    sender_user_name: profileNames.get(data.sender_user_id) || undefined,
-    receiver_user_id: data.receiver_user_id,
-    receiver_user_name: profileNames.get(data.receiver_user_id) || undefined,
-    transport_carrier: data.transport_carrier,
-    transport_vehicle_plate: data.transport_vehicle_plate,
-    transport_driver_name: data.transport_driver_name,
-    notes: data.notes,
-    remito_number: data.remito_number,
-    qr_token: data.qr_token,
-    dispatched_at: data.dispatched_at,
-    received_at: data.received_at,
+    id: t.id,
+    tracking_code: t.tracking_code,
+    company_id: t.company_id,
+    origin_location_id: t.origin_location_id,
+    origin_location_name: t.origin?.name || "Origen",
+    destination_location_id: t.destination_location_id,
+    destination_location_name: t.destination?.name || "Destino",
+    status: t.status,
+    sender_user_id: t.sender_user_id,
+    receiver_user_id: t.receiver_user_id,
+    transport_carrier: t.transport_carrier,
+    transport_vehicle_plate: t.transport_vehicle_plate,
+    transport_driver_name: t.transport_driver_name,
+    notes: t.notes,
+    remito_number: t.remito_number,
+    qr_token: t.qr_token,
+    dispatched_at: t.dispatched_at,
+    received_at: t.received_at,
     items,
     exceptions,
     items_count: items.length,
-    has_exceptions: exceptions.length > 0 || data.status === "recibida_con_diferencias",
-    created_at: data.created_at,
-    updated_at: data.updated_at,
+    total_units_dispatched: totalDispatched,
+    total_units_received: totalReceived,
+    has_exceptions: exceptions.length > 0 || t.status === "recibida_con_diferencias",
+    created_at: t.created_at,
+    updated_at: t.updated_at,
   };
+}
+
+/**
+ * Obtiene una transferencia por su tracking code o qr_token (recepción mobile).
+ * Uses the get_transfer_by_code RPC which returns a minimal public payload.
+ */
+export async function getTransferByTrackingCode(trackingCode: string): Promise<Transfer | null> {
+  const cleanCode = trackingCode.trim();
+  if (!cleanCode) return null;
+
+  const { data, error } = await (supabase as any).rpc("get_transfer_by_code", {
+    p_code: cleanCode,
+  });
+
+  if (error) {
+    console.error(`Error al buscar transferencia ${cleanCode}:`, error);
+    return null;
+  }
+
+  return mapRpcTransferPayload(data as RpcTransferPayload | null);
 }
 
 /**
@@ -357,95 +366,37 @@ export async function createAndDispatchTransfer(params: {
   }
 
   const trackingCode = generateTrackingCode();
-  const initialStatus: TransferStatus = dispatchImmediately ? "en_transito" : "borrador";
-  const dispatchedAt = dispatchImmediately ? new Date().toISOString() : null;
 
-  // 1. Insertar Transferencia principal
-  const { data: transferData, error: transferError } = await (supabase as any)
-    .from("transfers")
-    .insert([
-      {
-        company_id: companyId,
-        tracking_code: trackingCode,
-        origin_location_id: originLocationId,
-        destination_location_id: destinationLocationId,
-        status: initialStatus,
-        sender_user_id: senderUserId || null,
-        transport_carrier: transportCarrier || null,
-        transport_vehicle_plate: transportVehiclePlate || null,
-        transport_driver_name: transportDriverName || null,
-        notes: notes || null,
-        remito_number: remitoNumber || null,
-        dispatched_at: dispatchedAt,
-      },
-    ])
-    .select()
-    .single();
+  // Atomic RPC: creates the transfer + items, decrements origin stock and
+  // writes the movements log in a single transaction (rolls back on error).
+  const { data: transferId, error: rpcError } = await (supabase as any).rpc("dispatch_transfer", {
+    p_company_id: companyId,
+    p_origin_location_id: originLocationId,
+    p_destination_location_id: destinationLocationId,
+    p_tracking_code: trackingCode,
+    p_items: items.map((it) => ({ item_id: it.itemId, quantity: it.quantity })),
+    p_transport_carrier: transportCarrier || null,
+    p_transport_vehicle_plate: transportVehiclePlate || null,
+    p_transport_driver_name: transportDriverName || null,
+    p_notes: notes || null,
+    p_remito_number: remitoNumber || null,
+    p_dispatch_immediately: dispatchImmediately,
+    p_sender_user_id: senderUserId || null,
+  });
 
-  if (transferError) {
-    throw new Error(`Error al crear transferencia: ${transferError.message}`);
+  if (rpcError || !transferId) {
+    throw new Error(`Error al crear transferencia: ${rpcError?.message || "sin respuesta del servidor"}`);
   }
 
-  // 2. Insertar los ítems
-  const transferItemsToInsert = items.map((it) => ({
-    transfer_id: transferData.id,
-    item_id: it.itemId,
-    requested_qty: it.quantity,
-    dispatched_qty: it.quantity,
-    status: "pendiente",
-  }));
-
-  const { error: itemsError } = await (supabase as any)
-    .from("transfer_items")
-    .insert(transferItemsToInsert);
-
-  if (itemsError) {
-    console.error("Error al insertar ítems de transferencia:", itemsError);
+  const created = await getTransferByTrackingCode(trackingCode);
+  if (!created) {
+    throw new Error("La transferencia fue creada pero no pudo recuperarse.");
   }
-
-  // 3. Si se despacha inmediatamente, descontar stock de la ubicación origen
-  if (dispatchImmediately) {
-    for (const it of items) {
-      try {
-        const { data: originStock } = await (supabase as any)
-          .from("location_stock")
-          .select("quantity")
-          .eq("location_id", originLocationId)
-          .eq("item_id", it.itemId)
-          .maybeSingle();
-
-        const currentQty = originStock?.quantity || 0;
-        const newQty = Math.max(0, currentQty - it.quantity);
-
-        await (supabase as any)
-          .from("location_stock")
-          .upsert({
-            company_id: companyId,
-            location_id: originLocationId,
-            item_id: it.itemId,
-            quantity: newQty,
-            updated_at: new Date().toISOString(),
-          }, { onConflict: "location_id,item_id" });
-
-        // Registrar auditoría de salida
-        await logMovement({
-          company_id: companyId,
-          item_id: it.itemId,
-          movement_type: "transferencia_despacho",
-          quantity: it.quantity,
-          from_location_id: originLocationId,
-          to_location_id: destinationLocationId,
-          responsible_user_id: senderUserId,
-          related_document_id: trackingCode,
-          notes: `Despacho de transferencia ${trackingCode}`,
-        });
-      } catch (stockErr) {
-        console.warn(`Error al actualizar stock para item ${it.itemId}:`, stockErr);
-      }
-    }
-  }
-
-  return await getTransferByTrackingCode(trackingCode) as Transfer;
+  trackEvent(companyId, "transfer_dispatched", {
+    items: items.length,
+    immediate: dispatchImmediately,
+  });
+  return created;
 }
 
 /**
@@ -501,110 +452,44 @@ export async function processTransferReception(params: {
     throw error;
   }
 
-  // 1. Actualizar estado de la transferencia
-  const { error: updError } = await (supabase as any)
-    .from("transfers")
-    .update({
-      status: finalStatus,
-      receiver_user_id: receiverUserId || null,
-      received_at: receivedAt,
-      updated_at: receivedAt,
-    })
-    .eq("id", transferId);
+  // Atomic RPC: updates transfer status, item receipts, destination stock,
+  // movements log and exceptions in a single transaction.
+  const { data: rpcResult, error: rpcError } = await (supabase as any).rpc("receive_transfer", {
+    p_transfer_id: transferId,
+    p_received_items: receivedItems.map((i) => ({
+      item_id: i.itemId,
+      dispatched_qty: i.dispatchedQty,
+      received_qty: i.receivedQty,
+      difference_notes: i.differenceNotes || null,
+    })),
+    p_exceptions: exceptions.map((ex, index) => ({
+      item_id: ex.itemId,
+      exception_type: ex.exceptionType,
+      declared_qty: ex.declaredQty,
+      actual_qty: ex.actualQty,
+      photo_evidence_url: evidencePaths[index] || ex.photoUrl || null,
+      notes: ex.notes || null,
+    })),
+    p_receiver_user_id: receiverUserId || null,
+  });
 
-  if (updError) {
+  if (rpcError) {
     await Promise.all(evidencePaths.filter((path): path is string => !!path).map(removeTransferEvidence));
-    throw new Error(`Error al actualizar transferencia: ${updError.message}`);
+    throw new Error(`Error al confirmar la recepción: ${rpcError.message}`);
   }
 
-  // 2. Actualizar cada item recibido
-  for (const item of receivedItems) {
-    const itemStatus = item.receivedQty === item.dispatchedQty ? "ok" : item.receivedQty < item.dispatchedQty ? "faltante" : "sobrante";
-    await (supabase as any)
-      .from("transfer_items")
-      .update({
-        received_qty: item.receivedQty,
-        status: itemStatus,
-        difference_notes: item.differenceNotes || null,
-      })
-      .eq("transfer_id", transferId)
-      .eq("item_id", item.itemId);
-
-    // 3. Acreditar stock efectivamente recibido en la ubicación destino
-    if (item.receivedQty > 0) {
-      try {
-        const { data: destStock } = await (supabase as any)
-          .from("location_stock")
-          .select("quantity")
-          .eq("location_id", destinationLocationId)
-          .eq("item_id", item.itemId)
-          .maybeSingle();
-
-        const currentQty = destStock?.quantity || 0;
-        const newQty = currentQty + item.receivedQty;
-
-        await (supabase as any)
-          .from("location_stock")
-          .upsert({
-            company_id: companyId,
-            location_id: destinationLocationId,
-            item_id: item.itemId,
-            quantity: newQty,
-            updated_at: new Date().toISOString(),
-          }, { onConflict: "location_id,item_id" });
-
-        // Registrar auditoría de entrada
-        await logMovement({
-          company_id: companyId,
-          item_id: item.itemId,
-          movement_type: "transferencia_recepcion",
-          quantity: item.receivedQty,
-          to_location_id: destinationLocationId,
-          responsible_user_id: receiverUserId,
-          related_document_id: trackingCode,
-          notes: `Recepción física de transferencia ${trackingCode} (${itemStatus})`,
-        });
-      } catch (err) {
-        console.warn(`Error al acreditar stock destino para item ${item.itemId}:`, err);
-      }
-    }
+  trackEvent(companyId, "transfer_received", {
+    items: receivedItems.length,
+    has_exceptions: exceptions.length > 0,
+  });
+  if (exceptions.length > 0) {
+    trackEvent(companyId, "transfer_exception_reported", { count: exceptions.length });
   }
 
-  // 4. Registrar excepciones / incidencias si las hay
-  for (const [index, ex] of exceptions.entries()) {
-    const diff = ex.actualQty - ex.declaredQty;
-    const photoPath = evidencePaths[index] || ex.photoUrl || null;
-    const { error: exceptionError } = await (supabase as any)
-      .from("transfer_exceptions")
-      .insert([
-        {
-          company_id: companyId,
-          transfer_id: transferId,
-          item_id: ex.itemId,
-          exception_type: ex.exceptionType,
-          declared_qty: ex.declaredQty,
-          actual_qty: ex.actualQty,
-          difference: diff,
-          photo_evidence_url: photoPath,
-          notes: ex.notes || null,
-          reported_by: receiverUserId || null,
-          resolved: false,
-          created_at: receivedAt,
-        }
-      ]);
-
-    if (exceptionError) {
-      await Promise.all(
-        evidencePaths
-          .slice(index)
-          .filter((path): path is string => !!path)
-          .map(removeTransferEvidence),
-      );
-      throw new Error(`Error al guardar la incidencia de recepción: ${exceptionError.message}`);
-    }
-  }
-
-  return { status: finalStatus, hasExceptions: hasDifferences };
+  return {
+    status: (rpcResult?.status as TransferStatus) || finalStatus,
+    hasExceptions: rpcResult?.has_exceptions ?? hasDifferences,
+  };
 }
 
 /**

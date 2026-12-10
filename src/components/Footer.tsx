@@ -2,11 +2,13 @@ import { Linkedin, Mail, Instagram, Phone, MapPin, ExternalLink } from 'lucide-r
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { openCalendly } from '@/utils/calendly';
 
 const Footer = () => {
   const { t, language } = useLanguage();
   const year = new Date().getFullYear();
   const iproupUrl = "https://www.iproup.com/startups/71259-startup-saltena-digitaliza-entregas-de-elementos-de-seguridad-y-se-expande-por-el-mundo";
+  const infopymesUrl = "https://infopymes.info/2026/11/ifsinrem-seguridad-laboral-pymes/";
 
   return (
     <footer className="bg-[#050807] text-slate-400 font-sans border-t border-emerald-950/40 py-16">
@@ -22,7 +24,7 @@ const Footer = () => {
                 <img src="/logo.png" alt="IfsinRem Logo" className="h-full w-full object-cover rounded-xl" />
               </div>
               <span className="text-2xl font-bold text-white tracking-tight">
-                ifsin<span className="text-[#6CCF63] font-extrabold">rem</span>
+                ifsin<span className="text-[#7cc7a1] font-extrabold">rem</span>
               </span>
             </div>
 
@@ -80,9 +82,24 @@ const Footer = () => {
                 </a>
               </li>
               <li>
-                <a href="/#agendar-demo" className="hover:text-emerald-400 transition-colors">
-                  {language === 'en' ? 'Schedule a Demo' : 'Agendar Demostración'}
+                <a
+                  href={infopymesUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-emerald-400 transition-colors inline-flex items-center gap-1 text-slate-300"
+                >
+                  <span>{language === 'en' ? 'InfoPymes Article' : 'Nota en InfoPymes'}</span>
+                  <ExternalLink size={12} className="text-slate-500" />
                 </a>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={openCalendly}
+                  className="hover:text-emerald-400 transition-colors"
+                >
+                  {language === 'en' ? 'Schedule a Demo' : 'Agendar Demostración'}
+                </button>
               </li>
               <li>
                 <Link to="/seguridad" className="hover:text-emerald-400 transition-colors">

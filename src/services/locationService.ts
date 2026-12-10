@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { trackEvent } from "@/lib/telemetry";
 import { Location, LocationType } from "@/types/inventory";
 
 export const LOCATION_TYPE_LABELS: Record<LocationType, { label: string; badgeColor: string }> = {
@@ -112,6 +113,7 @@ export async function createLocation(location: Omit<Location, "id" | "created_at
     throw new Error(`Error al crear ubicación: ${error.message}`);
   }
 
+  trackEvent(location.company_id, "location_created", { type: location.type ?? null });
   return data;
 }
 

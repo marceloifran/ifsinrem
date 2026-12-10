@@ -27,9 +27,9 @@ import { useLanguage } from "@/contexts/LanguageContext";
 const cryptoFiles = [
   {
     name: "constancia_srt_29911.pdf",
-    type: "PDF Oficial SRT",
-    body: "Formulario N° 299/11 firmado con validez legal inalterable y código QR integrado.",
-    badge: "Homologado",
+    type: "PDF de Constancia",
+    body: "Formulario N° 299/11 con firma electrónica y código QR de verificación.",
+    badge: "Verificable",
     icon: FileText,
   },
   {
@@ -42,7 +42,7 @@ const cryptoFiles = [
   {
     name: "qr_public_inspection.seal",
     type: "Verificación QR",
-    body: "Inspección libre en campo para auditores SRT/ART sin requerir contraseña.",
+    body: "Inspección pública en campo sin contraseña, con datos mínimos de verificación.",
     badge: "Público",
     icon: QrCode,
   },
@@ -56,7 +56,7 @@ const cryptoFiles = [
   {
     name: "canvas_signature.png",
     type: "Firma Táctil",
-    body: "Trazo manuscrito en pantalla táctil con timestamp UTC inmutable.",
+    body: "Trazo manuscrito en pantalla táctil con timestamp UTC del servidor.",
     badge: "Digitalizada",
     icon: FileSignature,
   },
@@ -73,7 +73,7 @@ const cryptoFiles = [
 const auditNotifications = [
   {
     name: "Hash SHA-256 Generado",
-    description: "Sello e3b0c442...855 inalterable",
+    description: "Huella SHA-256 de integridad",
     time: "Ahora",
     icon: "🔒",
     color: "from-emerald-500/20 to-emerald-500/5 text-emerald-400 border-emerald-500/30",
@@ -205,15 +205,15 @@ function AnimatedBeamCryptoFlow() {
         fromRef={inputRef1}
         toRef={centerRef}
         gradientStartColor="#10b981"
-        gradientStopColor="#14b8a6"
+        gradientStopColor="#2e7d4f"
         duration={3}
       />
       <AnimatedBeam
         containerRef={containerRef}
         fromRef={inputRef2}
         toRef={centerRef}
-        gradientStartColor="#14b8a6"
-        gradientStopColor="#06b6d4"
+        gradientStartColor="#2e7d4f"
+        gradientStopColor="#2e7d4f"
         duration={3.5}
       />
       <AnimatedBeam
@@ -221,14 +221,14 @@ function AnimatedBeamCryptoFlow() {
         fromRef={centerRef}
         toRef={outputRef1}
         gradientStartColor="#10b981"
-        gradientStopColor="#06b6d4"
+        gradientStopColor="#2e7d4f"
         duration={2.8}
       />
       <AnimatedBeam
         containerRef={containerRef}
         fromRef={centerRef}
         toRef={outputRef2}
-        gradientStartColor="#06b6d4"
+        gradientStartColor="#2e7d4f"
         gradientStopColor="#10b981"
         duration={3.2}
       />

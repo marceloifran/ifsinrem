@@ -9,6 +9,7 @@ export interface Company {
   city: string | null;
   zip_code: string | null;
   state: string | null;
+  country: string;
   logo_url: string | null;
   created_at: string;
   updated_at: string;

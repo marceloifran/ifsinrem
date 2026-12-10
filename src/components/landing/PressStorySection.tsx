@@ -14,7 +14,7 @@ export const PressStorySection: React.FC = () => {
         
         {/* Sleek, minimal press spotlight card */}
         <div className="relative rounded-3xl bg-gradient-to-br from-[#070d1e] via-[#040816] to-[#070d1e] border border-slate-800/90 p-6 sm:p-10 shadow-2xl overflow-hidden group hover:border-emerald-500/40 transition-colors">
-          <BorderBeam size={180} duration={8} colorFrom="#10b981" colorTo="#06b6d4" />
+          <BorderBeam size={180} duration={8} colorFrom="#10b981" colorTo="#2e7d4f" />
 
           <div className="flex flex-col md:flex-row items-center justify-between gap-8">
             

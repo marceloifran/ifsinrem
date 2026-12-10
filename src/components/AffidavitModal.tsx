@@ -42,10 +42,10 @@ export function AffidavitModal({
       <DialogContent className="sm:max-w-lg rounded-2xl bg-white dark:bg-[#0c101d] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white p-0 overflow-hidden shadow-2xl">
         <DialogHeader className="sr-only">
           <DialogTitle>
-            {language === "en" ? "Sworn Statement & Legal Validity" : "Declaración Jurada y Validez Legal"}
+            {language === "en" ? "Sworn Statement & Electronic Signature" : "Declaración Jurada y Firma Electrónica"}
           </DialogTitle>
           <DialogDescription>
-            {language === "en" ? "First signature legal notification for worker" : "Notificación de validez jurídica para primera firma de operario"}
+            {language === "en" ? "First signature notice for worker" : "Notificación de firma electrónica para primera firma de operario"}
           </DialogDescription>
         </DialogHeader>
 
@@ -60,8 +60,8 @@ export function AffidavitModal({
             </span>
             <h3 className="text-base font-extrabold text-slate-900 dark:text-white leading-tight">
               {language === "en"
-                ? "Sworn Statement & Legal Validity"
-                : "Declaración Jurada y Validez Legal"}
+                ? "Sworn Statement & Electronic Signature"
+                : "Declaración Jurada y Firma Electrónica"}
             </h3>
           </div>
         </div>
@@ -78,7 +78,7 @@ export function AffidavitModal({
               ) : (
                 <>
                   Esta es la <span className="text-emerald-600 dark:text-emerald-400 font-bold">primera vez</span> que el operario{" "}
-                  <strong className="text-slate-900 dark:text-white font-bold">{employeeName}</strong> registrará su firma digital.
+                  <strong className="text-slate-900 dark:text-white font-bold">{employeeName}</strong> registrará su firma electrónica.
                 </>
               )}
             </p>
@@ -94,12 +94,12 @@ export function AffidavitModal({
             <div className="p-4 rounded-xl bg-amber-50/50 dark:bg-amber-500/5 border border-amber-200 dark:border-amber-900/30 text-amber-900 dark:text-amber-300 space-y-2">
               <div className="flex items-center gap-1.5 font-bold text-amber-700 dark:text-amber-400 text-xs">
                 <ShieldAlert className="w-4 h-4" />
-                <span>{language === "en" ? "Legal Binding & Audit Trail" : "Trazabilidad Jurídica en Auditorías y Siniestros"}</span>
+                <span>{language === "en" ? "Traceability & Audit Record" : "Trazabilidad y Registro de Auditoría"}</span>
               </div>
               <p className="text-[11px] text-amber-800 dark:text-slate-300">
                 {language === "en"
-                  ? "Pursuant to SRT Resolution No. 299/2011 and the Civil and Commercial Code, this signature has full evidentiary validity and will be submitted during Labor Ministry inspections, ART insurance audits, and workplace accident files."
-                  : "Conforme a la Resolución SRT N° 299/2011 y al Código Civil y Comercial de la Nación, este registro posee plena validez probatoria y será presentado ante inspecciones del Ministerio de Trabajo, auditorías de ART y en expedientes por accidentes laborales."}
+                  ? "This record is designed to document PPE delivery under SRT Resolution No. 299/2011. The evidentiary scope depends on the case and applicable regulations; consult your legal advisor."
+                  : "Este registro está diseñado para documentar la entrega de EPP conforme a la Resolución SRT N° 299/2011. El alcance probatorio depende del caso y la normativa aplicable; consultá con tu asesor legal."}
               </p>
             </div>
           </div>
@@ -114,8 +114,8 @@ export function AffidavitModal({
             />
             <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 leading-snug">
               {language === "en"
-                ? "I have notified the worker that this signature has legal validity and constitutes a Sworn Affidavit."
-                : "Confirmo que he notificado al trabajador que esta firma tiene validez legal y carácter de Declaración Jurada."}
+                ? "I have notified the worker that this electronic signature will be recorded as a delivery receipt."
+                : "Confirmo que he notificado al trabajador que esta firma electrónica quedará registrada como constancia de entrega."}
             </span>
           </label>
         </div>

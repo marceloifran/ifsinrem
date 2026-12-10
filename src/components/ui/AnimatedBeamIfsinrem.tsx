@@ -107,7 +107,7 @@ export function AnimatedBeamIfsinrem({
 
         {/* Animated Beam Stage Box */}
         <div className="relative rounded-3xl border border-slate-800/90 bg-slate-950/80 p-6 sm:p-10 shadow-2xl overflow-hidden backdrop-blur-xl">
-          <BorderBeam size={220} duration={8} colorFrom="#10b981" colorTo="#06b6d4" />
+          <BorderBeam size={220} duration={8} colorFrom="#10b981" colorTo="#2e7d4f" />
 
           <div
             className={cn(
@@ -149,7 +149,7 @@ export function AnimatedBeamIfsinrem({
 
                 <Circle
                   ref={div4Ref}
-                  label={language === 'en' ? "Touch E-Signature" : "Firma Digital Táctil"}
+                  label={language === 'en' ? "Touch E-Signature" : "Firma Electrónica Táctil"}
                   sublabel={language === 'en' ? "Res. SRT 299/11 Official" : "Res. SRT 299/11 Oficial"}
                   className="border-purple-500/30 text-purple-400"
                 >
@@ -214,22 +214,22 @@ export function AnimatedBeamIfsinrem({
               fromRef={div1Ref}
               toRef={div6Ref}
               gradientStartColor="#10b981"
-              gradientStopColor="#14b8a6"
+              gradientStopColor="#2e7d4f"
               duration={3}
             />
             <AnimatedBeam
               containerRef={containerRef}
               fromRef={div2Ref}
               toRef={div6Ref}
-              gradientStartColor="#14b8a6"
-              gradientStopColor="#06b6d4"
+              gradientStartColor="#2e7d4f"
+              gradientStopColor="#2e7d4f"
               duration={3.4}
             />
             <AnimatedBeam
               containerRef={containerRef}
               fromRef={div3Ref}
               toRef={div6Ref}
-              gradientStartColor="#06b6d4"
+              gradientStartColor="#2e7d4f"
               gradientStopColor="#10b981"
               duration={2.8}
             />
@@ -256,7 +256,7 @@ export function AnimatedBeamIfsinrem({
               fromRef={div6Ref}
               toRef={div7Ref}
               gradientStartColor="#10b981"
-              gradientStopColor="#06b6d4"
+              gradientStopColor="#2e7d4f"
               duration={2.5}
             />
           </div>

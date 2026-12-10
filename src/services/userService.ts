@@ -1,8 +1,8 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { resolveUserRole } from '@/lib/userRoles';
+import { trackEvent } from '@/lib/telemetry';
 import { Shield, Eye, Crown, ShieldCheck, User } from 'lucide-react';
-import { sendInvitationEmail } from './emailService';
 
 type AppRole = Database['public']['Enums']['app_role'];
 
@@ -354,33 +354,10 @@ export async function inviteUser(
         }
     }
 
-    // Send the email (awaiting it now to catch errors)
-    const { data: adminProfile } = await supabase
-        .from('profiles')
-        .select('name')
-        .eq('id', user.id)
-        .maybeSingle();
-
-    try {
-        console.log(`📧 Intentando enviar invitación a ${email} para ${name}...`);
-        await sendInvitationEmail({
-            to: email,
-            userName: name,
-            invitedBy: adminProfile?.name || user.email || 'Un administrador',
-            inviteLink: `${window.location.origin}/auth?invited_email=${encodeURIComponent(email)}`
-        });
-        console.log('✅ Correo de invitación procesado correctamente por el servicio');
-    } catch (err: any) {
-        console.error('❌ Error crítico enviando email de invitación:', err);
-        return {
-            success: true,
-            message: `Invitación creada para ${email}, pero hubo un error en el envío: "${err.message}". El usuario puede registrarse directamente con este email.`,
-        };
-    }
-
+    trackEvent(profile.company_id, 'user_invited', { role: String(role) });
     return {
         success: true,
-        message: `Invitación enviada con éxito a ${email}.`,
+        message: `Invitación creada para ${email}. El usuario puede registrarse directamente desde la pantalla de acceso con ese correo.`,
     };
 }
 
@@ -542,7 +519,18 @@ export async function deleteCompany(companyId: string): Promise<void> {
 
     await supabase.from('user_invitations').delete().eq('company_id', companyId);
     await supabase.from('epp_deliveries').delete().eq('company_id', companyId);
-    await supabase.from('epp_items').delete().eq('company_id', companyId);
+    await supabase.from('transfer_exceptions').delete().eq('company_id', companyId);
+    const { data: companyTransfers } = await supabase
+      .from('transfers').select('id').eq('company_id', companyId);
+    const transferIds = (companyTransfers || []).map(t => t.id);
+    if (transferIds.length) {
+      await supabase.from('transfer_items').delete().in('transfer_id', transferIds);
+    }
+    await supabase.from('transfers').delete().eq('company_id', companyId);
+    await supabase.from('movements_log').delete().eq('company_id', companyId);
+    await supabase.from('location_stock').delete().eq('company_id', companyId);
+    await supabase.from('inventory_items').delete().eq('company_id', companyId);
+    await supabase.from('locations').delete().eq('company_id', companyId);
     await supabase.from('employees').delete().eq('company_id', companyId);
 
     const { data: companyProfiles } = await supabase

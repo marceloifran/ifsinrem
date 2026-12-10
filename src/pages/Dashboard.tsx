@@ -235,6 +235,79 @@ export default function Dashboard() {
     return eppItems.filter((item) => item.stock <= 5);
   }, [eppItems]);
 
+  // UX-01: consolidated actionable task list — pending signatures,
+  // transfers awaiting reception, unresolved exceptions and critical stock.
+  const pendingTasks = useMemo(() => {
+    const tasks: Array<{
+      id: string;
+      icon: React.ReactNode;
+      title: string;
+      desc: string;
+      actionLabel: string;
+      onPress: () => void;
+      tone: "warning" | "danger" | "primary";
+    }> = [];
+
+    transfers
+      .filter((t) => t.status === "en_transito" || t.status === "despachada")
+      .slice(0, 3)
+      .forEach((trf) => {
+        tasks.push({
+          id: `trf-${trf.id}`,
+          icon: <PackageCheck className="w-4 h-4" />,
+          title: `${trf.tracking_code} · ${trf.destination_location_name}`,
+          desc: `${trf.items?.length || 0} ítems en tránsito — confirmar recepción`,
+          actionLabel: t('dash.receive'),
+          onPress: () => navigate(`/recepcion/${trf.tracking_code}`),
+          tone: "primary",
+        });
+      });
+
+    deliveries
+      .filter((d) => d.status === "pendiente")
+      .slice(0, 3)
+      .forEach((del) => {
+        const emp = employees.find((e) => e.id === del.employee_id);
+        const item = eppItems.find((i) => i.id === del.epp_item_id);
+        tasks.push({
+          id: `del-${del.id}`,
+          icon: <FileSignature className="w-4 h-4" />,
+          title: emp?.name || "Operario",
+          desc: `Firma pendiente: ${del.quantity} u. de ${item?.name || "EPP"}`,
+          actionLabel: t('dash.signOnSite'),
+          onPress: () => handleSignClick(del),
+          tone: "warning",
+        });
+      });
+
+    if (exceptions.length > 0) {
+      tasks.push({
+        id: "exceptions",
+        icon: <AlertTriangle className="w-4 h-4" />,
+        title: `${exceptions.length} ${exceptions.length === 1 ? "excepción" : "excepciones"} sin resolver`,
+        desc: t('dash.discrepancyDesc'),
+        actionLabel: t('dash.reviewIssues'),
+        onPress: () => navigate("/transferencias"),
+        tone: "danger",
+      });
+    }
+
+    if (stockAlerts.length > 0) {
+      tasks.push({
+        id: "stock",
+        icon: <Boxes className="w-4 h-4" />,
+        title: `${stockAlerts.length} ${stockAlerts.length === 1 ? "ítem con stock crítico" : "ítems con stock crítico"}`,
+        desc: stockAlerts.slice(0, 3).map((i) => `${i.name} (${i.stock} u.)`).join(" · "),
+        actionLabel: t('dash.manage'),
+        onPress: () => navigate("/inventario"),
+        tone: "warning",
+      });
+    }
+
+    return tasks.slice(0, 6);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [transfers, deliveries, employees, eppItems, exceptions, stockAlerts, t, navigate]);
+
   return (
     <AppLayout>
       <div className="container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -313,6 +386,64 @@ export default function Dashboard() {
               >
                 {t('dash.reviewIssues')}
               </HeroButton>
+            </CardBody>
+          </Card>
+        )}
+
+        {/* Pending Tasks — actionable list (UX-01) */}
+        {pendingTasks.length > 0 && (
+          <Card className="border border-border shadow-sm">
+            <CardHeader className="flex items-center justify-between pb-2 px-5 pt-5">
+              <div>
+                <h3 className="font-bold text-base text-foreground flex items-center gap-2">
+                  <SlidersHorizontal className="w-5 h-5 text-warning" />
+                  {t('dash.pendingTasks')}
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  {t('dash.pendingTasksDesc')}
+                </p>
+              </div>
+              <Chip size="sm" variant="flat" color="warning" className="font-bold">
+                {pendingTasks.length}
+              </Chip>
+            </CardHeader>
+            <CardBody className="px-5 pb-5 pt-0">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                {pendingTasks.map((task) => {
+                  const toneStyles = {
+                    danger: "border-danger/30 bg-danger/5",
+                    warning: "border-warning/30 bg-warning/5",
+                    primary: "border-success/30 bg-success/5",
+                  }[task.tone];
+                  const iconStyles = {
+                    danger: "bg-danger/15 text-danger",
+                    warning: "bg-warning/15 text-warning",
+                    primary: "bg-success/15 text-success",
+                  }[task.tone];
+                  return (
+                    <div
+                      key={task.id}
+                      className={`flex items-center gap-3 rounded-xl border p-3 ${toneStyles}`}
+                    >
+                      <div className={`p-2 rounded-lg shrink-0 ${iconStyles}`}>
+                        {task.icon}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-bold text-foreground truncate">{task.title}</p>
+                        <p className="text-[11px] text-muted-foreground truncate">{task.desc}</p>
+                      </div>
+                      <HeroButton
+                        size="sm"
+                        variant="flat"
+                        onPress={task.onPress}
+                        className="text-[11px] font-semibold h-8 px-3 shrink-0"
+                      >
+                        {task.actionLabel}
+                      </HeroButton>
+                    </div>
+                  );
+                })}
+              </div>
             </CardBody>
           </Card>
         )}

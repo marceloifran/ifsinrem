@@ -15,6 +15,7 @@ type UserProfile = {
   company_id: string | null;
   company_name?: string | null;
   company_cuit?: string | null;
+  company_country?: string | null;
   logo_url?: string | null;
   role?: string;
   is_frozen?: boolean;
@@ -74,6 +75,7 @@ const fetchUserData = async (userId: string): Promise<UserData> => {
           company_id: profileData.company_id || null,
           company_name: companyData?.name || profileData.name,
           company_cuit: companyData?.cuit || null,
+          company_country: companyData?.country || 'AR',
           logo_url: companyData?.logo_url || null,
           role,
           is_frozen: companyStatus === 'frozen',

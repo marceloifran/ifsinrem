@@ -150,26 +150,49 @@
 }
 
 .landing-page {
-  font-family: 'Instrument Sans', 'Manrope', system-ui, sans-serif;
+  font-family: 'Geist Variable', 'Manrope', system-ui, sans-serif;
 }
 
 .landing-page h1,
 .landing-page .landing-heading {
-  font-family: 'Bricolage Grotesque', 'Manrope', system-ui, sans-serif;
+  font-family: 'Geist Variable', 'Manrope', system-ui, sans-serif;
   font-weight: 600;
   letter-spacing: -0.025em;
 }
 
 .landing-page .product-screen {
-  font-family: 'Manrope', system-ui, sans-serif;
+  font-family: 'Geist Variable', 'Manrope', system-ui, sans-serif;
 }
 
 .landing-page .product-screen h1,
 .landing-page .product-screen h2,
 .landing-page .product-screen h3 {
-  font-family: 'Manrope', system-ui, sans-serif;
+  font-family: 'Geist Variable', 'Manrope', system-ui, sans-serif;
   font-weight: 600;
   letter-spacing: -0.02em;
+}
+
+/* Demo stage backdrops: each animated product mockup sits on its own
+   tinted background, like the per-section panels on lapyme.com.ar */
+.demo-stage-flow {
+  background:
+    radial-gradient(52rem 30rem at 12% -10%, rgba(124, 199, 161, 0.28), transparent 62%),
+    radial-gradient(42rem 26rem at 88% 108%, rgba(46, 125, 79, 0.35), transparent 62%),
+    linear-gradient(180deg, #0f3524 0%, #0b2a1c 55%, #081d13 100%);
+}
+
+.demo-stage-epp {
+  background:
+    radial-gradient(52rem 30rem at 85% -10%, rgba(124, 199, 161, 0.22), transparent 62%),
+    radial-gradient(42rem 26rem at 10% 110%, rgba(31, 92, 70, 0.4), transparent 62%),
+    linear-gradient(180deg, #123527 0%, #0e2a1e 55%, #0a1d14 100%);
+}
+
+.demo-stage-sign {
+  background:
+    radial-gradient(56rem 30rem at 50% -15%, rgba(58, 148, 99, 0.3), transparent 62%),
+    radial-gradient(46rem 28rem at 50% 115%, rgba(124, 199, 161, 0.16), transparent 62%),
+    linear-gradient(180deg, #0d2f20 0%, #092015 55%, #06150e 100%);
 }
 
 @layer components {
@@ -456,7 +479,7 @@ html {
   border: 2px solid #04100b;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #6CCF63;
+  background: #7cc7a1;
 }
 ::-webkit-scrollbar-corner {
   background: #04100b;

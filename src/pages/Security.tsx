@@ -59,9 +59,9 @@ export default function Security() {
               <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
                 <FileCheck className="w-6 h-6" />
               </div>
-              <h3 className="text-xl font-bold text-white">Validez Legal & Firma Electrónica</h3>
+              <h3 className="text-xl font-bold text-white">Firma Electrónica & Trazabilidad</h3>
               <p className="text-slate-400 text-sm leading-relaxed">
-                Las firmas recolectadas generan un comprobante con sello de tiempo (timestamp), trazabilidad IP, dispositivo y verificación mediante código QR infalsificable con código de validación único.
+                Las firmas recolectadas generan un comprobante con sello de tiempo (timestamp), trazabilidad IP, dispositivo y verificación mediante código QR con huella de integridad SHA-256. El alcance jurídico del registro depende del caso y la normativa aplicable.
               </p>
             </div>
 

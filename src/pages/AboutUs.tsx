@@ -32,7 +32,7 @@ export default function AboutUs() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
           >
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-mono font-bold bg-[#6CCF63]/10 text-[#6CCF63] border border-[#6CCF63]/20 mb-6">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-mono font-bold bg-[#7cc7a1]/10 text-[#7cc7a1] border border-[#7cc7a1]/20 mb-6">
               <Building2 className="w-3.5 h-3.5" /> Sobre IfsinRem
             </span>
             <h1 className="text-3xl sm:text-5xl md:text-6xl font-display font-extrabold text-white tracking-tight leading-tight mb-6">

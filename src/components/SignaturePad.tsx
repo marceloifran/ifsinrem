@@ -24,7 +24,7 @@ export function SignaturePad({
   employeeName,
   onSave,
   onCancel,
-  title = "Firma Digital en Obra (Res. SRT N° 299/2011)",
+  title = "Firma Electrónica en Obra (Res. SRT N° 299/2011)",
 }: SignaturePadProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isDrawing, setIsDrawing] = useState(false);

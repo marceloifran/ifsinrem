@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { User, Mail, Lock, Save, Users, Building2, Upload, Image as ImageIcon, Trash2, FileText, Loader2, Shield } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { getCompanyDetails, updateCompanyDetails, uploadCompanyLogo, removeCompanyLogo, Company } from '@/services/companyService';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const SettingsSkeletonLoader = () => (
     <div className="space-y-6 animate-pulse">
@@ -77,6 +78,7 @@ const UserSettings = () => {
     const [companyCity, setCompanyCity] = useState('');
     const [companyZipCode, setCompanyZipCode] = useState('');
     const [companyState, setCompanyState] = useState('');
+    const [companyCountry, setCompanyCountry] = useState('AR');
     const [logoUrl, setLogoUrl] = useState<string | null>(null);
 
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -114,6 +116,7 @@ const UserSettings = () => {
                     setCompanyCity(compData.city || '');
                     setCompanyZipCode(compData.zip_code || '');
                     setCompanyState(compData.state || '');
+                    setCompanyCountry(compData.country || 'AR');
                     setLogoUrl(compData.logo_url || null);
                 }
             } catch (error) {
@@ -179,6 +182,7 @@ const UserSettings = () => {
                 city: companyCity.trim(),
                 zip_code: companyZipCode.trim(),
                 state: companyState.trim(),
+                country: companyCountry,
             });
 
             setCompany(updated);
@@ -278,7 +282,8 @@ const UserSettings = () => {
         companyAddress !== (company?.address || '') ||
         companyCity !== (company?.city || '') ||
         companyZipCode !== (company?.zip_code || '') ||
-        companyState !== (company?.state || '');
+        companyState !== (company?.state || '') ||
+        companyCountry !== (company?.country || 'AR');
 
     const isInitialLoading = authLoading || (loadingCompany && !company);
 
@@ -402,6 +407,18 @@ const UserSettings = () => {
                                             placeholder="ej. 30-71234567-8"
                                             className="rounded-xl dark:bg-slate-950 dark:border-slate-800"
                                         />
+                                    </div>
+
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="companyCountry" className="text-xs font-semibold">{t('settings.country')}</Label>
+                                        <Select value={companyCountry} onValueChange={setCompanyCountry}>
+                                            <SelectTrigger id="companyCountry" className="rounded-xl dark:bg-slate-950 dark:border-slate-800">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="AR">Argentina</SelectItem>
+                                            </SelectContent>
+                                        </Select>
                                     </div>
 
                                     <div className="grid gap-2 sm:col-span-2">

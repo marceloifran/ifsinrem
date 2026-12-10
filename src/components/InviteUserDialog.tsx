@@ -60,7 +60,7 @@ const InviteUserDialog = ({ onUserInvited }: InviteUserDialogProps) => {
             const res = await inviteUser(email.trim().toLowerCase(), userName, role as any);
 
             if (res.success) {
-                toast.success(res.message || `Invitación enviada exitosamente a ${email}`);
+                toast.success(res.message || `Invitación creada para ${email}`);
                 setIsOpen(false);
                 resetForm();
                 onUserInvited();
@@ -90,7 +90,7 @@ const InviteUserDialog = ({ onUserInvited }: InviteUserDialogProps) => {
                             {language === 'en' ? "Invite User to Team" : "Invitar Usuario al Equipo"}
                         </DialogTitle>
                         <DialogDescription>
-                            {language === 'en' ? "Send an email invitation. The user can log in via the link and set their password." : "Enviá una invitación por correo. El usuario podrá ingresar mediante el enlace y definir su propia clave."}
+                            {language === 'en' ? "Register a pending invitation. The user can sign up from the login screen using that email." : "Se registra una invitación pendiente. El usuario podrá crear su cuenta desde la pantalla de acceso con ese correo."}
                         </DialogDescription>
                     </DialogHeader>
 
@@ -142,7 +142,7 @@ const InviteUserDialog = ({ onUserInvited }: InviteUserDialogProps) => {
                                     onChange={(e) => setName(e.target.value)}
                                 />
                                 <p className="text-[11px] text-muted-foreground">
-                                    {language === 'en' ? "The guest will complete their name and password upon opening the email link." : "El invitado completará su nombre y contraseña al ingresar al enlace enviado por email."}
+                                    {language === 'en' ? "The guest will complete their name and password when signing up with this email." : "El invitado completará su nombre y contraseña al registrarse con este correo."}
                                 </p>
                             </div>
                         </div>
@@ -160,12 +160,12 @@ const InviteUserDialog = ({ onUserInvited }: InviteUserDialogProps) => {
                                 {isSending ? (
                                     <>
                                         <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                                        {language === 'en' ? "Sending invitation..." : "Enviando invitación..."}
+                                        {language === 'en' ? "Creating invitation..." : "Creando invitación..."}
                                     </>
                                 ) : (
                                     <>
                                         <Send className="w-4 h-4" />
-                                        {language === 'en' ? "Send Invitation" : "Enviar Invitación"}
+                                        {language === 'en' ? "Create Invitation" : "Crear Invitación"}
                                     </>
                                 )}
                             </Button>

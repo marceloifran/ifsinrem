@@ -17,7 +17,8 @@ import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { eppKeys } from "@/hooks/useEPPData";
 import { queryClaudeAssistant } from "@/services/claudeService";
-import { addEPPItem, addEPPDelivery } from "@/services/eppService";
+import { addEPPItem, addEPPDelivery, adjustEPPStock } from "@/services/eppService";
+import { createAndDispatchTransfer, getTransferByTrackingCode, processTransferReception } from "@/services/transferService";
 import { checkRolePermission } from "@/services/permissionService";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -294,14 +295,33 @@ export function AIAssistantButton() {
 
       const [empRes, eppRes, locRes, trfRes, delRes] = await Promise.all([
         supabase.from("employees").select("id, name, dni_cuil, job_title").eq("company_id", companyId).eq("status", "activo"),
-        supabase.from("epp_items").select("id, name, stock, category, brand, type_model").eq("company_id", companyId),
+        (supabase as any).from("inventory_items").select("id, name, category, metadata").eq("company_id", companyId).eq("type", "epp").eq("status", "activo"),
         (supabase as any).from("locations").select("id, name, type, address, city, is_default, status").eq("company_id", companyId),
         (supabase as any).from("transfers").select("id, tracking_code, status, origin_location_id, destination_location_id, created_at").eq("company_id", companyId).order("created_at", { ascending: false }).limit(10),
         supabase.from("epp_deliveries").select("id, status, quantity, employee_id, epp_item_id, created_at").eq("company_id", companyId).eq("status", "pendiente").order("created_at", { ascending: false }).limit(20),
       ]);
 
       if (empRes.data) setEmployees(empRes.data);
-      if (eppRes.data) setEppItems(eppRes.data);
+      if (eppRes.data) {
+        // inventory_items guarda atributos EPP en metadata; aplanamos para la UI
+        const itemIds = eppRes.data.map((i: any) => i.id);
+        const { data: stockRows } = itemIds.length
+          ? await (supabase as any).from("location_stock").select("item_id, quantity").eq("company_id", companyId).in("item_id", itemIds)
+          : { data: [] };
+        const stockByItem = new Map<string, number>();
+        (stockRows || []).forEach((r: any) => stockByItem.set(r.item_id, (stockByItem.get(r.item_id) || 0) + (r.quantity || 0)));
+        setEppItems(eppRes.data.map((i: any) => {
+          const m = i.metadata || {};
+          return {
+            id: i.id,
+            name: i.name,
+            category: i.category,
+            stock: stockByItem.get(i.id) || 0,
+            brand: m.brand ?? null,
+            type_model: m.type_model ?? null,
+          };
+        }));
+      }
       if (locRes.data) setLocations(locRes.data);
       if (trfRes.data) setTransfers(trfRes.data);
       if (delRes.data) setPendingDeliveries(delRes.data);
@@ -1136,8 +1156,7 @@ export function AIAssistantButton() {
             });
 
             if (epp) {
-              const newStock = Math.max(0, (epp.stock || 0) - qty);
-              await supabase.from("epp_items").update({ stock: newStock }).eq("id", eppId);
+              await adjustEPPStock(companyId, eppId, -qty);
             }
 
             results.push(`✅ **${qty}x ${epp?.name || "EPP"}** entregado a **${emp?.name || "operario"}** (pendiente de firma).`);
@@ -1206,37 +1225,22 @@ export function AIAssistantButton() {
         window.dispatchEvent(new CustomEvent("locations-changed"));
       } else if (action.type === "create_transfer") {
         const { origin_location_id, destination_location_id, items, notes } = action.args;
-        const dateStr = new Date().toISOString().slice(2, 10).replace(/-/g, "");
-        const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-        const trackingCode = `TRF-${dateStr}-${randomSuffix}`;
 
-        const { data: trf, error: trfErr } = await (supabase as any)
-          .from("transfers")
-          .insert({
-            company_id: companyId,
-            origin_location_id,
-            destination_location_id,
-            tracking_code: trackingCode,
-            status: "despachada",
-            sender_user_id: user.id,
-            notes: notes || "Creada por Asistente de IA",
-            dispatched_at: new Date().toISOString()
-          })
-          .select()
-          .single();
-
-        if (trfErr) throw new Error(`Error al crear la transferencia: ${trfErr.message}`);
-
-        if (items && Array.isArray(items) && items.length > 0) {
-          const itemsToInsert = items.map((it: any) => ({
-            transfer_id: trf.id,
-            item_id: it.item_id,
-            requested_qty: it.quantity || 1,
-            dispatched_qty: it.quantity || 1,
-            status: "ok"
-          }));
-          await (supabase as any).from("transfer_items").insert(itemsToInsert);
-        }
+        // Ruta atómica: crea transferencia + ítems, descuenta stock de origen,
+        // genera qr_token y registra movimientos en una sola transacción.
+        const createdTransfer = await createAndDispatchTransfer({
+          companyId,
+          originLocationId: origin_location_id,
+          destinationLocationId: destination_location_id,
+          senderUserId: user.id,
+          notes: notes || "Creada por Asistente de IA",
+          dispatchImmediately: true,
+          items: (items || []).map((it: any) => ({
+            itemId: it.item_id,
+            quantity: it.quantity || 1,
+          })),
+        });
+        const trackingCode = createdTransfer.tracking_code;
 
         setMessages((prev) => [
           ...prev,
@@ -1248,34 +1252,58 @@ export function AIAssistantButton() {
         window.dispatchEvent(new CustomEvent("transfers-changed"));
       } else if (action.type === "receive_transfer") {
         const { tracking_code, transfer_id } = action.args;
-        let query = (supabase as any).from("transfers").update({
-          status: "recibida",
-          receiver_user_id: user.id,
-          received_at: new Date().toISOString()
-        });
 
+        // Resolver la transferencia (por id o tracking_code/qr_token)
+        let transfer = null;
         if (transfer_id) {
-          query = query.eq("id", transfer_id);
+          const { data } = await (supabase as any)
+            .from("transfers")
+            .select("*")
+            .eq("id", transfer_id)
+            .maybeSingle();
+          if (data) {
+            const full = await getTransferByTrackingCode(data.tracking_code);
+            transfer = full;
+          }
         } else if (tracking_code) {
-          query = query.eq("tracking_code", tracking_code);
+          transfer = await getTransferByTrackingCode(tracking_code);
         }
+        if (!transfer) throw new Error("No se encontró la transferencia a recibir.");
 
-        const { data: updTrf, error: recErr } = await query.select("id, tracking_code").single();
-        if (recErr) throw new Error(`Error al confirmar recepción: ${recErr.message}`);
+        // Recepción conforme por defecto (cantidades = despachadas), vía RPC atómico
+        const receivedItems = (transfer.items || []).map((it) => ({
+          itemId: it.item_id,
+          dispatchedQty: it.dispatched_qty,
+          receivedQty: it.dispatched_qty,
+        }));
+        await processTransferReception({
+          transferId: transfer.id,
+          trackingCode: transfer.tracking_code,
+          companyId: transfer.company_id,
+          destinationLocationId: transfer.destination_location_id,
+          receiverUserId: user.id,
+          receivedItems,
+          exceptions: [],
+        });
 
         setMessages((prev) => [
           ...prev,
           {
             role: "assistant",
-            content: `📥 **Transferencia recibida con éxito**\n\nSe confirmó la llegada de **${updTrf?.tracking_code || tracking_code}** y se actualizó el stock.`
+            content: `📥 **Transferencia recibida con éxito**\n\nSe confirmó la llegada de **${transfer.tracking_code}** y se actualizó el stock.`
           }
         ]);
         window.dispatchEvent(new CustomEvent("transfers-changed"));
       } else if (action.type === "quick_stock_reception") {
         const { item_id, quantity = 1 } = action.args;
-        const { data: epp } = await supabase.from("epp_items").select("id, name, stock").eq("id", item_id).single();
+        const { data: epp } = await (supabase as any)
+          .from("inventory_items")
+          .select("id, name, metadata")
+          .eq("id", item_id)
+          .eq("type", "epp")
+          .maybeSingle();
         if (epp) {
-          await supabase.from("epp_items").update({ stock: (epp.stock || 0) + Number(quantity) }).eq("id", item_id);
+          await adjustEPPStock(companyId, item_id, Number(quantity));
         }
 
         setMessages((prev) => [

@@ -57,7 +57,7 @@ const CLR = {
   danger: "#ef4444",
   warning: "#f59e0b",
   success: "#10b981",
-  primary: "#06b6d4",
+  primary: "#2e7d4f",
   purple: "#8b5cf6",
   muted: "#64748b",
 };
@@ -490,7 +490,7 @@ const Reports = () => {
             pending={metrics.pending}
             complianceRate={metrics.complianceRate}
             title={language === 'en' ? "Signature & Compliance Funnel" : "Flujo de Firmas y Cumplimiento"}
-            subtitle={language === 'en' ? "Conversion pipeline of deliveries through digital signature" : "Funnel de conversión de entregas desde la creación hasta la firma digital"}
+            subtitle={language === 'en' ? "Conversion pipeline of deliveries through electronic signature" : "Funnel de conversión de entregas desde la creación hasta la firma electrónica"}
             isDark={isDark}
           />
 

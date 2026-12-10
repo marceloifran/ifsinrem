@@ -38,7 +38,7 @@ export const MonoRoundedFunnel: React.FC<MonoRoundedFunnelProps> = ({
   const [activeStage, setActiveStage] = useState<number | null>(null);
 
   const displayTitle = title ?? (language === "en" ? "Signature & Compliance Funnel" : "Flujo de Firmas y Cumplimiento");
-  const displaySubtitle = subtitle ?? (language === "en" ? "Conversion pipeline of deliveries through digital signature" : "Funnel de conversión de entregas desde la creación hasta la firma digital");
+  const displaySubtitle = subtitle ?? (language === "en" ? "Conversion pipeline of deliveries through electronic signature" : "Funnel de conversión de entregas desde la creación hasta la firma electrónica");
 
   const stages: FunnelStage[] = [
     {
