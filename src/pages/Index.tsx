@@ -26,9 +26,7 @@ import {
   ShieldCheck,
   Signature,
   Sparkles,
-  Timer,
   Truck,
-  Users,
   Warehouse,
   Wheat,
   X,
@@ -997,113 +995,140 @@ export default function Index() {
 
   const navItems = [
     { href: "#problema", label: isEnglish ? "The challenge" : "El desafío" },
-    { href: "#beneficios", label: isEnglish ? "Benefits" : "Beneficios" },
-    { href: "#plataforma", label: isEnglish ? "Platform" : "La plataforma" },
+    { href: "#como-trabajamos", label: isEnglish ? "How we work" : "Cómo trabajamos" },
+    { href: "#plataforma", label: isEnglish ? "What we manage" : "Qué gestionamos" },
     { href: "#demo-operativa", label: isEnglish ? "Product tour" : "Ver el producto" },
     { href: "#sectores", label: isEnglish ? "Industries" : "Sectores" },
     { href: "#faq", label: "FAQ" },
   ];
 
-  const benefits = [
-    {
-      icon: Timer,
-      title: isEnglish ? "Less administrative work" : "Menos trabajo administrativo",
-      description: isEnglish
-        ? "Create records from text, documents or voice and stop double-entering the same data."
-        : "Creá registros a partir de texto, documentos o voz y evitá cargar dos veces la misma información.",
-    },
-    {
-      icon: ShieldCheck,
-      title: isEnglish ? "Real control over deliveries" : "Control real de las entregas",
-      description: isEnglish
-        ? "Every piece of PPE delivered is tied to a person, a date and a signed record."
-        : "Cada EPP entregado queda asociado a una persona, una fecha y una constancia firmada.",
-    },
-    {
-      icon: Warehouse,
-      title: isEnglish ? "Inventory always visible" : "Inventario siempre a la vista",
-      description: isEnglish
-        ? "Stock by warehouse or worksite, minimum levels and movement history in one place."
-        : "Stock por depósito u obra, niveles mínimos e historial de movimientos en un solo lugar.",
-    },
-    {
-      icon: Users,
-      title: isEnglish ? "Full history per worker" : "Historial completo por trabajador",
-      description: isEnglish
-        ? "See what each person received, when, and with which sizes or replacements."
-        : "Consultá qué recibió cada persona, cuándo, y con qué talles o recambios.",
-    },
-    {
-      icon: FileText,
-      title: isEnglish ? "Documentation ready for audits" : "Documentación lista para auditar",
-      description: isEnglish
-        ? "Waybills, delivery records and files centralized and accessible when you need them."
-        : "Remitos, constancias y archivos centralizados y accesibles cuando los necesitás.",
-    },
-    {
-      icon: FileSearch,
-      title: isEnglish ? "End-to-end traceability" : "Trazabilidad de punta a punta",
-      description: isEnglish
-        ? "Follow every movement and answer audits with concrete, connected information."
-        : "Seguí cada movimiento y respondé auditorías con información concreta y conectada.",
-    },
-  ];
+  const engagementStages = isEnglish
+    ? [
+        {
+          icon: Boxes,
+          step: "01",
+          title: "We organize",
+          description: "Workers, PPE, warehouses, locations and processes, set up the way your operation actually works.",
+        },
+        {
+          icon: FileText,
+          step: "02",
+          title: "We record",
+          description: "Every delivery, movement and transfer is registered with its details, its owner and its moment.",
+        },
+        {
+          icon: Truck,
+          step: "03",
+          title: "We follow up",
+          description: "Receipts, pending items, differences and alerts — nothing important goes unnoticed between sites.",
+        },
+        {
+          icon: FileCheck2,
+          step: "04",
+          title: "We leave evidence",
+          description: "Records, history and documentation stay accessible for audits, reviews and everyday questions.",
+        },
+      ]
+    : [
+        {
+          icon: Boxes,
+          step: "01",
+          title: "Organizamos",
+          description: "Trabajadores, EPP, depósitos, ubicaciones y procesos, configurados como funciona realmente tu operación.",
+        },
+        {
+          icon: FileText,
+          step: "02",
+          title: "Registramos",
+          description: "Cada entrega, movimiento y transferencia queda registrado con sus datos, su responsable y su momento.",
+        },
+        {
+          icon: Truck,
+          step: "03",
+          title: "Hacemos seguimiento",
+          description: "Recepciones, pendientes, diferencias y alertas: nada importante queda sin mirar entre sedes.",
+        },
+        {
+          icon: FileCheck2,
+          step: "04",
+          title: "Dejamos evidencia",
+          description: "Constancias, historial y documentación quedan disponibles para auditorías, revisiones y consultas del día a día.",
+        },
+      ];
 
   const features = [
     {
-      icon: Users,
-      title: isEnglish ? "Workers" : "Trabajadores",
-      description: isEnglish
-        ? "Worker records, sizes, delivery history and replacements in one place."
-        : "Legajos, talles, historial de entregas y recambios en un mismo lugar.",
-      outcome: isEnglish ? "A complete record per person." : "Un legajo completo por persona.",
-    },
-    {
       icon: ClipboardCheck,
-      title: isEnglish ? "Deliveries" : "Entregas de EPP",
+      title: isEnglish ? "Deliveries" : "Gestión de entregas",
       description: isEnglish
-        ? "Delivery records with electronic signature, QR scanning and mobile receiving."
-        : "Constancias de entrega con firma electrónica, escaneo QR y recepción móvil.",
-      outcome: isEnglish ? "Every delivery documented." : "Cada entrega documentada.",
+        ? "Each PPE delivery stays linked to the worker, the items and its record, with signature and date."
+        : "Cada entrega de EPP queda vinculada al trabajador, los elementos y su registro, con firma y fecha.",
+      outcome: isEnglish ? "Every delivery accounted for." : "Ninguna entrega sin constancia.",
     },
     {
       icon: Warehouse,
-      title: isEnglish ? "Inventory" : "Inventario y depósitos",
+      title: isEnglish ? "Inventory" : "Inventario",
       description: isEnglish
-        ? "Stock by location, minimum levels, movements and bulk imports from Excel."
-        : "Stock por sede, niveles mínimos, movimientos e importación masiva desde Excel.",
-      outcome: isEnglish ? "Stock always under control." : "Stock siempre bajo control.",
+        ? "Stock and movements organized by warehouse and location, with minimum levels and history."
+        : "Existencias y movimientos organizados por depósito y ubicación, con niveles mínimos e historial.",
+      outcome: isEnglish ? "The real stock, always available." : "El stock real, siempre disponible.",
+    },
+    {
+      icon: Truck,
+      title: isEnglish ? "Transfers" : "Transferencias",
+      description: isEnglish
+        ? "Follow each dispatch from origin to destination until reception is confirmed."
+        : "Seguimiento de cada despacho desde el origen hasta la recepción confirmada.",
+      outcome: isEnglish ? "Nothing gets lost on the way." : "Nada se pierde en el camino.",
+    },
+    {
+      icon: QrCode,
+      title: isEnglish ? "Mobile receiving" : "Recepción móvil",
+      description: isEnglish
+        ? "Register what arrives at a worksite or location from a phone, scanning the dispatch QR."
+        : "Registrá lo que llega a una obra o ubicación desde el celular, escaneando el QR del despacho.",
+      outcome: isEnglish ? "Receipt confirmed on the spot." : "La recepción confirmada en el momento.",
+    },
+    {
+      icon: FileSearch,
+      title: isEnglish ? "Traceability" : "Trazabilidad",
+      description: isEnglish
+        ? "Rebuild what happened, who was involved and when — movement by movement."
+        : "Reconstruí qué ocurrió, quién intervino y cuándo, movimiento por movimiento.",
+      outcome: isEnglish ? "Answers in minutes, not days." : "Respuestas en minutos, no en días.",
     },
     {
       icon: FileText,
       title: isEnglish ? "Documentation" : "Documentación",
       description: isEnglish
-        ? "Digital waybills, delivery records and files connected to each operation."
-        : "Remitos digitales, constancias y archivos conectados a cada operación.",
-      outcome: isEnglish ? "Paperwork in one place." : "Papelera en un solo lugar.",
+        ? "Records, delivery receipts and verification links stay available whenever they're needed."
+        : "Registros, constancias y enlaces de verificación quedan disponibles cuando los necesitás.",
+      outcome: isEnglish ? "The evidence, always at hand." : "La evidencia, siempre a mano.",
     },
     {
-      icon: FileSearch,
-      title: isEnglish ? "Audit and reports" : "Auditoría y reportes",
+      icon: Sparkles,
+      title: isEnglish ? "Smart information" : "Información inteligente",
       description: isEnglish
-        ? "Trace movements, consult records and review operational history when needed."
-        : "Trazá movimientos, consultá registros y revisá el historial operativo cuando lo necesites.",
-      outcome: isEnglish ? "Answers in minutes, not days." : "Respuestas en minutos, no en días.",
+        ? "Ask questions and get assistance with AI over your own operational data."
+        : "Hacé consultas y recibí asistencia con IA sobre los datos de tu propia operación.",
+      outcome: isEnglish ? "Answers with context." : "Respuestas con contexto.",
     },
   ];
 
   const implementationSteps = isEnglish
     ? [
-        "Diagnostic and demo: we walk through the platform with your real workflow.",
-        "Initial setup: we configure your company, sites, warehouses and PPE catalog, and import existing data.",
-        "Data load and rollout: we load workers and stock, and train your team on day-to-day use.",
-        "Supported operation: you run the platform daily with guidance during the initial rollout.",
+        "We get to know your operation: we start with a diagnostic of your real workflow.",
+        "We organize the initial information: company, sites, warehouses, PPE catalog and existing data.",
+        "We configure the agreed processes: roles, flows and delivery records.",
+        "We support the rollout: your team is trained on day-to-day use.",
+        "We help it keep working: adjustments based on how the platform is actually used.",
       ]
     : [
-        "Diagnóstico y demo: recorremos la plataforma junto a tu circuito real de trabajo.",
-        "Configuración inicial: creamos tu empresa, sedes, depósitos y catálogo de EPP, e importamos los datos existentes.",
-        "Carga y puesta en marcha: cargamos trabajadores y existencias, y capacitamos a tu equipo en el uso diario.",
-        "Operación acompañada: usás la plataforma en el día a día con acompañamiento durante la implementación inicial.",
+        "Conocemos tu operación: arrancamos con un diagnóstico de tu circuito real de trabajo.",
+        "Organizamos la información inicial: empresa, sedes, depósitos, catálogo de EPP y datos existentes.",
+        "Configuramos los procesos acordados: roles, flujos y constancias de entrega.",
+        "Acompañamos la puesta en marcha: capacitamos a tu equipo en el uso diario.",
+        "Ayudamos a que siga funcionando: ajustes según cómo se usa la plataforma en la práctica.",
       ];
 
   const steps = isEnglish
@@ -1153,14 +1178,23 @@ export default function Index() {
     },
   ];
 
-  const sectors = [
-    { icon: Mountain, name: isEnglish ? "Mining" : "Minería" },
-    { icon: HardHat, name: isEnglish ? "Construction and worksites" : "Construcción y obras" },
-    { icon: Fuel, name: isEnglish ? "Oil, gas and energy" : "Petróleo, gas y energía" },
-    { icon: Wheat, name: isEnglish ? "Agriculture" : "Agricultura" },
-    { icon: Container, name: isEnglish ? "Warehousing and logistics" : "Bodegas y logística" },
-    { icon: Factory, name: isEnglish ? "Industry and manufacturing" : "Industria y manufactura" },
-  ];
+  const sectors = isEnglish
+    ? [
+        { icon: Mountain, name: "Mining", problem: "PPE moves between camps, plants and the workfront; every delivery and stock level needs to stay on record." },
+        { icon: HardHat, name: "Construction and worksites", problem: "Sites change location and crew by stage; stock and deliveries have to follow the project." },
+        { icon: Fuel, name: "Oil, gas and energy", problem: "Shifts and remote locations where paper records get lost between handovers." },
+        { icon: Wheat, name: "Agriculture", problem: "Seasonal crews and distributed warehouses that need the same control as year-round plants." },
+        { icon: Container, name: "Warehousing and logistics", problem: "Constant movement between warehouses and customers that demands confirmed receipts." },
+        { icon: Factory, name: "Industry and manufacturing", problem: "Warehouses feeding production lines where material traceability matters daily." },
+      ]
+    : [
+        { icon: Mountain, name: "Minería", problem: "El EPP se mueve entre campamentos, plantas y frente de trabajo; cada entrega y existencias necesita quedar registrada." },
+        { icon: HardHat, name: "Construcción y obras", problem: "Obras que cambian de ubicación y personal por etapa; el stock y las entregas tienen que seguir al proyecto." },
+        { icon: Fuel, name: "Petróleo, gas y energía", problem: "Turnos y ubicaciones remotas donde el registro en papel se pierde entre relevos." },
+        { icon: Wheat, name: "Agroindustria", problem: "Personal estacional y depósitos distribuidos que necesitan el mismo control que una planta permanente." },
+        { icon: Container, name: "Bodegas y logística", problem: "Movimiento constante entre depósitos y clientes que exige recepción confirmada." },
+        { icon: Factory, name: "Industria y manufactura", problem: "Depósitos que alimentan líneas de producción donde la trazabilidad importa todos los días." },
+      ];
 
   return (
     <div className="landing-page min-h-screen overflow-x-hidden bg-[#04100b] text-slate-100">
@@ -1277,8 +1311,8 @@ export default function Index() {
             >
               <span className="h-2 w-2 rounded-full bg-[#2e7d4f] shadow-[0_0_10px_#7cc7a1]" />
               {isEnglish
-                ? "Operational management and traceability platform"
-                : "Plataforma de gestión operativa y trazabilidad"}
+                ? "Field operations and traceability platform"
+                : "Plataforma de operaciones de campo y trazabilidad"}
             </motion.p>
             <motion.h1
               initial={{ opacity: 0, y: 24 }}
@@ -1288,13 +1322,13 @@ export default function Index() {
             >
               {isEnglish ? (
                 <>
-                  Connect what happens in your operations{" "}
-                  <span className="text-[#7cc7a1]">with reliable information.</span>
+                  Operations have to work.{" "}
+                  <span className="text-[#7cc7a1]">Managing them shouldn't be another job.</span>
                 </>
               ) : (
                 <>
-                  Conectá lo que pasa en tus operaciones{" "}
-                  <span className="text-[#7cc7a1]">con información confiable.</span>
+                  La operación tiene que funcionar.{" "}
+                  <span className="text-[#7cc7a1]">Su gestión no debería ser otro trabajo.</span>
                 </>
               )}
             </motion.h1>
@@ -1305,8 +1339,8 @@ export default function Index() {
               className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-slate-300"
             >
               {isEnglish
-                ? "From the warehouse to the worksite: record what was delivered, where it moved, who received it and what's still pending. IfsinRem keeps the physical operation and its information connected."
-                : "Del depósito a la obra: registrá qué se entregó, dónde se movió, quién lo recibió y qué quedó pendiente. IfsinRem ayuda a que la operación física y su información estén siempre conectadas."}
+                ? "IfsinRem organizes and connects PPE deliveries, inventory and movements across your operation. From the warehouse to the worksite, every process has follow-up, owners and accessible records."
+                : "IfsinRem organiza y conecta las entregas de EPP, el inventario y los movimientos de tu operación. Desde el depósito hasta la obra, cada proceso tiene seguimiento, responsables y registros disponibles."}
             </motion.p>
             <motion.p
               initial={{ opacity: 0 }}
@@ -1333,10 +1367,10 @@ export default function Index() {
                 <ArrowRight className="h-4 w-4" />
               </button>
               <a
-                href="#demo-operativa"
+                href="#como-trabajamos"
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-3 text-sm font-semibold text-white backdrop-blur transition-colors hover:border-[#7cc7a1]/50 hover:bg-[#7cc7a1]/10"
               >
-                {isEnglish ? "See the product tour" : "Ver el recorrido del producto"}
+                {isEnglish ? "See how we work" : "Conocer cómo funciona"}
                 <ArrowDown className="h-4 w-4" />
               </a>
             </motion.div>
@@ -1436,32 +1470,32 @@ export default function Index() {
               </p>
               <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
                 {isEnglish
-                  ? "Managing PPE with spreadsheets and paper has a hidden cost."
-                  : "Gestionar EPP con planillas y papeles tiene un costo oculto."}
+                  ? "When operations grow, keeping track of what happens gets harder."
+                  : "Cuando la operación crece, controlar lo que sucede se vuelve cada vez más difícil."}
               </h2>
               <p className="mt-5 text-base leading-7 text-slate-400">
                 {isEnglish
-                  ? "Every delivery, movement and signature ends up scattered across files, messages and paper. Coordinating the work and answering simple questions becomes slower every day."
-                  : "Cada entrega, cada movimiento y cada firma quedan dispersos entre archivos, mensajes y papeles. Coordinar el trabajo y responder preguntas simples se vuelve más lento cada día."}
+                  ? "Information ends up scattered across spreadsheets, paper and messages. Answering a simple question — what was delivered, where it is, who received it — depends on someone remembering."
+                  : "La información queda dispersa entre planillas, papeles y mensajes. Responder una pregunta simple — qué se entregó, dónde está, quién lo recibió — depende de que alguien se acuerde."}
               </p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {(isEnglish
                 ? [
-                    "Not knowing how much stock is in each warehouse.",
-                    "Losing sight of transfers between worksites.",
-                    "Spending time searching for receipts and signatures.",
-                    "Coordinating deliveries through WhatsApp and Excel.",
-                    "Taking too long to find a worker's delivery history.",
-                    "Keeping operational information in separate places.",
+                    "Information scattered across spreadsheets and paper.",
+                    "Deliveries that are hard to trace after the fact.",
+                    "Inventories that don't reflect real movements.",
+                    "Transfers without confirmation of what arrived.",
+                    "Documentation that's hard to find when you need it.",
+                    "Depending on people to reconstruct what happened.",
                   ]
                 : [
-                    "No saber cuánto stock hay en cada depósito.",
-                    "Perder visibilidad de los movimientos entre obras.",
-                    "Invertir tiempo en buscar constancias y firmas.",
-                    "Coordinar entregas por WhatsApp y Excel.",
-                    "Tardar en consultar el historial de un trabajador.",
-                    "Tener información operativa en distintos lugares.",
+                    "Información dispersa entre planillas y papeles.",
+                    "Entregas difíciles de rastrear después del hecho.",
+                    "Inventarios que no reflejan los movimientos reales.",
+                    "Traslados sin confirmación de lo que llegó.",
+                    "Documentación difícil de encontrar cuando la necesitás.",
+                    "Dependencia de personas para reconstruir qué ocurrió.",
                   ]
               ).map((item, i) => (
                 <motion.div
@@ -1482,36 +1516,41 @@ export default function Index() {
           </div>
         </motion.section>
 
-        <motion.section {...sectionReveal} id="beneficios" className="scroll-mt-20 py-20 sm:py-24">
+        <motion.section {...sectionReveal} id="como-trabajamos" className="scroll-mt-20 py-20 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mx-auto mb-12 max-w-2xl text-center">
               <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
-                {isEnglish ? "Concrete benefits" : "Beneficios concretos"}
+                {isEnglish ? "How we take care of it" : "Cómo nos ocupamos"}
               </p>
               <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
-                {isEnglish ? "What your company gains." : "Lo que gana tu empresa."}
+                {isEnglish
+                  ? "We connect every part of the process so nothing important goes untracked."
+                  : "Conectamos cada parte del proceso para que nada importante quede sin seguimiento."}
               </h2>
               <p className="mt-4 text-base leading-7 text-slate-400">
                 {isEnglish
-                  ? "IfsinRem is not a form-filling tool. It organizes an important operational process so your team spends less time on paperwork and more time in control."
-                  : "IfsinRem no es una herramienta para completar formularios. Organiza un proceso operativo importante para que tu equipo invierta menos tiempo en papeles y más tiempo en control."}
+                  ? "IfsinRem is not another tool to administer. We help the work get done, recorded and under control."
+                  : "IfsinRem no es otra herramienta para administrar. Ayudamos a que el trabajo quede hecho, registrado y bajo control."}
               </p>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {benefits.map(({ icon: Icon, title, description }, i) => (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {engagementStages.map(({ icon: Icon, step, title, description }, i) => (
                 <motion.article
                   key={title}
                   initial={{ opacity: 0, y: 24 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: "-60px" }}
-                  transition={{ duration: 0.5, delay: i * 0.07 }}
-                  className="group rounded-2xl border border-white/10 bg-white/[0.04] p-6 backdrop-blur-sm transition-all hover:border-[#7cc7a1]/40 hover:bg-white/[0.07] hover:shadow-xl hover:shadow-[#2e7d4f]/5"
+                  transition={{ duration: 0.5, delay: i * 0.08 }}
+                  className="group flex flex-col rounded-2xl border border-white/10 bg-white/[0.04] p-6 backdrop-blur-sm transition-all hover:border-[#7cc7a1]/40 hover:bg-white/[0.07] hover:shadow-xl hover:shadow-[#2e7d4f]/5"
                 >
-                  <span className="inline-flex rounded-xl bg-[#7cc7a1]/15 p-3 text-[#7cc7a1] transition-colors group-hover:bg-[#7cc7a1]/25">
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <h3 className="mt-5 text-lg font-semibold text-white">{title}</h3>
-                  <p className="mt-3 text-sm leading-6 text-slate-400">{description}</p>
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex rounded-xl bg-[#7cc7a1]/15 p-3 text-[#7cc7a1] transition-colors group-hover:bg-[#7cc7a1]/25">
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <span className="landing-heading text-2xl text-[#7cc7a1]/40">{step}</span>
+                  </div>
+                  <h3 className="mt-5 text-lg font-semibold uppercase tracking-wide text-white">{title}</h3>
+                  <p className="mt-3 flex-1 text-sm leading-6 text-slate-400">{description}</p>
                 </motion.article>
               ))}
             </div>
@@ -1522,17 +1561,17 @@ export default function Index() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-14 max-w-2xl">
               <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
-                {isEnglish ? "One workspace for your operation" : "Un espacio de trabajo para tu operación"}
+                {isEnglish ? "The product in action" : "El producto en acción"}
               </p>
               <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
                 {isEnglish
-                  ? "Every step of the PPE circuit, connected."
-                  : "Cada etapa del circuito de EPP, conectada."}
+                  ? "See the main workflows running, step by step."
+                  : "Mirá los circuitos principales funcionando, paso a paso."}
               </h2>
               <p className="mt-4 text-base leading-7 text-slate-400">
                 {isEnglish
-                  ? "Inventory, transfers and worker deliveries share the same information, so your team always knows what is where and who received what."
-                  : "Inventario, transferencias y entregas a trabajadores comparten la misma información, para que tu equipo sepa siempre qué hay dónde y quién recibió qué."}
+                  ? "Each block below opens a guided preview of a real IfsinRem workflow, with illustrative data."
+                  : "Cada bloque abre una vista guiada de un circuito real de IfsinRem, con datos ilustrativos."}
               </p>
             </div>
             <div className="border-y border-white/10">
@@ -1595,17 +1634,17 @@ export default function Index() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mx-auto mb-12 max-w-2xl text-center">
               <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
-                {isEnglish ? "Grouped by what you need" : "Agrupadas por lo que necesitás"}
+                {isEnglish ? "What we manage" : "Qué gestionamos"}
               </p>
               <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
                 {isEnglish
-                  ? "Everything your operation needs, in one platform."
-                  : "Todo lo que tu operación necesita, en una plataforma."}
+                  ? "Everything your operation needs, organized as work gets done."
+                  : "Todo lo que tu operación necesita, organizado a medida que se trabaja."}
               </h2>
               <p className="mt-4 text-base leading-7 text-slate-400">
                 {isEnglish
-                  ? "From worker records to audit-ready documentation, each area of the PPE circuit is covered."
-                  : "Desde el legajo del trabajador hasta la documentación lista para auditoría, cada área del circuito de EPP está cubierta."}
+                  ? "From worker records to audit-ready documentation, each part of the operation is covered — as jobs resolved, not modules to learn."
+                  : "Desde el legajo del trabajador hasta la documentación lista para auditoría, cada parte de la operación está cubierta: como trabajos resueltos, no como módulos para aprender."}
               </p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -1718,33 +1757,38 @@ export default function Index() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-8 max-w-2xl">
               <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
-                {isEnglish ? "Built for distributed work" : "Pensada para operaciones distribuidas"}
+                {isEnglish ? "Industries" : "Industrias"}
               </p>
               <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
                 {isEnglish
-                  ? "Wherever PPE moves between people and locations."
-                  : "Donde el EPP se mueve entre personas y sedes."}
+                  ? "Built for operations where work happens in the field."
+                  : "Pensada para operaciones donde el trabajo pasa en el campo."}
               </h2>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {sectors.map(({ icon: Icon, name }, i) => (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {sectors.map(({ icon: Icon, name, problem }, i) => (
                 <motion.div
                   key={name}
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: "-40px" }}
                   transition={{ duration: 0.45, delay: i * 0.07 }}
-                  className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm transition-all hover:border-[#7cc7a1]/40 hover:bg-white/[0.07]"
+                  className="flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-sm transition-all hover:border-[#7cc7a1]/40 hover:bg-white/[0.07]"
                 >
-                  <Icon className="h-5 w-5 shrink-0 text-[#7cc7a1]" />
-                  <span className="text-sm font-semibold text-slate-200">{name}</span>
+                  <div className="flex items-center gap-3">
+                    <span className="inline-flex rounded-lg bg-[#7cc7a1]/15 p-2.5 text-[#7cc7a1]">
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <span className="text-base font-semibold text-white">{name}</span>
+                  </div>
+                  <p className="text-sm leading-6 text-slate-400">{problem}</p>
                 </motion.div>
               ))}
             </div>
-            <p className="mt-5 text-sm leading-6 text-slate-400">
+            <p className="mt-6 text-sm leading-6 text-slate-400">
               {isEnglish
-                ? "Different industries, similar operational challenges: distributed stock, field transfers and records that need to be easy to find."
-                : "Distintos sectores, desafíos operativos compartidos: stock distribuido, movimientos en campo y registros que deben encontrarse fácilmente."}
+                ? "Different industries, the same operational challenge: distributed stock, field movements and records that need to be easy to find."
+                : "Distintos sectores, el mismo desafío operativo: stock distribuido, movimientos en campo y registros que deben encontrarse fácilmente."}
             </p>
           </div>
         </motion.section>
@@ -1753,17 +1797,17 @@ export default function Index() {
           <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:px-8">
             <div className="max-w-lg">
               <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
-                {isEnglish ? "From demo to operation" : "De la demo a la operación"}
+                {isEnglish ? "Implementation and support" : "Implementación y acompañamiento"}
               </p>
               <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
                 {isEnglish
-                  ? "You don't start from scratch. We set it up with you."
-                  : "No arrancás de cero. Lo implementamos con vos."}
+                  ? "We don't leave you alone with a platform. We stay until it works."
+                  : "No te dejamos solo con una plataforma. Te acompañamos para que la gestión funcione."}
               </h2>
               <p className="mt-5 text-base leading-7 text-slate-400">
                 {isEnglish
-                  ? "IfsinRem is not an outsourced service: your company runs its own operations on the platform. We accompany you through the initial implementation."
-                  : "IfsinRem no es un servicio tercerizado: tu empresa gestiona sus propias operaciones en la plataforma. Te acompañamos durante la implementación inicial."}
+                  ? "IfsinRem is not an outsourced service: your company runs its own operations on the platform. The initial implementation and rollout support are part of getting started. Additional services, integrations or custom development are scoped separately."
+                  : "IfsinRem no es un servicio tercerizado: tu empresa gestiona sus propias operaciones en la plataforma. La implementación inicial y el acompañamiento de puesta en marcha forman parte del inicio. Servicios adicionales, integraciones o desarrollo a medida se evalúan por separado."}
               </p>
               <a href="#agendar-demo" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#7cc7a1] hover:text-[#3a9463]">
                 {isEnglish ? "Start with a diagnostic" : "Empecemos con un diagnóstico"}
@@ -1790,12 +1834,107 @@ export default function Index() {
           </div>
         </motion.section>
 
+        <motion.section {...sectionReveal} id="experiencia" className="scroll-mt-20 border-y border-white/10 bg-[#071a12] py-20 sm:py-24">
+          <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[0.85fr_1.15fr] lg:items-start lg:px-8">
+            <div className="max-w-lg">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
+                {isEnglish ? "Experience and validation" : "Experiencia y validación"}
+              </p>
+              <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
+                {isEnglish
+                  ? "Born in Salta, built with real operations."
+                  : "Nació en Salta, construida con operaciones reales."}
+              </h2>
+              <p className="mt-5 text-base leading-7 text-slate-400">
+                {isEnglish
+                  ? "IfsinRem started in General Güemes, Salta, from a real problem: managing PPE across industrial operations. The platform has already run real workflows in mining operations linked to the Parque Industrial of the region."
+                  : "IfsinRem nació en General Güemes, Salta, a partir de un problema real: gestionar el EPP en operaciones industriales. La plataforma ya recorrió circuitos reales en empresas mineras vinculadas al Parque Industrial de la región."}
+              </p>
+              <p className="mt-4 text-sm leading-6 text-slate-500">
+                {isEnglish
+                  ? "We grow client by client, with the rigor of an operation that answers for its own records."
+                  : "Crecemos cliente por cliente, con el rigor de una operación que responde por sus propios registros."}
+              </p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {(isEnglish
+                ? [
+                    { title: "Real origin", text: "The product was born from managing PPE deliveries in actual industrial operations, not from a generic idea." },
+                    { title: "Field-proven workflows", text: "The delivery, transfer and mobile reception flows were built around how field crews actually work." },
+                    { title: "Industrial focus", text: "Mining, construction, energy and manufacturing operations share the same traceability needs." },
+                    { title: "Growing carefully", text: "We onboard operations one at a time — quality of implementation over speed of logos." },
+                  ]
+                : [
+                    { title: "Origen real", text: "El producto nació de gestionar entregas de EPP en operaciones industriales reales, no de una idea genérica." },
+                    { title: "Circuitos probados en campo", text: "Los flujos de entrega, transferencia y recepción móvil se construyeron según cómo trabaja el personal en terreno." },
+                    { title: "Foco industrial", text: "Minería, construcción, energía y manufactura comparten las mismas necesidades de trazabilidad." },
+                    { title: "Crecimiento cuidado", text: "Incorporamos operaciones de a una — la calidad de la implementación antes que la cantidad de logos." },
+                  ]
+              ).map(({ title, text }, i) => (
+                <motion.div
+                  key={title}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-40px" }}
+                  transition={{ duration: 0.45, delay: i * 0.07 }}
+                  className="rounded-xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-sm"
+                >
+                  <h3 className="text-sm font-bold uppercase tracking-wide text-[#7cc7a1]">{title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-400">{text}</p>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </motion.section>
+
+        <motion.section {...sectionReveal} id="vision" className="scroll-mt-20 py-20 sm:py-24">
+          <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
+            <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
+              {isEnglish ? "Where this is going" : "Hacia dónde va esto"}
+            </p>
+            <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
+              {isEnglish
+                ? "Today: EPP, deliveries, inventory and traceability."
+                : "Hoy: EPP, entregas, inventario y trazabilidad."}
+            </h2>
+            <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-slate-400">
+              {isEnglish
+                ? "IfsinRem is building a platform that connects field work with reliable operational information. The direction is to extend the same organization to more resources, assets and processes — the PPE circuit is the entry point, not the ceiling."
+                : "IfsinRem está construyendo una plataforma que conecta el trabajo de campo con información operativa confiable. La dirección es extender la misma organización a más recursos, activos y procesos: el circuito de EPP es la puerta de entrada, no el techo."}
+            </p>
+            <div className="mx-auto mt-8 grid max-w-3xl gap-3 text-left sm:grid-cols-3">
+              {(isEnglish
+                ? [
+                    { label: "Today", text: "PPE, deliveries, inventory by location and traceable transfers — available now." },
+                    { label: "Next", text: "More integration and automation across the operational processes already in use." },
+                    { label: "Vision", text: "Connecting resources, workers, assets and movements across industrial operations." },
+                  ]
+                : [
+                    { label: "Hoy", text: "EPP, entregas, inventario por ubicación y transferencias trazables — disponible ahora." },
+                    { label: "Próximo", text: "Más integración y automatización de los procesos operativos ya en uso." },
+                    { label: "Visión", text: "Conectar recursos, trabajadores, activos y movimientos de operaciones industriales." },
+                  ]
+              ).map(({ label, text }) => (
+                <div key={label} className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#7cc7a1]">{label}</p>
+                  <p className="mt-2 text-sm leading-6 text-slate-400">{text}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mx-auto mt-6 max-w-2xl text-xs leading-5 text-slate-500">
+              {isEnglish
+                ? "Features described as next steps or vision are in development and are not available today."
+                : "Las funciones descritas como próximos pasos o visión están en desarrollo y no están disponibles hoy."}
+            </p>
+          </div>
+        </motion.section>
+
         <motion.section {...sectionReveal} id="confianza" className="scroll-mt-20 py-16 sm:py-20">
           <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
             <div className="max-w-2xl">
               <div className="mb-4 inline-flex items-center gap-2 text-sm font-bold text-[#7cc7a1]">
                 <ShieldCheck className="h-4 w-4" />
-                {isEnglish ? "A practical approach" : "Una mirada operativa"}
+                {isEnglish ? "Security and trust" : "Seguridad y confianza"}
               </div>
               <h2 className="landing-heading text-2xl tracking-tight text-white sm:text-3xl">
                 {isEnglish
@@ -1804,8 +1943,34 @@ export default function Index() {
               </h2>
               <p className="mt-4 text-base leading-7 text-slate-400">
                 {isEnglish
-                  ? "IfsinRem brings day-to-day inventory and delivery workflows together, from the warehouse to the worksite."
-                  : "IfsinRem conecta circuitos cotidianos de inventario y entrega, desde el depósito hasta el frente de trabajo."}
+                  ? "IfsinRem connects day-to-day inventory and delivery workflows, from the warehouse to the worksite — with access control and records built to be checked."
+                  : "IfsinRem conecta circuitos cotidianos de inventario y entrega, desde el depósito hasta el frente de trabajo, con control de acceso y registros pensados para verificarse."}
+              </p>
+              <ul className="mt-5 grid gap-2.5 sm:grid-cols-2">
+                {(isEnglish
+                  ? [
+                      "Role-based access enforced at the database level",
+                      "Company data isolated per tenant",
+                      "Delivery records with date, IP and integrity hash",
+                      "Public verification links for delivery receipts",
+                    ]
+                  : [
+                      "Acceso por roles aplicado a nivel de base de datos",
+                      "Datos de cada empresa aislados por tenant",
+                      "Registros de entrega con fecha, IP y hash de integridad",
+                      "Enlaces públicos de verificación de constancias",
+                    ]
+                ).map((item) => (
+                  <li key={item} className="flex items-start gap-2 text-sm leading-6 text-slate-300">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#7cc7a1]" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-4 text-xs leading-5 text-slate-500">
+                {isEnglish
+                  ? "The integrity hash lets anyone verify a record wasn't altered; it is not, by itself, proof of identity or legal validity."
+                  : "El hash de integridad permite verificar que un registro no fue alterado; por sí solo no constituye prueba de identidad ni de validez legal."}
               </p>
             </div>
             <div className="flex shrink-0 flex-col gap-3 sm:flex-row md:flex-col lg:flex-row">
@@ -1943,17 +2108,17 @@ export default function Index() {
 
           <div className="relative mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
             <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
-              {isEnglish ? "Ready to see it in action?" : "¿Listo para verlo en acción?"}
+              {isEnglish ? "Let's talk" : "Hablemos"}
             </p>
             <h2 className="landing-heading mt-4 text-4xl tracking-tight text-white sm:text-5xl">
               {isEnglish
-                ? "How much time does your team spend managing PPE manually?"
-                : "¿Cuánto tiempo pierde hoy tu equipo gestionando EPP manualmente?"}
+                ? "Let's talk about how your operation works."
+                : "Hablemos de cómo funciona tu operación."}
             </h2>
             <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-slate-300">
               {isEnglish
-                ? "See how IfsinRem can help organize stock, document deliveries and trace your operation."
-                : "Conocé cómo IfsinRem puede ayudarte a organizar el stock, documentar las entregas y dar trazabilidad a tu operación."}
+                ? "See how IfsinRem can help you organize deliveries, inventory and field processes."
+                : "Conocé cómo IfsinRem puede ayudarte a organizar tus entregas, inventario y procesos de campo."}
             </p>
             <button
               type="button"
