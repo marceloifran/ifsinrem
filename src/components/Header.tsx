@@ -137,59 +137,55 @@ const Header = ({ userName = "Usuario", onLogout, isAdmin = false, userPlan }: H
             )}
           </div>
 
-          {/* Desktop Navigation */}
-          <div className="hidden sm:flex items-center gap-1 md:gap-2">
-            {navItems.length > 0 && (
-              <nav className="flex items-center gap-0.5 md:gap-1 bg-muted/50 dark:bg-slate-900/60 p-1 rounded-lg border border-slate-200/20 dark:border-slate-800/40">
-                {navItems.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = location.pathname === item.path;
+          {/* Desktop Navigation - Clean style */}
+          <div className="hidden sm:flex items-center gap-6">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = location.pathname === item.path;
 
-                  return (
-                    <button
-                      key={item.path}
-                      onClick={() => navigate(item.path)}
-                      className={`
-                        flex items-center gap-1 px-2 md:px-3.5 py-1.5 md:py-2 rounded-md text-xs md:text-sm font-semibold
-                        transition-all duration-200 whitespace-nowrap
-                        ${isActive
-                          ? 'bg-white dark:bg-[#0d1612] text-emerald-600 dark:text-emerald-400 shadow-sm border border-emerald-500/20'
-                          : 'text-muted-foreground dark:text-slate-400 hover:text-foreground dark:hover:text-white hover:bg-white/40 dark:hover:bg-slate-800/40'
-                        }
-                      `}
-                    >
-                      <Icon className="w-4 h-4 flex-shrink-0" />
-                      <span className="hidden md:inline">{item.label}</span>
-                    </button>
-                  );
-                })}
-              </nav>
-            )}
+              return (
+                <button
+                  key={item.path}
+                  onClick={() => navigate(item.path)}
+                  className={`
+                    flex items-center gap-1.5 text-sm font-medium transition-colors
+                    ${isActive
+                      ? "text-[#7cc7a1]"
+                      : "text-slate-400 hover:text-white"
+                    }
+                  `}
+                >
+                  <Icon className="w-4 h-4" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
 
+          <div className="flex items-center gap-4">
             <LanguageSelector />
 
             <Button
               variant="ghost"
               size="icon"
               onClick={toggleTheme}
-              className="text-muted-foreground dark:text-slate-400 hover:text-foreground dark:hover:text-white h-9 w-9"
-              title="Cambiar tema de la interfaz"
+              className="text-slate-400 hover:text-white h-8 w-8"
             >
-              {theme === "dark" ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
+              {theme === "dark" ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
             </Button>
 
             {!isSuperAdminPage && (
               <button
                 onClick={() => navigate('/configuracion')}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-secondary dark:bg-[#0d1220] hover:bg-secondary/80 dark:hover:bg-[#12192c] border border-transparent dark:border-slate-800/35 transition-colors cursor-pointer"
+                className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 transition-colors"
               >
-                <User className="w-4 h-4 text-muted-foreground dark:text-slate-400" />
+                <User className="w-4 h-4 text-slate-400" />
                 {rawDisplayName ? (
-                  <span className="text-sm font-medium text-secondary-foreground dark:text-slate-350">
+                  <span className="text-sm font-medium text-white">
                     {rawDisplayName}
                   </span>
                 ) : (
-                  <div className="h-3.5 w-24 bg-slate-200 dark:bg-slate-800/80 animate-pulse rounded" />
+                  <div className="h-3.5 w-24 bg-slate-800 animate-pulse rounded" />
                 )}
               </button>
             )}
@@ -198,8 +194,7 @@ const Header = ({ userName = "Usuario", onLogout, isAdmin = false, userPlan }: H
               variant="ghost"
               size="icon"
               onClick={handleSignOut}
-              className="text-muted-foreground dark:text-slate-400 hover:text-foreground dark:hover:text-white"
-              title="Cerrar sesión"
+              className="text-slate-400 hover:text-white h-8 w-8"
             >
               <LogOut className="w-4 h-4" />
             </Button>
