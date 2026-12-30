@@ -1557,6 +1557,70 @@ export default function Index() {
           </div>
         </motion.section>
 
+        {/* Timeline animado del circuito EPP */}
+        <motion.section {...sectionReveal} className="scroll-mt-20 bg-black py-20 sm:py-24">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mb-14 max-w-2xl">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
+                {isEnglish ? "The EPP circuit" : "El circuito de EPP"}
+              </p>
+              <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
+                {isEnglish
+                  ? "Five steps. One connected process."
+                  : "Cinco pasos. Un proceso conectado."}
+              </h2>
+              <p className="mt-4 text-base leading-7 text-slate-400">
+                {isEnglish
+                  ? "From stock assignment to final signature, every action is recorded and traceable."
+                  : "Desde la asignación de stock hasta la firma final, cada acción queda registrada y trazable."}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+              {[
+                {
+                  step: "1",
+                  title: isEnglish ? "Stock assignment" : "Asignación de stock",
+                  desc: isEnglish ? "EPP organized by warehouse and worksite" : "EPP organizado por depósito y obra",
+                },
+                {
+                  step: "2",
+                  title: isEnglish ? "Dispatch preparation" : "Preparación de despacho",
+                  desc: isEnglish ? "Transfer created with digital waybill" : "Transferencia creada con remito digital",
+                },
+                {
+                  step: "3",
+                  title: isEnglish ? "In transit" : "En tránsito",
+                  desc: isEnglish ? "Trackable shipment with QR code" : "Envío rastreable con código QR",
+                },
+                {
+                  step: "4",
+                  title: isEnglish ? "Reception" : "Recepción",
+                  desc: isEnglish ? "Confirmed receipt from mobile device" : "Recepción confirmada desde el celular",
+                },
+                {
+                  step: "5",
+                  title: isEnglish ? "Signed delivery" : "Entrega firmada",
+                  desc: isEnglish ? "Digital signature and traceable record" : "Firma digital y constancia trazable",
+                },
+              ].map((item, i) => (
+                <motion.div
+                  key={item.step}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-40px" }}
+                  transition={{ delay: i * 0.1 }}
+                  className="border border-white/10 bg-white/5 backdrop-blur-md rounded-2xl p-5 hover:bg-white/10 transition-colors"
+                >
+                  <div className="text-2xl font-bold text-[#7cc7a1] mb-2">{item.step}</div>
+                  <h3 className="text-base font-bold text-white mb-1">{item.title}</h3>
+                  <p className="text-sm text-slate-400">{item.desc}</p>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </motion.section>
+
         <motion.section {...sectionReveal} id="plataforma" className="scroll-mt-20 bg-black py-20 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-14 max-w-2xl">
