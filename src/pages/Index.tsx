@@ -1690,6 +1690,87 @@ export default function Index() {
           </div>
         </motion.section>
 
+        {/* Demo tipo Slack: flujo operativo en tiempo real */}
+        <motion.section {...sectionReveal} className="scroll-mt-20 bg-black py-20 sm:py-24">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mb-14 max-w-2xl">
+              <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
+                {isEnglish ? "A day in the operation" : "Un día en la operación"}
+              </p>
+              <h2 className="landing-heading mt-4 text-3xl tracking-tight text-white sm:text-4xl">
+                {isEnglish
+                  ? "Your whole operation, connected."
+                  : "Toda tu operación, conectada."}
+              </h2>
+              <p className="mt-4 text-base leading-7 text-slate-400">
+                {isEnglish
+                  ? "See how the platform organizes the EPP circuit in real time, from dispatch to signed delivery."
+                  : "Mirá cómo la plataforma organiza el circuito de EPP en tiempo real, desde el despacho hasta la entrega firmada."}
+              </p>
+            </div>
+
+            <div className="border border-white/10 bg-white/5 backdrop-blur-md rounded-2xl p-6 max-w-4xl mx-auto">
+              <div className="flex items-center gap-3 mb-6 pb-4 border-b border-white/10">
+                <div className="h-3 w-3 rounded-full bg-[#7cc7a1]" />
+                <span className="text-sm font-bold text-white">
+                  {isEnglish ? "Operation #OP-2024-1234" : "Operación #OP-2024-1234"}
+                </span>
+              </div>
+
+              <div className="space-y-4">
+                {[
+                  {
+                    time: "08:30 AM",
+                    action: isEnglish ? "New EPP delivery request" : "Nueva solicitud de entrega EPP",
+                    detail: isEnglish ? "Worker: Juan Pérez · Casco M, Guantes L" : "Trabajador: Juan Pérez · Casco M, Guantes L",
+                    status: "completed",
+                  },
+                  {
+                    time: "09:15 AM",
+                    action: isEnglish ? "Transfer dispatched to Site B" : "Transferencia despachada a Obra B",
+                    detail: isEnglish ? "Tracking code: TRF-7890 · 12 items" : "Código: TRF-7890 · 12 ítems",
+                    status: "in-progress",
+                  },
+                  {
+                    time: "10:45 AM",
+                    action: isEnglish ? "Mobile reception confirmed" : "Recepción móvil confirmada",
+                    detail: isEnglish ? "12 items received by site supervisor" : "12 ítems recibidos por supervisor de obra",
+                    status: "completed",
+                  },
+                  {
+                    time: "11:30 AM",
+                    action: isEnglish ? "Digital signature captured" : "Firma digital capturada",
+                    detail: isEnglish ? "Juan Pérez signed delivery record" : "Juan Pérez firmó constancia de entrega",
+                    status: "completed",
+                  },
+                ].map((item, i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, x: -20 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true, margin: "-40px" }}
+                    transition={{ delay: i * 0.15 }}
+                    className="flex gap-4 items-start"
+                  >
+                    <div className="text-xs text-slate-500 font-mono w-24 shrink-0">
+                      {item.time}
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-white">{item.action}</span>
+                        <span className={`h-2 w-2 rounded-full ${
+                          item.status === "completed" ? "bg-[#7cc7a1]" : "bg-yellow-500"
+                        }`} />
+                      </div>
+                      <p className="text-xs text-slate-400 mt-1">{item.detail}</p>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </motion.section>
+
         <OperationalFlowDemo language={language} />
         <EppAutofillDemo language={language} />
         <SignedDeliveryDemo language={language} />
