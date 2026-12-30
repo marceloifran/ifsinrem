@@ -31,6 +31,18 @@ export default {
           dark: "#07110d",
           "dark-card": "#0d1713",
         },
+        landing: {
+          ink: "#0B1512",
+          green: "#0E7A52",
+          bright: "#5FD3A0",
+          mint: "#DDEBE3",
+          mist: "#F0F5F2",
+          paper: "#FCFDFC",
+          line: "#DCE4DF",
+          fog: "#A9BAB1",
+          soft: "#46544D",
+          muted: "#55635C",
+        },
         emerald: {
           50: "#f0fdf4",
           100: "#dcfce7",

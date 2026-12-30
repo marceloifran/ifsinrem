@@ -153,36 +153,8 @@
   font-family: 'Geist Variable', 'Manrope', system-ui, sans-serif;
 }
 
-.landing-page h1,
-.landing-page .landing-heading {
-  font-family: 'Geist Variable', 'Manrope', system-ui, sans-serif;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-}
-
-.landing-page .product-screen {
-  font-family: 'Geist Variable', 'Manrope', system-ui, sans-serif;
-}
-
-.landing-page .product-screen h1,
-.landing-page .product-screen h2,
-.landing-page .product-screen h3 {
-  font-family: 'Geist Variable', 'Manrope', system-ui, sans-serif;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-/* Demo stage backdrops: pure black, no gradients */
-.demo-stage-flow {
-  background: #000000;
-}
-
-.demo-stage-epp {
-  background: #000000;
-}
-
-.demo-stage-sign {
-  background: #000000;
+.landing-page :is(h1, h2, h3) {
+  font-family: inherit;
 }
 
 @layer components {
