@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Reveal } from "./shared";
+import { Reveal, RevealHeading } from "./shared";
 import type { LandingCopy } from "./copy";
 
 const layer = {
@@ -10,11 +10,11 @@ const layer = {
 /** Las capas caen de abajo hacia arriba: registro común, módulos de hoy y lo que está en evaluación. */
 export function PlatformSection({ copy }: { copy: LandingCopy["platform"] }) {
   return (
-    <section id="plataforma" className="scroll-mt-16 bg-landing-ink py-[88px] text-white lg:py-36">
+    <section id="plataforma" className="scroll-mt-16 pb-[88px] lg:pb-36">
       <div className="mx-auto max-w-[1240px] px-6">
         <Reveal className="flex flex-wrap items-end justify-between gap-x-20 gap-y-7 lg:flex-nowrap">
-          <h2 className="max-w-[720px] text-balance text-[clamp(36px,5.6vw,80px)] font-semibold leading-none tracking-[-0.05em]">{copy.title}</h2>
-          <p className="max-w-[400px] text-pretty text-lg text-landing-fog">{copy.text}</p>
+          <RevealHeading className="max-w-[720px] text-balance text-[clamp(36px,5.6vw,80px)] font-semibold leading-none tracking-[-0.05em]">{copy.title}</RevealHeading>
+          <p className="max-w-[400px] text-pretty text-lg text-landing-soft">{copy.text}</p>
         </Reveal>
 
         <motion.div
@@ -25,29 +25,22 @@ export function PlatformSection({ copy }: { copy: LandingCopy["platform"] }) {
           transition={{ staggerChildren: 0.22, staggerDirection: -1 }}
         >
           <motion.div variants={layer} className="grid gap-3 lg:grid-cols-4">
-            <p className="text-landing-fog lg:order-last lg:self-center lg:pl-3">{copy.exploringLabel}</p>
+            <p className="text-landing-muted lg:order-last lg:self-center lg:pl-3">{copy.exploringLabel}</p>
             {copy.exploring.map((name) => (
-              <div key={name} className="rounded-2xl border border-dashed border-[#5C7267] p-[22px] text-[19px] text-landing-fog">{name}</div>
+              <div key={name} className="rounded-2xl border border-dashed border-landing-fog p-[22px] text-[19px] text-landing-muted">{name}</div>
             ))}
           </motion.div>
           <motion.div variants={layer} className="grid gap-3 lg:grid-cols-4">
             <p className="pt-3 lg:order-last lg:self-center lg:pl-3 lg:pt-0">{copy.availableLabel}</p>
             {copy.available.map((name) => (
-              <div key={name} className="rounded-2xl bg-landing-mint px-[22px] py-[26px] text-[21px] font-medium tracking-[-0.02em] text-landing-ink">{name}</div>
+              <div key={name} className="rounded-2xl border border-landing-edge bg-landing-card px-[22px] py-[26px] text-[21px] font-medium tracking-[-0.02em]">{name}</div>
             ))}
           </motion.div>
-          <motion.div variants={layer} className="flex flex-wrap items-baseline justify-between gap-x-10 gap-y-2.5 rounded-2xl bg-landing-green px-[26px] py-[30px]">
+          <motion.div variants={layer} className="flex flex-wrap items-baseline justify-between gap-x-10 gap-y-2.5 rounded-2xl bg-landing-ink px-[26px] py-[30px] text-landing-paper">
             <span className="text-[clamp(24px,2.6vw,34px)] font-semibold tracking-[-0.035em]">{copy.core}</span>
             <span className="text-lg">{copy.coreDetail}</span>
           </motion.div>
         </motion.div>
-
-        <Reveal className="mt-16 flex flex-wrap gap-x-10 gap-y-3.5 text-lg text-landing-fog">
-          <span className="text-white">{copy.industriesLabel}</span>
-          {copy.industries.map((name) => (
-            <span key={name}>{name}</span>
-          ))}
-        </Reveal>
       </div>
     </section>
   );

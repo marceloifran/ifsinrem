@@ -1,15 +1,17 @@
 const es = {
-  nav: { circuit: "Cómo funciona", evidence: "Evidencia", platform: "Plataforma", company: "Compañía" },
+  nav: { audience: "Para quién", circuit: "Cómo funciona", evidence: "Evidencia", opportunity: "Oportunidad", company: "Compañía" },
   navLabel: "Navegación principal",
   home: "IfsinRem, inicio",
   openMenu: "Abrir menú",
   closeMenu: "Cerrar menú",
+  toDark: "Pasar a modo oscuro",
+  toLight: "Pasar a modo claro",
   demoShort: "Solicitar demo",
   demo: "Solicitar una demo",
   hero: {
-    line1: "Lo que pasa en obra,",
-    line2: "queda registrado.",
-    text: "IfsinRem conecta el depósito, la obra y a cada trabajador. Cada entrega de EPP queda firmada, el stock se actualiza y la constancia se verifica con un QR.",
+    line1: "Cada casco entregado,",
+    line2: "firmado y verificable.",
+    text: "IfsinRem es software para mineras, constructoras y plantas industriales. Registra los elementos de protección personal (EPP) que recibe cada trabajador y muestra cuánto stock queda en cada sede.",
     secondary: "Ver el circuito",
   },
   stage: {
@@ -39,7 +41,28 @@ const es = {
   press: "La historia, en los medios",
   pressIproup: "Nota en iProUP",
   claim:
-    "Hoy una entrega deja un papel en una carpeta, una planilla sin actualizar y un mensaje de WhatsApp. Cuando alguien pregunta qué se entregó, dónde está y quién lo recibió, hay que salir a buscarlo.",
+    "Hoy una entrega deja un papel en una carpeta, una planilla sin actualizar y un mensaje de WhatsApp. Cuando alguien pregunta quién recibió qué, hay que salir a buscarlo.",
+  gather: {
+    label: "Tres rastros sueltos se convierten en un solo registro",
+    traces: [
+      { kind: "Papel en una carpeta", detail: "Firmado, sin escanear" },
+      { kind: "Planilla de stock", detail: "Actualizada hace 9 días" },
+      { kind: "Mensaje de WhatsApp", detail: "“Ya le di el casco a Lucía”" },
+    ],
+    record: "Un solo registro",
+    recordLines: ["Lucía Fernández", "Casco de seguridad, 1", "Obra Norte, 02 nov 2026"],
+    signed: "Firmado",
+  },
+  audience: {
+    title: "Para empresas con gente en más de un lugar.",
+    text: "Tres personas hacen la misma pregunta de tres maneras. Hoy cada una la responde con su propia planilla.",
+    roles: [
+      { role: "Seguridad e Higiene", question: "¿Qué recibió esta persona y cuándo?", answer: "El historial de cada trabajador, con su firma y la constancia." },
+      { role: "Depósito y pañol", question: "¿Cuánto queda en cada obra?", answer: "El stock por sede, que baja solo con cada entrega." },
+      { role: "Operaciones", question: "¿Llegó lo que despachamos?", answer: "Cada envío con su QR, y las diferencias anotadas al recibir." },
+    ],
+    industries: ["Minería", "Construcción", "Petróleo, gas y energía", "Agroindustria", "Manufactura"],
+  },
   circuit: {
     title: "Un casco, del depósito a las manos de quien lo usa.",
     steps: [
@@ -75,17 +98,29 @@ const es = {
     mismatch: "No coincide con lo firmado",
     restore: "Restaurar",
   },
+  opportunity: {
+    title: "Una constancia por cada trabajador.",
+    text: "En Argentina, la Resolución SRT 299/11 pide a los empleadores registrar la entrega de ropa de trabajo y EPP en un formulario por persona.",
+    source: "Leer la resolución",
+    figure: 9374577,
+    figureLabel: "trabajadores en empresas y organismos cubiertos por el sistema de riesgos del trabajo en Argentina.",
+    figureNote: "SRT, septiembre de 2026. Es el total del sistema, no una estimación de nuestro mercado.",
+    reasons: [
+      { title: "Es obligatorio", text: "No hay que convencer a nadie de que el registro hace falta. Ya tiene que existir." },
+      { title: "Se repite", text: "Los guantes se gastan, los cascos vencen y entra gente nueva. Cada entrega vuelve a usar el sistema." },
+      { title: "Se extiende", text: "Una empresa puede empezar por una obra y sumar las demás sin cambiar de herramienta." },
+    ],
+    investor: "Hablar como inversor",
+  },
   platform: {
     title: "Empezamos por el EPP. No terminamos ahí.",
-    text: "Es una entrega obligatoria, frecuente y con firma. Resolverla bien deja lista la base para todo lo demás que se mueve en una operación.",
+    text: "Cada entrega ya registra persona, lugar, artículo y firma. Esa misma base sirve para lo demás que se mueve en una operación.",
     exploringLabel: "En evaluación, todavía no disponible",
     exploring: ["Inspecciones", "Activos y equipos", "Integraciones"],
     availableLabel: "Disponible hoy",
     available: ["Entregas de EPP", "Inventario por sede", "Transferencias con QR"],
     core: "Un registro común",
     coreDetail: "Personas, lugares, artículos, movimientos y evidencia",
-    industriesLabel: "Para operaciones repartidas en varios lugares:",
-    industries: ["Minería", "Construcción", "Petróleo, gas y energía", "Agroindustria", "Manufactura"],
   },
   company: {
     title: "Nació en General Güemes, Salta.",
@@ -98,17 +133,19 @@ const es = {
 export type LandingCopy = typeof es;
 
 const en: LandingCopy = {
-  nav: { circuit: "How it works", evidence: "Evidence", platform: "Platform", company: "Company" },
+  nav: { audience: "Who it's for", circuit: "How it works", evidence: "Evidence", opportunity: "Opportunity", company: "Company" },
   navLabel: "Main navigation",
   home: "IfsinRem, home",
   openMenu: "Open menu",
   closeMenu: "Close menu",
+  toDark: "Switch to dark mode",
+  toLight: "Switch to light mode",
   demoShort: "Request demo",
   demo: "Request a demo",
   hero: {
-    line1: "What happens on site",
-    line2: "stays on record.",
-    text: "IfsinRem connects the warehouse, the worksite and every worker. Each PPE delivery is signed, stock updates and the record can be verified with a QR code.",
+    line1: "Every helmet handed out,",
+    line2: "signed and verifiable.",
+    text: "IfsinRem is software for mining companies, builders and industrial plants. It records the personal protective equipment (PPE) each worker receives and shows how much stock is left at every site.",
     secondary: "See the workflow",
   },
   stage: {
@@ -138,7 +175,28 @@ const en: LandingCopy = {
   press: "Our story in the press",
   pressIproup: "iProUP article",
   claim:
-    "Today a delivery leaves a paper in a folder, an outdated spreadsheet and a WhatsApp message. When someone asks what was delivered, where it is and who received it, somebody has to go and look for it.",
+    "Today a delivery leaves a paper in a folder, an outdated spreadsheet and a WhatsApp message. When someone asks who received what, somebody has to go and look for it.",
+  gather: {
+    label: "Three loose traces become a single record",
+    traces: [
+      { kind: "Paper in a folder", detail: "Signed, never scanned" },
+      { kind: "Stock spreadsheet", detail: "Updated 9 days ago" },
+      { kind: "WhatsApp message", detail: "“I gave Lucía her helmet”" },
+    ],
+    record: "One record",
+    recordLines: ["Lucía Fernández", "Safety helmet, 1", "North Site, Nov 2, 2026"],
+    signed: "Signed",
+  },
+  audience: {
+    title: "For companies with people in more than one place.",
+    text: "Three people ask the same question in three ways. Today each one answers it with their own spreadsheet.",
+    roles: [
+      { role: "Health and safety", question: "What did this person receive, and when?", answer: "Each worker's history, with their signature and the record." },
+      { role: "Warehouse and tool room", question: "How much is left at each site?", answer: "Stock by site, which drops on its own with every delivery." },
+      { role: "Operations", question: "Did what we shipped arrive?", answer: "Every shipment with its QR, and differences noted on receipt." },
+    ],
+    industries: ["Mining", "Construction", "Oil, gas and energy", "Agribusiness", "Manufacturing"],
+  },
   circuit: {
     title: "One helmet, from the warehouse to the person who wears it.",
     steps: [
@@ -174,17 +232,29 @@ const en: LandingCopy = {
     mismatch: "Does not match what was signed",
     restore: "Restore",
   },
+  opportunity: {
+    title: "One record for every worker.",
+    text: "In Argentina, Resolution SRT 299/11 asks employers to record the delivery of workwear and PPE on one form per person.",
+    source: "Read the resolution (Spanish)",
+    figure: 9374577,
+    figureLabel: "workers at companies and public bodies covered by Argentina's occupational risk system.",
+    figureNote: "SRT, September 2026. This is the whole system, not an estimate of our market.",
+    reasons: [
+      { title: "It is mandatory", text: "Nobody has to be convinced the record is needed. It already has to exist." },
+      { title: "It repeats", text: "Gloves wear out, helmets expire and new people join. Every delivery uses the system again." },
+      { title: "It expands", text: "A company can start with one site and add the rest without changing tools." },
+    ],
+    investor: "Talk to us as an investor",
+  },
   platform: {
     title: "We start with PPE. We don't stop there.",
-    text: "It is a mandatory, frequent, signed delivery. Getting it right lays the groundwork for everything else that moves in an operation.",
+    text: "Every delivery already records a person, a place, an item and a signature. That same base works for everything else that moves in an operation.",
     exploringLabel: "Under evaluation, not available yet",
     exploring: ["Inspections", "Assets and equipment", "Integrations"],
     availableLabel: "Available today",
     available: ["PPE deliveries", "Inventory by site", "QR transfers"],
     core: "One shared record",
     coreDetail: "People, places, items, movements and evidence",
-    industriesLabel: "For operations spread across several places:",
-    industries: ["Mining", "Construction", "Oil, gas and energy", "Agribusiness", "Manufacturing"],
   },
   company: {
     title: "Born in General Güemes, Salta.",

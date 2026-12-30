@@ -1,51 +1,80 @@
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
 import { Check, HardHat } from "lucide-react";
-import { EASE_OUT, QrCode, Reveal, Signature } from "./shared";
+import { EASE_OUT, QrCode, RevealHeading, Signature, useMediaQuery } from "./shared";
 import type { LandingCopy } from "./copy";
 
 const STEP_MS = 4200;
-const SPRING = { type: "spring", stiffness: 90, damping: 16 } as const;
+const SPRING = { stiffness: 120, damping: 22 };
 
-/** Recorrido depósito, despacho, recepción y entrega. Avanza solo hasta que alguien elige una etapa. */
+/**
+ * Recorrido depósito, despacho, recepción y entrega.
+ * En escritorio la sección queda fija y el scroll mueve el casco; en celular avanza sola hasta que alguien elige una etapa.
+ */
 export function CircuitSection({ copy, signatureAlt, qrAlt }: { copy: LandingCopy["circuit"]; signatureAlt: string; qrAlt: string }) {
   const ref = useRef<HTMLElement>(null);
   const inView = useInView(ref, { amount: 0.4 });
   const reduceMotion = useReducedMotion();
+  const roomToPin = useMediaQuery("(min-width: 1024px) and (min-height: 700px)");
+  const pinned = roomToPin && !reduceMotion;
   const [step, setStep] = useState(0);
   const [touched, setTouched] = useState(false);
+  const count = copy.steps.length;
   const current = copy.steps[step];
 
-  useEffect(() => {
-    if (!inView || touched || reduceMotion) return;
-    const timer = window.setTimeout(() => setStep((value) => (value + 1) % copy.steps.length), STEP_MS);
-    return () => window.clearTimeout(timer);
-  }, [copy.steps.length, inView, reduceMotion, step, touched]);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  const line = useSpring(0, SPRING);
+  const helmetLeft = useTransform(line, (value) => `${value * 100}%`);
 
-  const progress = step / (copy.steps.length - 1);
+  useMotionValueEvent(scrollYProgress, "change", (value) => {
+    if (!pinned) return;
+    setStep(Math.min(count - 1, Math.floor(value * count)));
+    line.set(Math.min(1, Math.max(0, (value * count - 0.5) / (count - 1))));
+  });
+
+  useEffect(() => {
+    if (pinned) return;
+    if (reduceMotion) line.jump(step / (count - 1));
+    else line.set(step / (count - 1));
+  }, [count, line, pinned, reduceMotion, step]);
+
+  useEffect(() => {
+    if (!inView || touched || reduceMotion || pinned) return;
+    const timer = window.setTimeout(() => setStep((value) => (value + 1) % count), STEP_MS);
+    return () => window.clearTimeout(timer);
+  }, [count, inView, pinned, reduceMotion, step, touched]);
+
+  const goTo = (index: number) => {
+    const section = ref.current;
+    if (!pinned || !section) {
+      setTouched(true);
+      setStep(index);
+      return;
+    }
+    const top = section.getBoundingClientRect().top + window.scrollY;
+    const travel = section.offsetHeight - window.innerHeight;
+    window.scrollTo({ top: top + ((index + 0.5) / count) * travel, behavior: "smooth" });
+  };
 
   return (
-    <section id="circuito" ref={ref} className="scroll-mt-16 bg-landing-mist py-[88px] lg:py-[104px]">
-      <div className="mx-auto max-w-[1240px] px-6">
-        <Reveal>
-          <h2 className="max-w-[860px] text-balance text-[clamp(36px,5vw,68px)] font-semibold leading-[1.02] tracking-[-0.05em]">
-            {copy.title}
-          </h2>
-        </Reveal>
+    <section
+      id="circuito"
+      ref={ref}
+      className={`bg-landing-mist ${pinned ? "h-[340vh]" : "scroll-mt-16 py-[88px] lg:py-[104px]"}`}
+    >
+      <div className={`mx-auto max-w-[1240px] px-6 ${pinned ? "sticky top-0 flex h-screen flex-col justify-center pt-16" : ""}`}>
+        <RevealHeading
+          className={`max-w-[860px] text-balance font-semibold leading-[1.02] tracking-[-0.05em] ${pinned ? "text-[clamp(38px,6.4vh,64px)]" : "text-[clamp(36px,5vw,68px)]"}`}
+        >
+          {copy.title}
+        </RevealHeading>
 
-        <div className="relative mt-12">
-          <div aria-hidden="true" className="absolute left-[12.5%] right-[12.5%] top-[21px] h-0.5 bg-[#C3D2CA]">
+        <div className={`relative ${pinned ? "mt-[4.5vh]" : "mt-12"}`}>
+          <div aria-hidden="true" className="absolute left-[12.5%] right-[12.5%] top-[21px] h-0.5 bg-landing-edge">
+            <motion.div className="h-0.5 origin-left bg-landing-ink" style={{ scaleX: line }} />
             <motion.div
-              className="h-0.5 origin-left bg-landing-green"
-              initial={false}
-              animate={{ scaleX: progress }}
-              transition={reduceMotion ? { duration: 0 } : SPRING}
-            />
-            <motion.div
-              className="pointer-events-none absolute -top-[21px] z-10 -ml-[22px] grid h-11 w-11 place-items-center rounded-[13px] bg-landing-green text-white"
-              initial={false}
-              animate={{ left: `${progress * 100}%` }}
-              transition={reduceMotion ? { duration: 0 } : SPRING}
+              className={`pointer-events-none absolute -top-[21px] z-10 -ml-[22px] grid h-11 w-11 place-items-center rounded-[13px] transition-colors duration-500 ${step === count - 1 ? "bg-landing-green text-landing-ongreen" : "bg-landing-ink text-landing-paper"}`}
+              style={{ left: helmetLeft }}
             >
               <HardHat className="h-6 w-6" />
             </motion.div>
@@ -56,20 +85,17 @@ export function CircuitSection({ copy, signatureAlt, qrAlt }: { copy: LandingCop
                 key={label}
                 type="button"
                 aria-pressed={i === step}
-                onClick={() => {
-                  setTouched(true);
-                  setStep(i);
-                }}
-                className={`flex flex-col items-center gap-3.5 rounded-xl px-1 text-[13px] tracking-[-0.02em] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-landing-green sm:text-lg ${i === step ? "font-semibold" : "text-landing-muted"}`}
+                onClick={() => goTo(i)}
+                className={`flex flex-col items-center gap-3.5 rounded-xl px-1 text-[13px] tracking-[-0.02em] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-landing-ink sm:text-lg ${i === step ? "font-semibold" : "text-landing-muted"}`}
               >
-                <span className={`m-[15px] h-3.5 w-3.5 rounded-full transition-colors duration-300 ${i <= step ? "bg-landing-green" : "bg-landing-fog"}`} />
+                <span className={`m-[15px] h-3.5 w-3.5 rounded-full transition-colors duration-300 ${i <= step ? "bg-landing-ink" : "bg-landing-fog"}`} />
                 {label}
               </button>
             ))}
           </div>
         </div>
 
-        <div className="mt-12 grid min-h-[380px] items-center rounded-3xl bg-white p-6 lg:p-14">
+        <div className={`grid items-center rounded-3xl bg-landing-card p-6 ${pinned ? "mt-[4vh] min-h-[340px] px-14 py-8" : "mt-12 min-h-[380px] lg:p-14"}`}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={step}
@@ -94,7 +120,7 @@ export function CircuitSection({ copy, signatureAlt, qrAlt }: { copy: LandingCop
                         </div>
                         <div className="mt-2.5 h-2 rounded bg-landing-line/70">
                           <motion.div
-                            className={`h-2 origin-left rounded ${low ? "bg-[#B4530A]" : "bg-landing-green"}`}
+                            className={`h-2 origin-left rounded ${low ? "bg-landing-warn" : "bg-landing-ink"}`}
                             style={{ width: `${share}%` }}
                             initial={{ scaleX: 0 }}
                             animate={{ scaleX: 1 }}
@@ -113,18 +139,18 @@ export function CircuitSection({ copy, signatureAlt, qrAlt }: { copy: LandingCop
                       <span className="font-mono text-2xl tracking-tight">TRF-7890</span>
                       <span>{copy.route}</span>
                       <span>{copy.load}</span>
-                      <span className="font-medium text-landing-green">{copy.inTransit}</span>
+                      <span className="font-medium">{copy.inTransit}</span>
                     </div>
                   </div>
                 )}
                 {step === 2 && (
                   <div className="flex flex-wrap items-center gap-7">
-                    <div className="relative rounded-[22px] bg-landing-ink p-6 text-white">
+                    <div className="relative rounded-[22px] bg-[#101312] p-6 text-[#F0F3F1] dark:bg-[#050706]">
                       <QrCode label={qrAlt} className="h-32 w-32" />
                       {!reduceMotion && (
                         <motion.span
                           aria-hidden="true"
-                          className="absolute inset-x-3.5 top-6 h-[3px] rounded bg-landing-bright"
+                          className="absolute inset-x-3.5 top-6 h-[3px] rounded bg-[#62C999]"
                           animate={{ y: [0, 125, 0] }}
                           transition={{ duration: 1.8, ease: "easeInOut", repeat: 1 }}
                         />

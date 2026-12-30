@@ -14,7 +14,7 @@ export function ClaimSection({ text }: { text: string }) {
   const words = text.split(" ");
 
   return (
-    <section id="problema" className="mx-auto max-w-[1240px] scroll-mt-20 px-6 py-24 lg:py-40">
+    <section id="problema" className="mx-auto max-w-[1240px] scroll-mt-20 px-6 pb-10 pt-24 lg:pt-40">
       <p
         ref={ref}
         className="relative text-pretty text-[clamp(30px,4.7vw,66px)] font-medium leading-[1.1] tracking-[-0.045em]"

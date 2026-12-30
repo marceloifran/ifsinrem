@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { QR_PATH, QR_SIZE } from "./qrPath";
 
@@ -28,6 +28,48 @@ export function Reveal({
       {children}
     </motion.div>
   );
+}
+
+const headingContainer = { hidden: {}, visible: { transition: { staggerChildren: 0.045 } } };
+const headingWord = {
+  hidden: { y: "110%" },
+  visible: { y: "0%", transition: { duration: 0.95, ease: EASE_OUT } },
+};
+
+/** Título de sección: cada palabra sube desde su propia línea al entrar en pantalla. */
+export function RevealHeading({ children, className }: { children: string; className?: string }) {
+  return (
+    <motion.h2
+      key={children} // al cambiar de idioma el título se vuelve a montar y se anima de nuevo
+      className={className}
+      variants={headingContainer}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, amount: 0.4 }}
+    >
+      {children.split(" ").map((word, i) => (
+        <span key={`${i}-${word}`}>
+          <span className="-mb-[.16em] inline-block overflow-hidden pb-[.16em] pr-[.04em] -mr-[.04em] align-bottom">
+            <motion.span className="inline-block" variants={headingWord}>
+              {word}
+            </motion.span>
+          </span>{" "}
+        </span>
+      ))}
+    </motion.h2>
+  );
+}
+
+export function useMediaQuery(query: string) {
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const update = () => setMatches(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, [query]);
+  return matches;
 }
 
 /** Firma que se dibuja cuando `drawn` pasa a true. */
