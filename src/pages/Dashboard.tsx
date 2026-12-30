@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 import AppLayout from "@/components/AppLayout";
 import {
   Button as HeroButton,
@@ -83,6 +84,23 @@ export default function Dashboard() {
   const { user, profile, isAdmin, signOut, isLoading: authLoading } = useAuth();
   const { t, language } = useLanguage();
   const companyId = profile?.company_id;
+
+  // Typography scale: 12 steps (12px to 48px)
+  const typeScale = {
+    xs: "text-xs",      // 12px
+    sm: "text-sm",      // 14px
+    base: "text-base",  // 16px
+    lg: "text-lg",      // 18px
+    xl: "text-xl",      // 20px
+    "2xl": "text-2xl",  // 24px
+    "3xl": "text-3xl",  // 30px
+    "4xl": "text-4xl",  // 36px
+    "5xl": "text-5xl",  // 48px
+  };
+
+  // Glass effect classes
+  const glass = "bg-white/5 backdrop-blur-md border border-white/10 shadow-sm";
+  const glassStrong = "bg-white/10 backdrop-blur-lg border border-white/10 shadow-md";
 
   // React Query queries (EPP Module)
   const { data: employees = [], isLoading: loadingEmployees } = useEmployees(companyId);
@@ -310,51 +328,43 @@ export default function Dashboard() {
 
   return (
     <AppLayout>
-      <div className="container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        {/* Top Header & Operational Welcome Bar */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2 border-b border-border/60">
+      <div className="container max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        {/* Header */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-white/10">
           <div>
-            <div className="flex items-center gap-2 mb-1.5">
-              <Chip size="sm" variant="flat" color="success" startContent={<ShieldCheck className="w-3.5 h-3.5" />}>
-                {t('dash.platformActive')}
-              </Chip>
-              <span className="text-xs text-muted-foreground">
-                {profile?.company_name ? `· ${profile.company_name}` : ""}
+            <div className="flex items-center gap-2 mb-1">
+              <span className={typeScale.xs + " text-slate-400 uppercase tracking-wider"}>
+                {profile?.company_name || "Dashboard"}
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+            <h1 className={typeScale["3xl"] + " font-bold text-white tracking-tight"}>
               {t('dash.commandCenter')}
             </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+            <p className={typeScale.sm + " text-slate-400 mt-1"}>
               {t('dash.commandDesc')}
             </p>
           </div>
 
-          {/* Quick Action Shortcuts */}
-          <div className="flex flex-wrap items-center gap-2.5">
+          {/* Quick Actions */}
+          <div className="flex flex-wrap items-center gap-2">
             <HeroButton
               onPress={() => setIsNewTransferOpen(true)}
-              color="success"
+              className={glass + " text-white hover:bg-white/10 font-semibold text-sm h-10 px-4 rounded-xl"}
               startContent={<Truck className="w-4 h-4" />}
-              className="font-semibold text-xs sm:text-sm h-10 px-4 rounded-xl"
             >
               {t('dash.newDispatch')}
             </HeroButton>
-
             <HeroButton
-              variant="bordered"
               onPress={() => navigate("/recepcion")}
+              className={glass + " text-white hover:bg-white/10 font-semibold text-sm h-10 px-4 rounded-xl"}
               startContent={<QrCode className="w-4 h-4" />}
-              className="font-semibold text-xs sm:text-sm h-10 px-3.5 rounded-xl"
             >
               {t('dash.qrReception')}
             </HeroButton>
-
             <HeroButton
-              variant="light"
               onPress={() => setShowDeliveryDialog(true)}
-              startContent={<FileSignature className="w-4 h-4 text-emerald-500" />}
-              className="font-medium text-xs sm:text-sm h-10 px-3.5 rounded-xl"
+              className={glass + " text-white hover:bg-white/10 font-semibold text-sm h-10 px-4 rounded-xl"}
+              startContent={<FileSignature className="w-4 h-4 text-[#7cc7a1]" />}
             >
               {t('dash.deliverEPP299')}
             </HeroButton>
@@ -587,6 +597,37 @@ export default function Dashboard() {
             </CardBody>
           </Card>
         </div>
+
+        {/* Clients Section with scroll animations */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-40px" }}
+          transition={{ duration: 0.6 }}
+          className="border border-white/10 bg-white/5 backdrop-blur-md rounded-2xl p-6"
+        >
+          <h3 className="text-lg font-bold text-white mb-4">Clientes</h3>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {[
+              { name: "BMI", label: "Bussiness Management International" },
+              { name: "SACDE", label: "SACDE" },
+              { name: "Munchteck", label: "Metalurgia" },
+              { name: "Posco Arg", label: "Posco Argentina" },
+            ].map((client, i) => (
+              <motion.div
+                key={client.name}
+                initial={{ opacity: 0, y: 10 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-40px" }}
+                transition={{ delay: i * 0.1 }}
+                className="border border-white/10 bg-white/5 rounded-xl p-4 flex flex-col items-center justify-center hover:bg-white/10 transition-colors"
+              >
+                <span className="text-white font-bold text-lg tracking-tight">{client.name}</span>
+                <span className="text-slate-400 text-xs mt-1">{client.label}</span>
+              </motion.div>
+            ))}
+          </div>
+        </motion.div>
 
         {/* Main Dashboard Layout: 2 Columns */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
