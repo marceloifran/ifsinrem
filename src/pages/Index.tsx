@@ -1197,8 +1197,8 @@ export default function Index() {
       ];
 
   return (
-    <div className="landing-page min-h-screen overflow-x-hidden bg-[#04100b] text-slate-100">
-      <header className="sticky top-0 z-50 border-b border-white/10 bg-[#04100b]/85 backdrop-blur-md">
+    <div className="landing-page min-h-screen overflow-x-hidden bg-black text-slate-100">
+      <header className="sticky top-0 z-50 border-b border-white/10 bg-black/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link to="/" className="flex items-center gap-2.5" aria-label="IfsinRem, inicio">
             <img src="/logo.png" alt="" className="h-9 w-9 rounded-xl shadow-lg shadow-emerald-500/20 ring-1 ring-white/10" />
@@ -1285,7 +1285,7 @@ export default function Index() {
       </header>
 
       <main>
-        <section className="relative isolate overflow-hidden bg-[#05130d]">
+        <section className="relative isolate overflow-hidden bg-black">
           {/* Ambient green glows */}
           <div className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-[#7cc7a1]/15 blur-[140px]" />
           <div className="pointer-events-none absolute top-32 -right-48 h-[460px] w-[460px] rounded-full bg-[#1f5c46]/20 blur-[130px]" />
@@ -1434,7 +1434,7 @@ export default function Index() {
         </section>
 
         {/* Marquee strip */}
-        <div className="relative overflow-hidden border-y border-white/10 bg-[#071a12] py-5">
+        <div className="relative overflow-hidden border-y border-white/10 bg-black py-5">
           <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-[#071a12] to-transparent" />
           <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-[#071a12] to-transparent" />
           <div className="flex w-max animate-marquee">
@@ -1462,7 +1462,7 @@ export default function Index() {
           </div>
         </div>
 
-        <motion.section {...sectionReveal} id="problema" className="scroll-mt-20 border-y border-white/10 bg-[#071a12] py-20 sm:py-24">
+        <motion.section {...sectionReveal} id="problema" className="scroll-mt-20 border-y border-white/10 bg-black py-20 sm:py-24">
           <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[0.85fr_1.15fr] lg:items-start lg:px-8">
             <div className="max-w-lg">
               <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
@@ -1557,7 +1557,7 @@ export default function Index() {
           </div>
         </motion.section>
 
-        <motion.section {...sectionReveal} id="plataforma" className="scroll-mt-20 bg-[#071a12] py-20 sm:py-24">
+        <motion.section {...sectionReveal} id="plataforma" className="scroll-mt-20 bg-black py-20 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-14 max-w-2xl">
               <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
@@ -1671,7 +1671,7 @@ export default function Index() {
           </div>
         </motion.section>
 
-        <motion.section {...sectionReveal} id="como-funciona" className="scroll-mt-20 border-y border-white/10 bg-[#071a12] py-20 sm:py-24">
+        <motion.section {...sectionReveal} id="como-funciona" className="scroll-mt-20 border-y border-white/10 bg-black py-20 sm:py-24">
           <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:px-8">
             <div className="max-w-lg">
               <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
@@ -1753,7 +1753,7 @@ export default function Index() {
           </div>
         </motion.section>
 
-        <motion.section {...sectionReveal} id="sectores" className="scroll-mt-20 border-y border-white/10 bg-[#071a12] py-16 sm:py-20">
+        <motion.section {...sectionReveal} id="sectores" className="scroll-mt-20 border-y border-white/10 bg-black py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-8 max-w-2xl">
               <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
@@ -1834,7 +1834,7 @@ export default function Index() {
           </div>
         </motion.section>
 
-        <motion.section {...sectionReveal} id="experiencia" className="scroll-mt-20 border-y border-white/10 bg-[#071a12] py-20 sm:py-24">
+        <motion.section {...sectionReveal} id="experiencia" className="scroll-mt-20 border-y border-white/10 bg-black py-20 sm:py-24">
           <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[0.85fr_1.15fr] lg:items-start lg:px-8">
             <div className="max-w-lg">
               <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
@@ -2092,7 +2092,7 @@ export default function Index() {
           </div>
         </motion.section>
 
-        <motion.section {...sectionReveal} id="agendar-demo" className="scroll-mt-20 relative isolate overflow-hidden border-t border-white/10 bg-[#0a2417] py-20 sm:py-28">
+        <motion.section {...sectionReveal} id="agendar-demo" className="scroll-mt-20 relative isolate overflow-hidden border-t border-white/10 bg-black py-20 sm:py-28">
           <div className="pointer-events-none absolute -top-24 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-[#7cc7a1]/15 blur-[130px]" />
           <div className="pointer-events-none absolute -bottom-24 right-0 h-[340px] w-[340px] rounded-full bg-[#1f5c46]/20 blur-[120px]" />
           <div

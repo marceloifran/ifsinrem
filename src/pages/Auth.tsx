@@ -205,70 +205,46 @@ const Auth = () => {
         <LanguageSelector />
       </div>
 
-      <div className="hidden lg:flex lg:w-1/2 bg-[#09130f] p-12 flex-col justify-between relative overflow-hidden border-r border-emerald-950/40">
-        {/* Ambient teal & leaf green glows */}
-        <div className="pointer-events-none absolute -top-40 -left-40 h-[450px] w-[450px] rounded-full bg-[#1f5c46]/15 blur-[120px]" />
-        <div className="pointer-events-none absolute -bottom-40 -right-40 h-[450px] w-[450px] rounded-full bg-[#7cc7a1]/15 blur-[120px]" />
+      <div className="hidden lg:flex lg:w-1/2 bg-black p-12 flex-col justify-between relative overflow-hidden border-r border-white/10">
+        {/* Subtle green glow */}
+        <div className="pointer-events-none absolute -top-40 -left-40 h-[450px] w-[450px] rounded-full bg-[#1f5c46]/10 blur-[120px]" />
 
         <div className="relative z-10">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl overflow-hidden shadow-md border border-emerald-500/30 flex items-center justify-center bg-slate-950/80">
+            <div className="h-10 w-10 rounded-xl overflow-hidden shadow-sm border border-white/10 flex items-center justify-center bg-black">
               <img src="/logo.png" alt="Logo" className="h-full w-full object-cover rounded-xl" />
             </div>
-            <span className="text-xl font-bold text-white tracking-tight">ifsin<span className="bg-gradient-to-r from-[#1f5c46] to-[#7cc7a1] bg-clip-text text-transparent font-extrabold">rem</span></span>
+            <span className="text-xl font-bold text-white tracking-tight">ifsin<span className="text-[#7cc7a1] font-extrabold">rem</span></span>
           </div>
         </div>
 
         <div className="relative z-10 space-y-6 max-w-lg">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#7cc7a1]/30 bg-[#7cc7a1]/10 px-3.5 py-1 text-xs font-bold text-[#7cc7a1] uppercase tracking-widest">
-            <Sparkles size={11} className="text-[#7cc7a1]" />
-            {t('auth.badge')}
-          </div>
-          <h1 className="text-5xl font-black text-white leading-[1.1] tracking-tight">
+          <h1 className="text-5xl font-bold text-white leading-[1.1] tracking-tight">
             {t('auth.heroTitle')}
           </h1>
-          <p className="text-slate-400 text-lg leading-relaxed font-medium">
+          <p className="text-slate-400 text-lg leading-relaxed">
             {t('auth.heroDesc')}
           </p>
         </div>
 
-        {/* Feature widgets */}
-        <div className="relative z-10 space-y-4 max-w-md">
-          <div className="flex items-start gap-4 bg-slate-950/45 border border-slate-900 rounded-2xl p-4 hover:border-slate-800/80 transition-all">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center flex-shrink-0">
-              <FileSignature className="w-5 h-5 text-emerald-400" />
+        {/* Simple feature list without widgets */}
+        <div className="relative z-10 space-y-2 max-w-md">
+          {[
+            t('auth.feat1Title'),
+            t('auth.feat2Title'),
+            t('auth.feat3Title'),
+          ].map((item) => (
+            <div key={item} className="flex items-center gap-3 text-sm text-slate-300">
+              <div className="h-1.5 w-1.5 rounded-full bg-[#2e7d4f]" />
+              {item}
             </div>
-            <div>
-              <h3 className="font-bold text-white text-sm">{t('auth.feat1Title')}</h3>
-              <p className="text-slate-400 text-xs mt-0.5">{t('auth.feat1Desc')}</p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-4 bg-slate-950/45 border border-slate-900 rounded-2xl p-4 hover:border-slate-800/80 transition-all">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center flex-shrink-0">
-              <Mic className="w-5 h-5 text-emerald-400" />
-            </div>
-            <div>
-              <h3 className="font-bold text-white text-sm">{t('auth.feat2Title')}</h3>
-              <p className="text-slate-400 text-xs mt-0.5">{t('auth.feat2Desc')}</p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-4 bg-slate-950/45 border border-slate-900 rounded-2xl p-4 hover:border-slate-800/80 transition-all">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center flex-shrink-0">
-              <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-            </div>
-            <div>
-              <h3 className="font-bold text-white text-sm">{t('auth.feat3Title')}</h3>
-              <p className="text-slate-400 text-xs mt-0.5">{t('auth.feat3Desc')}</p>
-            </div>
-          </div>
+          ))}
         </div>
       </div>
 
       {/* Right side - Form */}
       <div className="flex-1 flex items-center justify-center p-6 sm:p-12 relative z-10">
-        <div className="w-full max-w-md bg-[#1b211d] border border-slate-700 rounded-3xl p-8 shadow-xl relative overflow-hidden">
+        <div className="w-full max-w-md bg-black border border-white/10 rounded-2xl p-8 shadow-2xl relative overflow-hidden">
 
           <div className="lg:hidden flex items-center gap-2 mb-8 justify-center">
             <div className="h-8 w-8 rounded-lg overflow-hidden shadow-md border border-emerald-500/30 flex items-center justify-center bg-slate-950/80">
@@ -278,21 +254,17 @@ const Auth = () => {
           </div>
 
           <div className="text-center mb-6">
-            <div className="inline-flex items-center gap-1.5 bg-emerald-500/10 text-emerald-400 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-3 font-sans">
-              <Shield className="w-3.5 h-3.5" />
-              {t('auth.secureAccess')}
-            </div>
-            <h2 className="text-2xl font-black text-white">
-              {viewMode === 'login' 
-                ? t('auth.welcomeBack') 
-                : viewMode === 'signup' 
+            <h2 className="text-2xl font-bold text-white">
+              {viewMode === 'login'
+                ? t('auth.welcomeBack')
+                : viewMode === 'signup'
                   ? (isInvitedSignup ? t('auth.registerCompany') : t('auth.restrictedTitle'))
                   : viewMode === 'forgot'
                     ? t('auth.recoverPassword')
                     : t('auth.newPassword')
               }
             </h2>
-            <p className="text-slate-400 text-xs mt-1 leading-relaxed font-sans font-medium">
+            <p className="text-slate-400 text-xs mt-1 leading-relaxed">
               {viewMode === 'login'
                 ? t('auth.subLogin')
                 : viewMode === 'signup'
