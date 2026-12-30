@@ -41,10 +41,10 @@ const iproupUrl =
   "https://www.iproup.com/startups/71259-startup-saltena-digitaliza-entregas-de-elementos-de-seguridad-y-se-expande-por-el-mundo";
 
 const sectionReveal = {
-  initial: { opacity: 0, y: 36 },
+  initial: { opacity: 0, y: 48 },
   whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, margin: "-80px" },
-  transition: { duration: 0.65, ease: "easeOut" as const },
+  viewport: { once: true, margin: "-100px" },
+  transition: { duration: 0.8, ease: "easeOut" as const },
 };
 
 function ProductPreview({ language }: { language: "es" | "en" }) {
