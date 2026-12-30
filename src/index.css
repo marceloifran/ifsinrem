@@ -149,40 +149,44 @@
   }
 }
 
+/* Landing: neutros en los dos modos. El verde queda reservado para lo firmado o confirmado. */
 .landing-page {
+  --landing-ink: 16 19 18;
+  --landing-paper: 251 251 250;
+  --landing-mist: 243 244 243;
+  --landing-stage: 234 236 234;
+  --landing-card: 255 255 255;
+  --landing-line: 223 226 224;
+  --landing-edge: 198 203 200;
+  --landing-fog: 160 168 164;
+  --landing-soft: 69 75 72;
+  --landing-muted: 94 101 98;
+  --landing-green: 11 107 71;
+  --landing-ongreen: 255 255 255;
+  --landing-warn: 154 72 8;
+  color-scheme: light;
   font-family: 'Geist Variable', 'Manrope', system-ui, sans-serif;
 }
 
-.landing-page h1,
-.landing-page .landing-heading {
-  font-family: 'Geist Variable', 'Manrope', system-ui, sans-serif;
-  font-weight: 600;
-  letter-spacing: -0.025em;
+.dark .landing-page {
+  --landing-ink: 240 243 241;
+  --landing-paper: 11 13 12;
+  --landing-mist: 16 19 18;
+  --landing-stage: 21 25 23;
+  --landing-card: 29 34 31;
+  --landing-line: 43 50 46;
+  --landing-edge: 66 76 71;
+  --landing-fog: 104 116 110;
+  --landing-soft: 188 196 192;
+  --landing-muted: 148 158 153;
+  --landing-green: 98 201 153;
+  --landing-ongreen: 9 20 15;
+  --landing-warn: 240 164 104;
+  color-scheme: dark;
 }
 
-.landing-page .product-screen {
-  font-family: 'Geist Variable', 'Manrope', system-ui, sans-serif;
-}
-
-.landing-page .product-screen h1,
-.landing-page .product-screen h2,
-.landing-page .product-screen h3 {
-  font-family: 'Geist Variable', 'Manrope', system-ui, sans-serif;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-/* Demo stage backdrops: pure black, no gradients */
-.demo-stage-flow {
-  background: #000000;
-}
-
-.demo-stage-epp {
-  background: #000000;
-}
-
-.demo-stage-sign {
-  background: #000000;
+.landing-page :is(h1, h2, h3) {
+  font-family: inherit;
 }
 
 @layer components {
@@ -393,6 +397,13 @@ html {
   stroke-dasharray: 1000;
   stroke-dashoffset: 1000;
   animation: draw-signature 3s ease-in-out infinite alternate;
+}
+
+/* Cambio de modo en la landing: el tema nuevo se abre desde el botón */
+.theme-reveal::view-transition-old(root),
+.theme-reveal::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 /* Reduce motion for accessibility */
