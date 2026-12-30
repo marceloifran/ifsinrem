@@ -92,42 +92,23 @@ const Header = ({ userName = "Usuario", onLogout, isAdmin = false, userPlan }: H
   const { t } = useLanguage();
 
   // If on SuperAdmin portal, hide normal user company navigation
+  // Simplified nav items - only essentials
   const navItems = isSuperAdminPage ? [] : [
-    ...(checkRolePermission(effectiveRole, "view_dashboard", companyId) ? [{
+    {
       path: '/dashboard',
       label: t('nav.dashboard'),
       icon: LayoutDashboard,
-    }] : []),
-    ...(checkRolePermission(effectiveRole, "view_locations", companyId) ? [{
-      path: '/ubicaciones',
-      label: t('nav.locations'),
-      icon: Building2,
-    }] : []),
-    ...(checkRolePermission(effectiveRole, "view_inventario", companyId) ? [{
+    },
+    {
       path: '/inventario',
       label: t('nav.inventory'),
       icon: Boxes,
-    }] : []),
-    ...(checkRolePermission(effectiveRole, "view_transfers", companyId) ? [{
+    },
+    {
       path: '/transferencias',
       label: t('nav.transfers'),
       icon: Truck,
-    }] : []),
-    ...(checkRolePermission(effectiveRole, "view_operarios", companyId) ? [{
-      path: '/operarios',
-      label: t('nav.employees'),
-      icon: Users,
-    }] : []),
-    ...(checkRolePermission(effectiveRole, "view_reportes", companyId) ? [{
-      path: '/reportes',
-      label: t('nav.reports'),
-      icon: BarChart3,
-    }] : []),
-    ...(isUserAdminOrOwner ? [{
-      path: '/usuarios',
-      label: t('nav.users'),
-      icon: Shield,
-    }] : []),
+    },
   ];
 
   return (
