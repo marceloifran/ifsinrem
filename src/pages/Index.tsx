@@ -277,7 +277,7 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
       {...sectionReveal}
       ref={sectionRef}
       id="demo-operativa"
-      className="demo-stage-flow scroll-mt-20 border-y border-white/10 py-16 sm:py-24"
+      className="demo-stage-flow scroll-mt-20 border-y border-white/10 py-8 sm:py-12"
       onPointerEnter={() => setIsPaused(true)}
       onPointerLeave={() => setIsPaused(false)}
       onFocus={() => setIsPaused(true)}
@@ -287,8 +287,8 @@ function OperationalFlowDemo({ language }: { language: "es" | "en" }) {
         }
       }}
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="rounded-[2rem] border border-white/10 bg-black/20 p-5 shadow-2xl shadow-black/40 backdrop-blur-sm sm:p-8 lg:p-12">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+        <div className="rounded-[2rem] border border-white/10 bg-black/20 p-4 shadow-2xl shadow-black/40 backdrop-blur-sm sm:p-6 lg:p-8">
         <div className="mb-10 max-w-2xl">
           <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
             {isEnglish ? "A look inside the platform" : "Un recorrido por la plataforma"}
@@ -611,10 +611,10 @@ function EppAutofillDemo({ language }: { language: "es" | "en" }) {
       {...sectionReveal}
       ref={sectionRef}
       id="demo-epp"
-      className="demo-stage-epp scroll-mt-20 border-b border-white/10 py-16 sm:py-24"
+      className="demo-stage-epp scroll-mt-20 border-b border-white/10 py-8 sm:py-12"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div className="rounded-[2rem] border border-white/10 bg-black/20 p-5 shadow-2xl shadow-black/40 backdrop-blur-sm sm:p-8 lg:p-12">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+      <div className="rounded-[2rem] border border-white/10 bg-black/20 p-4 shadow-2xl shadow-black/40 backdrop-blur-sm sm:p-6 lg:p-8">
       <div className="grid items-center gap-10 lg:grid-cols-[0.8fr_1.2fr]">
         <div className="max-w-lg">
           <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
@@ -790,10 +790,10 @@ function SignedDeliveryDemo({ language }: { language: "es" | "en" }) {
       {...sectionReveal}
       ref={sectionRef}
       id="demo-firma"
-      className="demo-stage-sign scroll-mt-20 border-b border-white/10 py-16 sm:py-24"
+      className="demo-stage-sign scroll-mt-20 border-b border-white/10 py-8 sm:py-12"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div className="rounded-[2rem] border border-white/10 bg-black/20 p-5 shadow-2xl shadow-black/40 backdrop-blur-sm sm:p-8 lg:p-12">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+      <div className="rounded-[2rem] border border-white/10 bg-black/20 p-4 shadow-2xl shadow-black/40 backdrop-blur-sm sm:p-6 lg:p-8">
       <div className="grid items-center gap-10 lg:grid-cols-[0.8fr_1.2fr]">
         <div className="max-w-lg lg:order-2">
           <p className="text-sm font-bold uppercase tracking-wider text-[#7cc7a1]">
