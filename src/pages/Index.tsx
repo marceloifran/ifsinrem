@@ -1313,15 +1313,9 @@ export default function Index() {
               className="landing-heading mx-auto max-w-4xl text-5xl leading-[1.04] tracking-tight text-white sm:text-6xl lg:text-7xl"
             >
               {isEnglish ? (
-                <>
-                  Operations have to work.{" "}
-                  <span className="text-[#7cc7a1]">Managing them shouldn't be another job.</span>
-                </>
+                <span className="text-[#7cc7a1]">Managing operations shouldn't be another job.</span>
               ) : (
-                <>
-                  La operación tiene que funcionar.{" "}
-                  <span className="text-[#7cc7a1]">Su gestión no debería ser otro trabajo.</span>
-                </>
+                <span className="text-[#7cc7a1]">Su gestión no debería ser otro trabajo.</span>
               )}
             </motion.h1>
             <motion.p

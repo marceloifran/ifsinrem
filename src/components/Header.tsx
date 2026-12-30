@@ -149,9 +149,8 @@ const Header = ({ userName = "Usuario", onLogout, isAdmin = false, userPlan }: H
           </div>
 
           {/* Desktop Navigation - Clean style */}
-          <div className="hidden sm:flex items-center gap-6">
+          <div className="hidden sm:flex items-center gap-5">
             {navItems.map((item) => {
-              const Icon = item.icon;
               const isActive = location.pathname === item.path;
 
               return (
@@ -159,14 +158,13 @@ const Header = ({ userName = "Usuario", onLogout, isAdmin = false, userPlan }: H
                   key={item.path}
                   onClick={() => navigate(item.path)}
                   className={`
-                    flex items-center gap-1.5 text-sm font-medium transition-colors
+                    text-sm font-medium transition-colors
                     ${isActive
                       ? "text-[#7cc7a1]"
                       : "text-slate-400 hover:text-white"
                     }
                   `}
                 >
-                  <Icon className="w-4 h-4" />
                   {item.label}
                 </button>
               );
