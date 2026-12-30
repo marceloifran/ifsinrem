@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 import AppLayout from "@/components/AppLayout";
 import {
   Button as HeroButton,
@@ -596,6 +597,37 @@ export default function Dashboard() {
             </CardBody>
           </Card>
         </div>
+
+        {/* Clients Section with scroll animations */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-40px" }}
+          transition={{ duration: 0.6 }}
+          className="border border-white/10 bg-white/5 backdrop-blur-md rounded-2xl p-6"
+        >
+          <h3 className="text-lg font-bold text-white mb-4">Clientes</h3>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {[
+              { name: "BMI", label: "Bussiness Management International" },
+              { name: "SACDE", label: "SACDE" },
+              { name: "Munchteck", label: "Metalurgia" },
+              { name: "Posco Arg", label: "Posco Argentina" },
+            ].map((client, i) => (
+              <motion.div
+                key={client.name}
+                initial={{ opacity: 0, y: 10 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-40px" }}
+                transition={{ delay: i * 0.1 }}
+                className="border border-white/10 bg-white/5 rounded-xl p-4 flex flex-col items-center justify-center hover:bg-white/10 transition-colors"
+              >
+                <span className="text-white font-bold text-lg tracking-tight">{client.name}</span>
+                <span className="text-slate-400 text-xs mt-1">{client.label}</span>
+              </motion.div>
+            ))}
+          </div>
+        </motion.div>
 
         {/* Main Dashboard Layout: 2 Columns */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
