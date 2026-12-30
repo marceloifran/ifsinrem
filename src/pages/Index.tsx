@@ -144,13 +144,10 @@ function ProductPreview({ language }: { language: "es" | "en" }) {
             </div>
 
             <div className="mt-4 rounded-xl border border-emerald-500/20 bg-[#0c1813] p-3.5 sm:p-4">
-              <div className="mb-3 flex items-center justify-between">
+              <div className="mb-3">
                 <p className="text-xs font-medium text-white">
                   {isEnglish ? "Operational flow" : "Circuito operativo"}
                 </p>
-                <span className="text-[10px] text-slate-500">
-                  {isEnglish ? "Illustrative view" : "Vista ilustrativa"}
-                </span>
               </div>
               <div className="space-y-2.5">
                 {[
@@ -188,11 +185,6 @@ function ProductPreview({ language }: { language: "es" | "en" }) {
           </div>
         </div>
       </div>
-      <p className="relative mt-3 text-center text-[11px] text-slate-500">
-        {isEnglish
-          ? "Illustrative interface · No customer or performance data shown"
-          : "Interfaz ilustrativa · No representa datos de clientes ni métricas"}
-      </p>
     </div>
   );
 }
@@ -1339,18 +1331,8 @@ export default function Index() {
               className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-slate-300"
             >
               {isEnglish
-                ? "IfsinRem organizes and connects PPE deliveries, inventory and movements across your operation. From the warehouse to the worksite, every process has follow-up, owners and accessible records."
-                : "IfsinRem organiza y conecta las entregas de EPP, el inventario y los movimientos de tu operación. Desde el depósito hasta la obra, cada proceso tiene seguimiento, responsables y registros disponibles."}
-            </motion.p>
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.6, delay: 0.24 }}
-              className="mt-4 text-sm font-medium text-slate-400"
-            >
-              {isEnglish
-                ? "For mining, construction, energy, agriculture, warehousing and industrial companies."
-                : "Para minería, construcción, energía, agricultura, bodegas y empresas industriales."}
+                ? "Organize your operations. Track every movement. Keep everything connected."
+                : "Organizá tus operaciones. Rastreá cada movimiento. Mantené todo conectado."}
             </motion.p>
             <motion.div
               initial={{ opacity: 0, y: 20 }}

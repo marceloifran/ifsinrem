@@ -19,6 +19,15 @@ const Header = ({ userName = "Usuario", onLogout, isAdmin = false, userPlan }: H
   const location = useLocation();
   const { user, profile, isLoading: authLoading, signOut } = useAuth();
   const [permissionsVer, setPermissionsVer] = useState(0);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 10);
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   const handleSignOut = async () => {
     try {
@@ -112,7 +121,9 @@ const Header = ({ userName = "Usuario", onLogout, isAdmin = false, userPlan }: H
   ];
 
   return (
-    <header className="sticky top-0 z-50 bg-background/85 dark:bg-[#070b14]/85 backdrop-blur-md border-b border-border dark:border-slate-800/80 transition-colors duration-200">
+    <header className={`sticky top-0 z-50 backdrop-blur-md border-b border-border dark:border-slate-800/80 transition-all duration-300 ${
+      isScrolled ? 'bg-background/95 dark:bg-[#070b14]/95 shadow-lg' : 'bg-background/85 dark:bg-[#070b14]/85'
+    }`}>
       <div className="container mx-auto px-3 sm:px-4 md:px-6 lg:px-8">
         <div className="flex items-center justify-between py-3 md:h-16">
           {/* Logo */}
