@@ -1422,6 +1422,36 @@ export default function Index() {
             </dl>
           </div>
 
+          {/* Companies using IfsinRem */}
+          <div className="mx-auto mt-12 max-w-6xl px-4 sm:px-6 lg:px-8">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-40px" }}
+              transition={{ duration: 0.6 }}
+            >
+              <p className="text-center text-sm font-semibold text-slate-500 uppercase tracking-wider mb-6">
+                {isEnglish ? "Companies using IfsinRem" : "Empresas que usan IfsinRem"}
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-8 sm:gap-12">
+                {[
+                  { name: "BMI", label: "Bussiness Management International" },
+                  { name: "SACDE", label: "SACDE" },
+                  { name: "Munchteck", label: "Metalurgia" },
+                  { name: "Posco Arg", label: "Posco Argentina" },
+                ].map((company) => (
+                  <div key={company.name} className="flex flex-col items-center gap-2">
+                    <div className="h-8 sm:h-10 w-24 sm:w-32 flex items-center justify-center">
+                      <span className="text-white font-bold text-lg sm:text-xl tracking-tight opacity-70 hover:opacity-100 transition-opacity">
+                        {company.name}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          </div>
+
           <div className="relative mx-auto max-w-6xl px-4 pb-16 sm:px-6 sm:pb-20 lg:px-8">
             <motion.div
               initial={{ opacity: 0, y: 40 }}
