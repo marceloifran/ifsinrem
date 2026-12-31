@@ -15,9 +15,9 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ["Manrope", "sans-serif"],
-        heading: ["Manrope", "sans-serif"],
-        display: ["'DM Serif Display'", "Georgia", "serif"],
+        sans: ["'Geist Variable'", "Manrope", "system-ui", "sans-serif"],
+        heading: ["'Geist Variable'", "Manrope", "sans-serif"],
+        display: ["'Geist Variable'", "Manrope", "sans-serif"],
         mono: ["'JetBrains Mono'", "monospace"],
         serif: ["'DM Serif Display'", "Georgia", "serif"],
         cursive: ["'DM Serif Display'", "Georgia", "serif"],
@@ -45,6 +45,8 @@ export default {
           green: "rgb(var(--landing-green) / <alpha-value>)",
           ongreen: "rgb(var(--landing-ongreen) / <alpha-value>)",
           warn: "rgb(var(--landing-warn) / <alpha-value>)",
+          ground: "rgb(var(--landing-ground) / <alpha-value>)",
+          ring: "rgb(var(--landing-ring) / <alpha-value>)",
         },
         emerald: {
           50: "#f0fdf4",

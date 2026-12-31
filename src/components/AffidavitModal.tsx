@@ -7,9 +7,8 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { useTx } from "@/components/app/kit";
 import { Button } from "@/components/ui/button";
-import { ShieldAlert, Scale, CheckCircle2, AlertCircle } from "lucide-react";
-import { useLanguage } from "@/contexts/LanguageContext";
 
 interface AffidavitModalProps {
   open: boolean;
@@ -24,7 +23,7 @@ export function AffidavitModal({
   onAccept,
   onCancel,
 }: AffidavitModalProps) {
-  const { language } = useLanguage();
+  const tx = useTx();
   const [isChecked, setIsChecked] = useState(false);
 
   const handleAccept = () => {
@@ -39,105 +38,41 @@ export function AffidavitModal({
 
   return (
     <Dialog open={open} onOpenChange={(val) => !val && handleCancel()}>
-      <DialogContent className="sm:max-w-lg rounded-2xl bg-white dark:bg-[#0c101d] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white p-0 overflow-hidden shadow-2xl">
-        <DialogHeader className="sr-only">
-          <DialogTitle>
-            {language === "en" ? "Sworn Statement & Electronic Signature" : "Declaración Jurada y Firma Electrónica"}
-          </DialogTitle>
-          <DialogDescription>
-            {language === "en" ? "First signature notice for worker" : "Notificación de firma electrónica para primera firma de operario"}
-          </DialogDescription>
+      <DialogContent className="max-w-[520px]">
+        <DialogHeader>
+          <DialogTitle>{tx("Antes de firmar", "Before signing")}</DialogTitle>
+          <DialogDescription>{tx(`Primera firma de ${employeeName}`, `First signature of ${employeeName}`)}</DialogDescription>
         </DialogHeader>
 
-        {/* Top Banner Accent */}
-        <div className="bg-amber-500/10 dark:bg-amber-500/15 border-b border-amber-500/20 px-6 py-4 flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-            <Scale className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-widest block">
-              {language === "en" ? "First Signature Notice" : "Notificación de Primera Firma"}
-            </span>
-            <h3 className="text-base font-extrabold text-slate-900 dark:text-white leading-tight">
-              {language === "en"
-                ? "Sworn Statement & Electronic Signature"
-                : "Declaración Jurada y Firma Electrónica"}
-            </h3>
-          </div>
-        </div>
+        <p className="text-[19px] leading-[1.45] tracking-[-0.01em]">
+          {tx(
+            "La firma en esta pantalla vale como declaración jurada de que recibiste estos elementos de protección personal.",
+            "Signing on this screen is a sworn statement that you received this personal protective equipment.",
+          )}
+        </p>
+        <p className="text-[15px] text-landing-soft">
+          {tx(
+            "El registro documenta la entrega según la Resolución SRT 299/2011. Su alcance probatorio depende del caso y de la normativa aplicable.",
+            "The record documents the delivery under SRT Resolution 299/2011. Its evidentiary scope depends on the case and applicable regulations.",
+          )}
+        </p>
 
-        <div className="p-6 space-y-4">
-          <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-900">
-            <AlertCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-            <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              {language === "en" ? (
-                <>
-                  This is the <span className="text-emerald-600 dark:text-emerald-400 font-bold">first time</span> worker{" "}
-                  <strong className="text-slate-900 dark:text-white font-bold">{employeeName}</strong> will render a signature in the system.
-                </>
-              ) : (
-                <>
-                  Esta es la <span className="text-emerald-600 dark:text-emerald-400 font-bold">primera vez</span> que el operario{" "}
-                  <strong className="text-slate-900 dark:text-white font-bold">{employeeName}</strong> registrará su firma electrónica.
-                </>
-              )}
-            </p>
-          </div>
+        <label className="flex cursor-pointer items-start gap-3.5 rounded-[18px] border border-landing-edge bg-landing-stage p-[18px] leading-snug has-[:checked]:border-landing-ink">
+          <input
+            type="checkbox"
+            checked={isChecked}
+            onChange={(e) => setIsChecked(e.target.checked)}
+            className="mt-px h-[22px] w-[22px] shrink-0 cursor-pointer accent-landing-ink"
+          />
+          {tx(
+            "Le avisé al trabajador que su firma queda registrada como constancia de entrega.",
+            "I told the worker that their signature is recorded as proof of delivery.",
+          )}
+        </label>
 
-          <div className="space-y-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-sans">
-            <p>
-              {language === "en"
-                ? "Please be informed that the touch signature captured on this device constitutes a formal Sworn Affidavit of Personal Protective Equipment (PPE) receipt."
-                : "Se le notifica formalmente que la firma táctil a realizar a continuación constituye una Declaración Jurada formal de Recepción de Equipos de Protección Personal (EPP)."}
-            </p>
-
-            <div className="p-4 rounded-xl bg-amber-50/50 dark:bg-amber-500/5 border border-amber-200 dark:border-amber-900/30 text-amber-900 dark:text-amber-300 space-y-2">
-              <div className="flex items-center gap-1.5 font-bold text-amber-700 dark:text-amber-400 text-xs">
-                <ShieldAlert className="w-4 h-4" />
-                <span>{language === "en" ? "Traceability & Audit Record" : "Trazabilidad y Registro de Auditoría"}</span>
-              </div>
-              <p className="text-[11px] text-amber-800 dark:text-slate-300">
-                {language === "en"
-                  ? "This record is designed to document PPE delivery under SRT Resolution No. 299/2011. The evidentiary scope depends on the case and applicable regulations; consult your legal advisor."
-                  : "Este registro está diseñado para documentar la entrega de EPP conforme a la Resolución SRT N° 299/2011. El alcance probatorio depende del caso y la normativa aplicable; consultá con tu asesor legal."}
-              </p>
-            </div>
-          </div>
-
-          {/* Explicit Confirmation Checkbox */}
-          <label className="flex items-start gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#070b14] cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors">
-            <input
-              type="checkbox"
-              checked={isChecked}
-              onChange={(e) => setIsChecked(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-            />
-            <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 leading-snug">
-              {language === "en"
-                ? "I have notified the worker that this electronic signature will be recorded as a delivery receipt."
-                : "Confirmo que he notificado al trabajador que esta firma electrónica quedará registrada como constancia de entrega."}
-            </span>
-          </label>
-        </div>
-
-        <DialogFooter className="px-6 py-4 bg-slate-50 dark:bg-slate-950/40 border-t border-slate-100 dark:border-slate-900 gap-2 sm:gap-0">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleCancel}
-            className="rounded-xl border-slate-200 dark:border-slate-800 dark:text-slate-300"
-          >
-            {language === "en" ? "Cancel" : "Cancelar"}
-          </Button>
-          <Button
-            type="button"
-            disabled={!isChecked}
-            onClick={handleAccept}
-            className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl border-0 font-bold gap-1.5 shadow-sm"
-          >
-            <CheckCircle2 size={16} />
-            {language === "en" ? "Understand & Proceed to Sign" : "Entendido y Continuar a la Firma"}
-          </Button>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={handleCancel}>{tx("Cancelar", "Cancel")}</Button>
+          <Button type="button" disabled={!isChecked} onClick={handleAccept}>{tx("Continuar a la firma", "Continue to signature")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

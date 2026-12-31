@@ -533,3 +533,16 @@ export async function getActiveExceptions(companyId: string): Promise<TransferEx
     created_at: row.created_at,
   }));
 }
+
+/** Marca como revisadas las diferencias pendientes de un envío. */
+export async function resolveTransferExceptions(transferId: string): Promise<void> {
+  const { data, error } = await (supabase as any)
+    .from("transfer_exceptions")
+    .update({ resolved: true, resolved_at: new Date().toISOString() })
+    .eq("transfer_id", transferId)
+    .eq("resolved", false)
+    .select("id");
+
+  if (error) throw error;
+  if (!data?.length) throw new Error("No tenés permisos para revisar esta diferencia.");
+}

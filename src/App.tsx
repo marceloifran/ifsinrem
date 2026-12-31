@@ -5,7 +5,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { lazy, Suspense, useEffect } from "react";
-import { Loader2 } from "lucide-react";
+import { MotionConfig } from "framer-motion";
 
 // Code-splitting de páginas para carga ultrarrápida en conexiones lentas
 const Index = lazy(() => import("./pages/Index"));
@@ -27,16 +27,8 @@ const AboutUs = lazy(() => import("./pages/AboutUs"));
 const Security = lazy(() => import("./pages/Security"));
 
 const PageLoader = () => (
-  <div className="min-h-screen w-full flex flex-col items-center justify-center bg-background text-foreground animate-fade-in">
-    <div className="flex flex-col items-center gap-3">
-      <div className="h-10 w-10 rounded-xl overflow-hidden shadow-md border border-emerald-500/30 flex items-center justify-center bg-slate-950/80">
-        <img src="/logo.png" alt="Logo" className="h-full w-full object-cover rounded-xl" />
-      </div>
-      <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
-        <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-500" />
-        <span>Cargando módulo...</span>
-      </div>
-    </div>
+  <div role="status" aria-label="Cargando / Loading" className="grid min-h-screen w-full place-items-center bg-landing-paper">
+    <img src="/logo.png" alt="" width={48} height={48} className="h-12 w-12 animate-pulse rounded-[14px] object-cover" />
   </div>
 );
 
@@ -51,6 +43,7 @@ const App = () => {
   }, []);
 
   return (
+    <MotionConfig reducedMotion="user">
     <LanguageProvider>
       <AuthProvider>
         <TooltipProvider>
@@ -83,6 +76,7 @@ const App = () => {
         </TooltipProvider>
       </AuthProvider>
     </LanguageProvider>
+    </MotionConfig>
   );
 };
 

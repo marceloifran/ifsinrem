@@ -1,128 +1,60 @@
-import { motion } from "framer-motion";
-import { ArrowLeft, ShieldCheck, Lock, KeyRound, Server, FileCheck, CheckCircle2, Calendar } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import Footer from "@/components/Footer";
-import Header from "@/components/Header";
+import { useReducedMotion } from "framer-motion";
+import { Rise, Status, useDocumentTitle, useTx } from "@/components/app/kit";
+import { PublicRows, PublicSite } from "@/components/app/PublicSite";
+import { QrCode, Signature } from "@/components/landing/shared";
 
 export default function Security() {
-  const navigate = useNavigate();
+  const tx = useTx();
+  const reduceMotion = useReducedMotion();
+  useDocumentTitle(tx("Seguridad", "Security"));
 
   return (
-    <div className="min-h-screen bg-[#030712] text-slate-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-white">
-      <Header />
-
-      <main className="flex-grow pt-12 pb-24">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 mb-8">
-          <Button
-            variant="ghost"
-            onClick={() => navigate("/")}
-            className="text-slate-400 hover:text-emerald-400 flex items-center gap-2 text-sm"
-          >
-            <ArrowLeft className="w-4 h-4" /> Volver al Inicio
-          </Button>
-        </div>
-
-        {/* Hero */}
-        <section className="container mx-auto px-4 sm:px-6 lg:px-8 text-center max-w-4xl mb-16">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-          >
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mb-6">
-              <ShieldCheck className="w-3.5 h-3.5" /> Seguridad & Cumplimiento
-            </span>
-            <h1 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-tight mb-6">
-              Seguridad de grado empresarial para tus documentos
-            </h1>
-            <p className="text-lg text-slate-400 leading-relaxed max-w-2xl mx-auto">
-              Protegemos la integridad, autenticidad y privacidad de la documentación corporativa con los más altos estándares de cifrado y cumplimiento legal.
-            </p>
-          </motion.div>
-        </section>
-
-        {/* Pillars Grid */}
-        <section className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl mb-20">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="bg-slate-900/50 border border-slate-800 rounded-3xl p-8 space-y-4 hover:border-emerald-500/30 transition-colors">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-                <Lock className="w-6 h-6" />
-              </div>
-              <h3 className="text-xl font-bold text-white">Encriptación de Punto a Punto</h3>
-              <p className="text-slate-400 text-sm leading-relaxed">
-                Todos los datos transmitidos entre tus dispositivos y nuestros servidores están cifrados mediante HTTPS/TLS 1.3. Los documentos almacenados en repositorios están protegidos mediante cifrado AES-256 en reposo.
-              </p>
+    <PublicSite closing={tx("¿Tenés un requisito técnico? Lo vemos juntos.", "Have a technical requirement? Let's go over it together.")}>
+      <section className="grid items-center gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14">
+        <Rise className="flex flex-col gap-5">
+          <h1 className="text-balance text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] md:text-[76px]">
+            {tx("Cada firma deja una huella", "Every signature leaves a fingerprint")}
+          </h1>
+          <p className="max-w-[44ch] text-[19px] text-landing-soft">
+            {tx(
+              "Al firmar, el servidor calcula una huella SHA-256 de la firma y los datos de la entrega. Queda en la constancia, junto al QR.",
+              "When someone signs, the server computes a SHA-256 fingerprint of the signature and the delivery details. It stays on the record, next to the QR code.",
+            )}
+          </p>
+        </Rise>
+        <Rise delay={0.1} className="rounded-[28px] bg-landing-stage p-5 sm:p-8">
+          <div className="flex flex-col gap-[18px] rounded-2xl bg-landing-card p-6">
+            <div className="flex items-start justify-between gap-4">
+              <Status kind="ok" className="text-base">{tx("Entrega firmada", "Signed delivery")}</Status>
+              <QrCode label={tx("QR de ejemplo", "Sample QR code")} className="h-[72px] w-[72px]" />
             </div>
-
-            <div className="bg-slate-900/50 border border-slate-800 rounded-3xl p-8 space-y-4 hover:border-emerald-500/30 transition-colors">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-                <FileCheck className="w-6 h-6" />
-              </div>
-              <h3 className="text-xl font-bold text-white">Firma Electrónica & Trazabilidad</h3>
-              <p className="text-slate-400 text-sm leading-relaxed">
-                Las firmas recolectadas generan un comprobante con sello de tiempo (timestamp), trazabilidad IP, dispositivo y verificación mediante código QR con huella de integridad SHA-256. El alcance jurídico del registro depende del caso y la normativa aplicable.
-              </p>
+            <div className="border-b border-dashed border-landing-edge">
+              <Signature drawn instant={!!reduceMotion} label={tx("Firma de ejemplo", "Sample signature")} />
             </div>
-
-            <div className="bg-slate-900/50 border border-slate-800 rounded-3xl p-8 space-y-4 hover:border-emerald-500/30 transition-colors">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-                <Server className="w-6 h-6" />
-              </div>
-              <h3 className="text-xl font-bold text-white">Infraestructura Nube de Alta Disponibilidad</h3>
-              <p className="text-slate-400 text-sm leading-relaxed">
-                Alojado sobre la infraestructura segura de Supabase y centros de datos certificados ISO 27001 con respaldos automáticos diarios e insolubilidad frente a pérdidas físicas de papel.
-              </p>
-            </div>
-
-            <div className="bg-slate-900/50 border border-slate-800 rounded-3xl p-8 space-y-4 hover:border-emerald-500/30 transition-colors">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-                <KeyRound className="w-6 h-6" />
-              </div>
-              <h3 className="text-xl font-bold text-white">Control de Acceso Basado en Roles (RBAC)</h3>
-              <p className="text-slate-400 text-sm leading-relaxed">
-                Asignación de permisos finos por rol (Dueño, Administrador, Supervisor, Operario). Garantizá que cada miembro del equipo acceda únicamente a la información pertinente a su función.
-              </p>
-            </div>
+            <p className="break-all font-mono text-sm text-landing-soft">9f2c41d07be35a86c1f4e2970b6d8a53417ce9f20a5b83d6e4170c92fbe07ab3</p>
+            <p className="text-sm text-landing-muted">{tx("Datos de ejemplo.", "Sample data.")}</p>
           </div>
-        </section>
+        </Rise>
+      </section>
 
-        {/* Security Checklist */}
-        <section className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl mb-20 bg-slate-900/30 border border-slate-800 rounded-3xl p-8 sm:p-10">
-          <h2 className="text-2xl font-bold text-white mb-6 text-center">Protocolos de Cumplimiento Incorporados</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {[
-              "Cifrado en tránsito (TLS 1.3) y en reposo (AES-256)",
-              "Trazabilidad de auditoría inmutable en cada documento",
-              "Respaldos automáticos continuos en la nube",
-              "Aislamiento estricto multitenant por empresa",
-              "Verificación instantánea por QR de comprobantes",
-              "Conformidad con regulaciones de protección de datos personales"
-            ].map((item, idx) => (
-              <div key={idx} className="flex items-start gap-3">
-                <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-                <span className="text-slate-300 text-sm">{item}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Security CTA */}
-        <section className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center space-y-4">
-            <h2 className="text-2xl font-bold text-white">¿Tenés dudas sobre seguridad o requisitos técnicos?</h2>
-            <p className="text-slate-400 text-sm">Agendá una llamada con nuestro equipo técnico para resolver inquietudes antes de iniciar.</p>
-            <a
-              href="/#agendar-demo"
-              className="inline-flex items-center justify-center bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-6 py-3.5 rounded-xl text-sm transition-colors shadow-md"
-            >
-              <Calendar className="w-4 h-4 mr-2" /> Ir al Calendario Embebido
-            </a>
-          </div>
-        </section>
-      </main>
-
-      <Footer />
-    </div>
+      <PublicRows
+        title={tx("Cómo se cuida la información", "How information is protected")}
+        rows={[
+          [tx("Conexión cifrada", "Encrypted connection"), tx("Los datos viajan cifrados entre tus dispositivos y nuestros servidores.", "Data travels encrypted between your devices and our servers.")],
+          [
+            tx("Firma con contexto", "Signatures with context"),
+            tx(
+              "Cada firma queda con fecha, dispositivo y un QR para consultarla. Su alcance jurídico depende del caso y de la normativa aplicable.",
+              "Each signature is stored with its date, device and a QR code to look it up. Its legal scope depends on the case and applicable regulations.",
+            ),
+          ],
+          [tx("Cada empresa ve lo suyo", "Each company sees its own data"), tx("Los datos de una empresa están separados de los de las demás.", "One company's data is kept separate from everyone else's.")],
+          [
+            tx("Permisos por rol", "Permissions by role"),
+            tx("Dueño, administrador, supervisor y operario entran solo a lo que les corresponde.", "Owner, administrator, supervisor and worker only reach what they should."),
+          ],
+        ]}
+      />
+    </PublicSite>
   );
 }

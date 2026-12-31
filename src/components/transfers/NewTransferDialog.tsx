@@ -1,4 +1,7 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
+import { Plus, Truck, X } from "lucide-react";
+import { toast } from "sonner";
+import { BigNumber, DialogSplit, Field, IconButton, LoadingRows, splitDialog, Stepper, useTx } from "@/components/app/kit";
 import {
   Dialog,
   DialogContent,
@@ -9,8 +12,6 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -18,22 +19,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import { Location, InventoryItem, LocationStock } from "@/types/inventory";
 import { getLocations } from "@/services/locationService";
 import { getInventoryItems, getLocationStock } from "@/services/inventoryService";
 import { createAndDispatchTransfer } from "@/services/transferService";
-import { 
-  Truck, 
-  Plus, 
-  Trash2, 
-  AlertCircle, 
-  QrCode, 
-  ArrowRight,
-  PackageCheck,
-  CheckCircle2,
-  Boxes
-} from "lucide-react";
-import { toast } from "sonner";
 
 interface NewTransferDialogProps {
   open: boolean;
@@ -55,6 +45,7 @@ export function NewTransferDialog({
   userId,
   onTransferCreated,
 }: NewTransferDialogProps) {
+  const tx = useTx();
   const [locations, setLocations] = useState<Location[]>([]);
   const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([]);
   const [originStock, setOriginStock] = useState<LocationStock[]>([]);
@@ -207,240 +198,113 @@ export function NewTransferDialog({
     }
   };
 
+  const originName = locations.find((l) => l.id === originLocationId)?.name;
+  const destinationName = locations.find((l) => l.id === destinationLocationId)?.name;
+  const totalUnits = items.reduce((sum, item) => sum + (item.itemId ? item.quantity : 0), 0);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-xl font-bold">
-            <Truck className="w-5 h-5 text-purple-400" />
-            Nuevo Despacho / Transferencia de Materiales
-          </DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground">
-            Generá el remito electrónico y código de seguimiento para transportar materiales entre sedes.
-          </DialogDescription>
-        </DialogHeader>
+      <DialogContent className={cn(splitDialog, "max-w-[980px]")}>
+        <DialogSplit
+          aside={
+            <>
+              <div className="flex flex-col gap-4 text-xl font-semibold tracking-[-0.03em]">
+                <span>{originName || tx("Origen", "Origin")}</span>
+                <div aria-hidden="true" className="relative ml-4 h-[110px] border-l-2 border-landing-ink">
+                  <span className="absolute -left-[18px] top-[38px] grid h-[34px] w-[34px] place-items-center rounded-[11px] bg-landing-ink text-landing-paper"><Truck className="h-[17px] w-[17px]" /></span>
+                </div>
+                <span>{destinationName || tx("Destino", "Destination")}</span>
+              </div>
+              <div className="border-t border-landing-edge pt-5">
+                <BigNumber value={totalUnits} unit={totalUnits === 1 ? tx("unidad", "unit") : tx("unidades", "units")} className="text-[64px] sm:text-[72px]" />
+              </div>
+              <p className={cn("text-[15px]", totalUnits ? "text-landing-soft" : "text-landing-warn")}>
+                {totalUnits ? tx(`Al despachar se descuentan de ${originName || "origen"}.`, `Dispatching deducts them from ${originName || "the origin"}.`) : tx("Elegí al menos un ítem.", "Pick at least one item.")}
+              </p>
+            </>
+          }
+        >
+          <DialogHeader>
+            <DialogTitle>{tx("Nuevo despacho", "New dispatch")}</DialogTitle>
+            <DialogDescription>{tx("Elegí el recorrido y lo que viaja. El remito sale con su QR.", "Choose the route and what travels. The waybill comes with its QR code.")}</DialogDescription>
+          </DialogHeader>
 
-        {isLoadingData ? (
-          <div className="py-12 text-center text-muted-foreground">
-            <div className="animate-spin w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full mx-auto mb-2" />
-            Cargando sedes y catálogo...
-          </div>
-        ) : (
-          <div className="space-y-5 py-2">
-            {/* Origin -> Destination Selector */}
-            <div className="bg-background/50 border border-border p-4 rounded-xl">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Sede / Depósito de Origen *
-                  </Label>
+          {isLoadingData ? (
+            <LoadingRows rows={3} />
+          ) : (
+            <>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Field label={tx("Sale de", "Leaves from")} htmlFor="trf-origin">
                   <Select value={originLocationId} onValueChange={setOriginLocationId}>
-                    <SelectTrigger className="bg-background">
-                      <SelectValue placeholder="Selecciona origen..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {locations.map((loc) => (
-                        <SelectItem key={loc.id} value={loc.id}>
-                          {loc.name} {loc.code ? `(${loc.code})` : ""}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
+                    <SelectTrigger id="trf-origin"><SelectValue placeholder={tx("Elegí una sede", "Choose a site")} /></SelectTrigger>
+                    <SelectContent>{locations.map((loc) => <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>)}</SelectContent>
                   </Select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Sede / Obra de Destino *
-                  </Label>
+                </Field>
+                <Field label={tx("Llega a", "Arrives at")} htmlFor="trf-destination">
                   <Select value={destinationLocationId} onValueChange={setDestinationLocationId}>
-                    <SelectTrigger className="bg-background">
-                      <SelectValue placeholder="Selecciona destino..." />
-                    </SelectTrigger>
+                    <SelectTrigger id="trf-destination"><SelectValue placeholder={tx("Elegí una sede", "Choose a site")} /></SelectTrigger>
                     <SelectContent>
-                      {locations
-                        .filter((loc) => loc.id !== originLocationId)
-                        .map((loc) => (
-                          <SelectItem key={loc.id} value={loc.id}>
-                            {loc.name} {loc.code ? `(${loc.code})` : ""}
-                          </SelectItem>
-                        ))}
+                      {locations.filter((loc) => loc.id !== originLocationId).map((loc) => <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>)}
                     </SelectContent>
                   </Select>
+                </Field>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between gap-3 border-b border-landing-line pb-2">
+                  <h3 className="font-semibold">{tx("Qué se envía", "What is being sent")}</h3>
+                  <Button type="button" variant="ghost" size="sm" onClick={handleAddItemRow}><Plus aria-hidden="true" /> {tx("Agregar ítem", "Add item")}</Button>
                 </div>
-              </div>
-            </div>
-
-            {/* Items List */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <Label className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-                  <Boxes className="w-4 h-4 text-emerald-400" />
-                  Materiales y Activos a Despachar
-                </Label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleAddItemRow}
-                  className="h-8 text-xs gap-1 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10"
-                >
-                  <Plus className="w-3.5 h-3.5" /> Agregar Ítem
-                </Button>
-              </div>
-
-              <div className="space-y-2.5">
                 {items.map((row, idx) => {
                   const available = getAvailableStock(row.itemId);
-                  const selectedItem = inventoryItems.find((i) => i.id === row.itemId);
-
+                  const short = Boolean(row.itemId) && row.quantity > available;
                   return (
-                    <div
-                      key={idx}
-                      className="bg-card border border-border p-3 rounded-xl flex flex-col sm:flex-row items-start sm:items-center gap-3"
-                    >
-                      <div className="flex-1 w-full sm:w-auto">
-                        <Select
-                          value={row.itemId}
-                          onValueChange={(val) => handleItemChange(idx, "itemId", val)}
-                        >
-                          <SelectTrigger className="w-full bg-background text-xs sm:text-sm">
-                            <SelectValue placeholder="Selecciona un producto..." />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {inventoryItems.map((item) => (
-                              <SelectItem key={item.id} value={item.id}>
-                                {item.name} ({item.type.toUpperCase()}) - Unidad: {item.unit}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
+                    <div key={idx} className="flex flex-wrap items-center justify-between gap-3 border-b border-landing-line py-3.5 last:border-b-0">
+                      <div className="flex min-w-0 flex-[1_1_220px] flex-col gap-1.5">
+                        <Select value={row.itemId} onValueChange={(value) => handleItemChange(idx, "itemId", value)}>
+                          <SelectTrigger aria-label={tx(`Ítem ${idx + 1}`, `Item ${idx + 1}`)}><SelectValue placeholder={tx("Elegí un ítem", "Choose an item")} /></SelectTrigger>
+                          <SelectContent>{inventoryItems.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent>
                         </Select>
                         {row.itemId && (
-                          <span className="text-[11px] text-muted-foreground block mt-1">
-                            Stock disponible en origen: <strong className="text-emerald-400">{available}</strong> {selectedItem?.unit || 'unidades'}
+                          <span className={cn("text-sm", short ? "text-landing-warn" : "text-landing-muted")}>
+                            {short ? tx(`Hay ${available} en origen`, `Only ${available} at the origin`) : tx(`${available} disponibles`, `${available} available`)}
                           </span>
                         )}
                       </div>
-
-                      <div className="flex items-center gap-2 w-full sm:w-44">
-                        <div className="w-24">
-                          <Input
-                            type="number"
-                            min="1"
-                            value={row.quantity}
-                            onChange={(e) =>
-                              handleItemChange(idx, "quantity", parseInt(e.target.value) || 1)
-                            }
-                            placeholder="Cant."
-                            className="bg-background text-center font-bold"
-                          />
-                        </div>
-                        <span className="text-xs text-muted-foreground w-12 truncate">
-                          {selectedItem?.unit || "unid."}
-                        </span>
-
-                        {items.length > 1 && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleRemoveItemRow(idx)}
-                            className="h-9 w-9 text-muted-foreground hover:text-red-400"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        )}
+                      <div className="flex items-center gap-1">
+                        <Stepper min={1} value={row.quantity} onChange={(value) => handleItemChange(idx, "quantity", value)} label={tx(`Cantidad del ítem ${idx + 1}`, `Quantity of item ${idx + 1}`)} />
+                        {items.length > 1 && <IconButton label={tx("Quitar ítem", "Remove item")} icon={X} onClick={() => handleRemoveItemRow(idx)} />}
                       </div>
                     </div>
                   );
                 })}
               </div>
-            </div>
 
-            {/* Transport & Tracking Info */}
-            <div className="bg-card/60 border border-border/80 p-4 rounded-xl space-y-3">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Información de Transporte y Remito (Opcional)
-              </h4>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="space-y-1">
-                  <Label htmlFor="remito" className="text-xs">N° de Remito Físico</Label>
-                  <Input
-                    id="remito"
-                    placeholder="Ej: R-0001-00249"
-                    value={remitoNumber}
-                    onChange={(e) => setRemitoNumber(e.target.value)}
-                    className="text-xs bg-background"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <Label htmlFor="carrier" className="text-xs">Empresa / Transportista</Label>
-                  <Input
-                    id="carrier"
-                    placeholder="Ej: Logística Express"
-                    value={carrier}
-                    onChange={(e) => setCarrier(e.target.value)}
-                    className="text-xs bg-background"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <Label htmlFor="plate" className="text-xs">Patente / Vehículo</Label>
-                  <Input
-                    id="plate"
-                    placeholder="Ej: AF 123 CD"
-                    value={vehiclePlate}
-                    onChange={(e) => setVehiclePlate(e.target.value)}
-                    className="text-xs bg-background uppercase font-mono"
-                  />
-                </div>
+              <div className="grid gap-5 sm:grid-cols-3">
+                <Field label={tx("Remito físico", "Paper waybill")} htmlFor="trf-remito">
+                  <Input id="trf-remito" placeholder="R-0001-00249" value={remitoNumber} onChange={(e) => setRemitoNumber(e.target.value)} />
+                </Field>
+                <Field label={tx("Transportista", "Carrier")} htmlFor="trf-carrier">
+                  <Input id="trf-carrier" placeholder="Expreso Norte" value={carrier} onChange={(e) => setCarrier(e.target.value)} />
+                </Field>
+                <Field label={tx("Patente", "Plate")} htmlFor="trf-plate">
+                  <Input id="trf-plate" placeholder="AF 123 CD" value={vehiclePlate} onChange={(e) => setVehiclePlate(e.target.value)} />
+                </Field>
               </div>
+              <Field label={tx("Notas", "Notes")} htmlFor="trf-notes">
+                <Input id="trf-notes" placeholder={tx("Ej: entregar en mano al capataz", "E.g. hand it to the foreman")} value={notes} onChange={(e) => setNotes(e.target.value)} />
+              </Field>
 
-              <div className="space-y-1">
-                <Label htmlFor="notes" className="text-xs">Notas de Despacho / Instrucciones</Label>
-                <Textarea
-                  id="notes"
-                  placeholder="Ej: Carga palletizada. Entregar en mano a capataz de obra..."
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  rows={2}
-                  className="text-xs bg-background"
-                />
-              </div>
-            </div>
-
-            <DialogFooter className="flex-col sm:flex-row gap-2 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-                disabled={isSubmitting}
-                className="w-full sm:w-auto"
-              >
-                Cancelar
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => handleSubmit(false)}
-                disabled={isSubmitting}
-                className="w-full sm:w-auto"
-              >
-                Guardar Borrador
-              </Button>
-              <Button
-                type="button"
-                onClick={() => handleSubmit(true)}
-                disabled={isSubmitting}
-                className="w-full sm:w-auto gap-2 bg-purple-600 hover:bg-purple-500 text-white font-semibold"
-              >
-                <Truck className="w-4 h-4" />
-                {isSubmitting ? "Despachando..." : "Despachar e Iniciar Tránsito"}
-              </Button>
-            </DialogFooter>
-          </div>
-        )}
+              <DialogFooter className="sm:flex-wrap">
+                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={isSubmitting}>{tx("Cancelar", "Cancel")}</Button>
+                <Button type="button" variant="outline" onClick={() => handleSubmit(false)} disabled={isSubmitting}>{tx("Guardar borrador", "Save draft")}</Button>
+                <Button type="button" onClick={() => handleSubmit(true)} disabled={isSubmitting}>
+                  <Truck aria-hidden="true" /> {isSubmitting ? tx("Despachando", "Dispatching") : tx("Despachar", "Dispatch")}
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogSplit>
       </DialogContent>
     </Dialog>
   );

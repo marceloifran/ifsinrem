@@ -1,10 +1,34 @@
 import { useState, useEffect, useMemo } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { Download, Eye, EyeOff, FileDown, FileSpreadsheet, Pencil, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { AffidavitModal } from "@/components/AffidavitModal";
+import {
+  Blocks,
+  EmptyState,
+  Field,
+  IconButton,
+  InkCard,
+  LoadingRows,
+  Page,
+  PageHeader,
+  Rise,
+  SearchField,
+  Status,
+  Stepper,
+  TwoLines,
+  useShortDate,
+  useTx,
+} from "@/components/app/kit";
 import AppLayout from "@/components/AppLayout";
-import { checkRolePermission } from "@/services/permissionService";
+import { ExcelImportModal } from "@/components/ExcelImportModal";
+import { useMediaQuery } from "@/components/landing/shared";
+import { SignaturePad } from "@/components/SignaturePad";
+import { SignedReceipt, type SignedDelivery } from "@/components/SignedReceipt";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -30,12 +54,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { useEmployees, useEPPItems, eppKeys } from "@/hooks/useEPPData";
+import { useAuth } from "@/contexts/AuthContext";
+import { useEmployees, useEPPDeliveries, useEPPItems, eppKeys } from "@/hooks/useEPPData";
+import { supabase } from "@/integrations/supabase/client";
+import { cn } from "@/lib/utils";
 import {
   addEmployee,
   updateEmployee,
-  deleteEmployee,
   addEPPDelivery,
   signEPPDelivery,
   getSignatureUrl,
@@ -45,34 +70,14 @@ import {
   checkWorkerHasSignedBefore,
   type Employee,
   type EPPDelivery,
-  type EPPItem,
 } from "@/services/eppService";
-import { useAuth } from "@/contexts/AuthContext";
-import { useLanguage } from "@/contexts/LanguageContext";
-import { SignaturePad } from "@/components/SignaturePad";
-import { AffidavitModal } from "@/components/AffidavitModal";
-import { ExcelImportModal } from "@/components/ExcelImportModal";
-import {
-  Search,
-  Plus,
-  UserPlus,
-  FileDown,
-  Edit2,
-  Trash2,
-  Phone,
-  Briefcase,
-  IdCard,
-  FileSignature,
-  Eye,
-  Check,
-  FileSpreadsheet,
-} from "lucide-react";
-import { toast } from "sonner";
+import { checkRolePermission } from "@/services/permissionService";
 
 export default function Employees() {
-  const navigate = useNavigate();
-  const { user, profile, isAdmin, signOut, isLoading: authLoading } = useAuth();
-  const { t, language } = useLanguage();
+  const tx = useTx();
+  const shortDate = useShortDate();
+  const isWide = useMediaQuery("(min-width: 1024px)");
+  const { user, profile, isAdmin, isLoading: authLoading } = useAuth();
   const companyId = profile?.company_id;
 
   const [permissionsVer, setPermissionsVer] = useState(0);
@@ -100,6 +105,7 @@ export default function Employees() {
   // React Query queries
   const { data: employees = [], isLoading: loadingEmployees } = useEmployees(companyId);
   const { data: eppItems = [], isLoading: loadingItems } = useEPPItems(companyId);
+  const { data: deliveries = [] } = useEPPDeliveries(companyId);
   const queryClient = useQueryClient();
 
   const loading = authLoading || !companyId || loadingEmployees || loadingItems;
@@ -133,6 +139,9 @@ export default function Employees() {
   // In-situ signature inside details
   const [showSignatureDialog, setShowSignatureDialog] = useState(false);
   const [deliveryToSign, setDeliveryToSign] = useState<EPPDelivery | null>(null);
+  const [signedDelivery, setSignedDelivery] = useState<SignedDelivery | null>(null);
+  const itemOf = (delivery: EPPDelivery | null) =>
+    delivery?.epp_item?.name || eppItems.find((item) => item.id === delivery?.epp_item_id)?.name;
 
   // Affidavit modal states for first-time signers
   const [showAffidavitDialog, setShowAffidavitDialog] = useState(false);
@@ -168,11 +177,6 @@ export default function Employees() {
       queryClient.invalidateQueries({ queryKey: eppKeys.items(companyId) }),
       queryClient.invalidateQueries({ queryKey: eppKeys.deliveries(companyId) }),
     ]);
-  };
-
-  const handleLogout = async () => {
-    await signOut();
-    navigate("/");
   };
 
   const handleOpenAdd = () => {
@@ -258,14 +262,6 @@ export default function Employees() {
       toast.success("Trabajador actualizado");
       setIsOpenEdit(false);
       loadData();
-
-      // If details dialog is active, update the displayed employee ref
-      if (selectedEmployeeForDetail?.id === activeEmployee.id) {
-        const updatedEmp = employees.find((x) => x.id === activeEmployee.id);
-        if (updatedEmp) {
-          setSelectedEmployeeForDetail(updatedEmp);
-        }
-      }
     } catch (err: any) {
       toast.error("Error al actualizar operario: " + err.message);
     }
@@ -284,11 +280,12 @@ export default function Employees() {
   const confirmDeleteEmp = async () => {
     if (!empToDelete) return;
     try {
-      await deleteEmployee(empToDelete.id);
+      // Se marca inactivo: borrar la fila también borraría sus entregas firmadas.
+      await updateEmployee(empToDelete.id, { status: "inactivo" });
       toast.success("Operario dado de baja correctamente");
       loadData();
     } catch (err: any) {
-      toast.error("Error al eliminar: " + err.message);
+      toast.error("Error al dar de baja: " + err.message);
     } finally {
       setEmpToDelete(null);
     }
@@ -402,6 +399,11 @@ export default function Employees() {
       toast.dismiss();
       toast.success("Entrega firmada correctamente.");
       setShowSignatureDialog(false);
+      setSignedDelivery({
+        id: deliveryToSign.id,
+        employeeName: deliveryToSign.employee?.name || selectedEmployeeForDetail?.name || "",
+        detail: `${itemOf(deliveryToSign) || "EPP"}, ${deliveryToSign.quantity}`,
+      });
       setDeliveryToSign(null);
       await Promise.all([
         loadData(),
@@ -433,12 +435,8 @@ export default function Employees() {
         .single();
 
       setPreviewCompany(companyData || {
-        name: profile?.company_name || "Mi Empresa",
-        cuit: profile?.company_cuit || "30-12345678-9",
-        address: "Av. Principal N° 1234",
-        city: "Buenos Aires",
-        zip_code: "1000",
-        state: "Buenos Aires"
+        name: profile?.company_name || "",
+        cuit: profile?.company_cuit || null,
       });
     } catch (err: any) {
       toast.error("Error al cargar la vista previa: " + err.message);
@@ -458,8 +456,8 @@ export default function Employees() {
       }
 
       const companyInfo = {
-        name: previewCompany?.name || profile?.company_name || "Mi Empresa",
-        cuit: previewCompany?.cuit || profile?.company_cuit || "30-12345678-9",
+        name: previewCompany?.name || profile?.company_name || "",
+        cuit: previewCompany?.cuit || profile?.company_cuit || null,
       };
       await generateForm299PDF(companyInfo, previewEmployee, previewDeliveries);
       toast.dismiss();
@@ -524,773 +522,504 @@ export default function Employees() {
     }
   };
 
-  return (
-    <AppLayout>
-      <div className="container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{t("employees.title")}</h1>
-            <p className="text-sm text-slate-400 dark:text-slate-500">{t("employees.subtitle")}</p>
+  const isActive = (emp: Employee) => emp.status !== "inactivo";
+  const pendingByEmployee = useMemo(() => {
+    const counts: Record<string, { total: number; pending: number }> = {};
+    for (const delivery of deliveries) {
+      const entry = (counts[delivery.employee_id] ||= { total: 0, pending: 0 });
+      entry.total += 1;
+      if (delivery.status !== "firmado") entry.pending += 1;
+    }
+    return counts;
+  }, [deliveries]);
+
+  // En escritorio la ficha vive al lado de la lista: siempre hay una abierta.
+  const selected = selectedEmployeeForDetail
+    ? employees.find((emp) => emp.id === selectedEmployeeForDetail.id) || selectedEmployeeForDetail
+    : null;
+  useEffect(() => {
+    if (!isWide || loading || showDetailDialog) return;
+    const next = selectedEmployeeForDetail || employees[0];
+    if (next) handleOpenDetails(next);
+    // handleOpenDetails se vuelve a crear en cada render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isWide, loading, showDetailDialog, employees]);
+
+  const signaturesText = (counts?: { total: number; pending: number }) => {
+    if (!counts?.total) return tx("Sin entregas todavía", "No deliveries yet");
+    const total = counts.total === 1 ? tx("1 entrega", "1 delivery") : tx(`${counts.total} entregas`, `${counts.total} deliveries`);
+    if (!counts.pending) return counts.total === 1 ? tx(`${total}, firmada`, `${total}, signed`) : tx(`${total}, todas firmadas`, `${total}, all signed`);
+    return tx(
+      `${total}, ${counts.pending === 1 ? "falta 1 firma" : `faltan ${counts.pending} firmas`}`,
+      `${total}, ${counts.pending} ${counts.pending === 1 ? "signature" : "signatures"} missing`,
+    );
+  };
+
+  const employeeStatus = (emp: Employee) => {
+    const counts = pendingByEmployee[emp.id];
+    if (!isActive(emp)) return <Status kind="off">{tx("Inactivo", "Inactive")}</Status>;
+    if (counts?.pending)
+      return (
+        <Status kind="wait">
+          {counts.pending === 1 ? tx("Falta 1 firma", "1 signature missing") : tx(`Faltan ${counts.pending} firmas`, `${counts.pending} signatures missing`)}
+        </Status>
+      );
+    if (!counts?.total) return <Status kind="off">{tx("Sin entregas", "No deliveries")}</Status>;
+    return <Status kind="ok">{tx("Al día", "Up to date")}</Status>;
+  };
+
+  const lastSigned = activeEmployeeDeliveries.find((delivery) => delivery.status === "firmado");
+  const quickItem = eppItems.find((item) => item.id === quickEppId);
+
+  const detail = selected && (
+    <div className="flex flex-col gap-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <h2 className="text-balance text-[30px] font-semibold leading-[1.05] tracking-[-0.045em]">{selected.name}</h2>
+          <p className="text-[15px] text-landing-soft">
+            {[selected.job_title, selected.file_number && tx(`legajo ${selected.file_number}`, `file ${selected.file_number}`)].filter(Boolean).join(", ") ||
+              `DNI ${selected.dni_cuil}`}
+          </p>
+        </div>
+        {canManageOperarios && (
+          <div className={isWide ? "flex shrink-0" : "mr-9 flex shrink-0"}>
+            <IconButton label={tx("Editar operario", "Edit worker")} icon={Pencil} onClick={() => handleOpenEdit(selected)} />
+            {isActive(selected) && (
+              <IconButton label={tx("Dar de baja", "Deactivate worker")} icon={Trash2} onClick={() => handleDelete(selected.id, selected.name)} />
+            )}
           </div>
-          {canManageOperarios && (
-            <div className="flex items-center gap-2">
-              <Button
-                onClick={() => setIsOpenExcelModal(true)}
-                variant="outline"
-                className="gap-2 rounded-xl h-11 px-4 border-slate-250 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-slate-900"
-              >
-                <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-                {t("employees.importExcel")}
-              </Button>
-              <Button
-                onClick={handleOpenAdd}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2 rounded-xl h-11 px-5 font-semibold text-sm shadow-sm border-0"
-              >
-                <Plus size={16} /> {t("employees.newWorker")}
-              </Button>
-            </div>
-          )}
-        </div>
+        )}
+      </div>
+      {selected.job_description && <p className="text-[15px] text-landing-soft">{selected.job_description}</p>}
 
-        {/* Filter and search */}
-        <div className="relative mb-6">
-          <Search className="absolute left-3.5 top-3.5 h-4.5 w-4.5 text-slate-450 dark:text-slate-500" />
-          <Input
-            placeholder={t("employees.searchPlaceholder")}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 h-12 bg-white dark:bg-[#080b11] border-slate-250 dark:border-slate-900 rounded-xl text-slate-900 dark:text-white text-sm shadow-sm focus-visible:ring-emerald-500/20"
-          />
-        </div>
-
-        {/* Workers Cards */}
-        <div className="bg-white dark:bg-[#080b11] rounded-2xl border border-slate-200 dark:border-slate-900 shadow-sm overflow-hidden">
-          {loading ? (
-            <div className="p-6 space-y-4">
-              {[1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="flex items-center justify-between p-4 bg-slate-50/50 dark:bg-slate-900/30 rounded-xl animate-pulse">
-                  <div className="space-y-2 flex-1">
-                    <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded w-1/4" />
-                    <div className="h-3 bg-slate-100 dark:bg-slate-850 rounded w-1/3" />
-                  </div>
-                  <div className="h-7 bg-slate-200 dark:bg-slate-800 rounded-full w-20" />
-                </div>
-              ))}
-            </div>
-          ) : filteredEmployees.length === 0 ? (
-            <div className="p-12 text-center text-slate-400 flex flex-col items-center justify-center">
-              <UserPlus size={40} className="text-slate-300 dark:text-slate-800 mb-3" />
-              <p className="font-semibold text-slate-600 dark:text-slate-400 text-base mb-1">{language === 'en' ? "No workers found" : "No se encontraron operarios"}</p>
-              <p className="text-xs text-slate-400 dark:text-slate-500 mb-4">{language === 'en' ? "Register workers to assign their deliveries." : "Cargá a los trabajadores para poder registrar sus entregas."}</p>
-              {canManageOperarios && (
-                <Button onClick={handleOpenAdd} variant="outline" className="rounded-xl border-slate-250 dark:border-slate-800 dark:text-slate-300">
-                  {t("employees.newWorker")}
-                </Button>
-              )}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3">
-              {filteredEmployees.map((emp) => (
-                <article
-                  key={emp.id}
-                  className="flex min-w-0 flex-col justify-between gap-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-colors hover:border-emerald-300 dark:border-slate-800 dark:bg-[#0b0f17] dark:hover:border-emerald-900"
-                >
-                  <div className="space-y-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <button
-                          onClick={() => handleOpenDetails(emp)}
-                          className="text-left text-base font-bold text-emerald-700 hover:underline dark:text-emerald-400"
-                        >
-                          {emp.name}
-                        </button>
-                        <p className="mt-1 flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
-                          <Briefcase size={14} className="shrink-0 text-slate-400" />
-                          {emp.job_title || "General"}
-                        </p>
-                      </div>
-                      <span
-                        className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-bold ${
-                          emp.status === "activo"
-                            ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/30 dark:bg-emerald-500/10 dark:text-emerald-400"
-                            : "border-slate-200 bg-slate-100 text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
-                        }`}
-                      >
-                        {emp.status === "activo" ? t("employees.active") : t("employees.inactive")}
-                      </span>
-                    </div>
-                    <dl className="grid grid-cols-2 gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
-                      <div>
-                        <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{t("employees.colDni")}</dt>
-                        <dd className="mt-1 break-words font-mono text-xs text-slate-700 dark:text-slate-300">{emp.dni_cuil}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{t("employees.colFile")}</dt>
-                        <dd className="mt-1 text-xs font-semibold text-slate-700 dark:text-slate-300">{emp.file_number || "-"}</dd>
-                      </div>
-                    </dl>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1 border-t border-slate-100 pt-3 dark:border-slate-800">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleOpenDetails(emp)}
-                      title={t("employees.deliverPPE")}
-                      className="h-8 gap-1 rounded-lg px-2 text-xs text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-500/10"
-                    >
-                      <Eye size={14} /> Ficha
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleOpenPreview(emp)}
-                      title={t("employees.form299")}
-                      className="h-8 gap-1 rounded-lg px-2 text-xs text-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
-                    >
-                      <FileDown size={14} /> F299
-                    </Button>
-                    {canManageOperarios && (
-                      <>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleOpenEdit(emp)}
-                          title={t("employees.edit")}
-                          className="h-8 gap-1 rounded-lg px-2 text-xs text-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
-                        >
-                          <Edit2 size={14} /> {t("employees.edit")}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleDelete(emp.id, emp.name)}
-                          title={t("employees.delete")}
-                          className="ml-auto h-8 w-8 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20"
-                        >
-                          <Trash2 size={14} />
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </div>
-
-      {/* Worker Detail & EPP History Modal */}
-      <Dialog open={showDetailDialog} onOpenChange={handleDetailDialogChange}>
-        <DialogContent className="sm:max-w-xl rounded-2xl max-h-[90vh] overflow-y-auto p-6 bg-white dark:bg-[#0c101d] text-slate-900 dark:text-white border-slate-200 dark:border-slate-800">
-          {selectedEmployeeForDetail && (
-            <>
-              <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-4 pr-6">
-                <DialogTitle className="flex items-center justify-between text-slate-900 dark:text-white text-lg pr-4">
-                  <div>
-                    <h2 className="text-xl font-bold text-slate-900 dark:text-white">{selectedEmployeeForDetail.name}</h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-405 mt-1 font-mono">
-                      DNI: {selectedEmployeeForDetail.dni_cuil} | Legajo: {selectedEmployeeForDetail.file_number || "-"}
-                    </p>
-                  </div>
-                  <Button
-                    onClick={() => handleOpenPreview(selectedEmployeeForDetail)}
-                    className="bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs gap-1.5 px-3 border-0 h-9 font-bold shrink-0 ml-3 mr-2"
-                  >
-                    <Eye size={12} /> Ver Planilla 299
-                  </Button>
-                </DialogTitle>
-                <DialogDescription className="text-xs text-slate-500">
-                  Ficha del trabajador, dotación asignada e historial de firmas bajo Res. SRT 299/11.
-                </DialogDescription>
-              </DialogHeader>
-
-              <div className="space-y-6 pt-4">
-                {/* Job Info Card */}
-                <div className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-850 rounded-xl p-4 space-y-3">
-                  <div>
-                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-500 uppercase">Puesto / Especialidad</span>
-                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 mt-0.5">
-                      {selectedEmployeeForDetail.job_title || "General"}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-500 uppercase">Descripción de Tareas</span>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
-                      {selectedEmployeeForDetail.job_description || "Sin descripción cargada."}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Record EPP Quick Form */}
-                <form onSubmit={handleAddQuickDelivery} className="bg-slate-50/50 dark:bg-[#0f1423] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
-                  <h3 className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Entregar EPP a este trabajador</h3>
-                  
-                  {eppItems.length === 0 ? (
-                    <p className="text-xs text-slate-400 text-center py-2">No hay EPP catalogados en inventario.</p>
-                  ) : (
-                    <>
-                      <div className="grid grid-cols-3 gap-3">
-                        <div className="col-span-2 space-y-1">
-                          <label className="text-[10px] text-slate-450 dark:text-slate-450 font-bold uppercase">Elemento</label>
-                          <Select value={quickEppId} onValueChange={setQuickEppId}>
-                            <SelectTrigger className="h-9 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#070b13] text-slate-900 dark:text-white text-xs rounded-lg">
-                              <SelectValue placeholder="Selecciona el EPP..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {eppItems.map((item) => (
-                                <SelectItem key={item.id} value={item.id}>
-                                  {item.name} (Stock: {item.stock})
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div className="space-y-1">
-                          <label className="text-[10px] text-slate-455 dark:text-slate-450 font-bold uppercase">Cantidad</label>
-                          <Input
-                            type="number"
-                            min="1"
-                            value={quickQty}
-                            onChange={(e) => setQuickQty(Number(e.target.value))}
-                            className="h-9 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#070b13] text-slate-900 dark:text-white text-xs rounded-lg"
-                          />
-                        </div>
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[10px] text-slate-450 dark:text-slate-450 font-bold uppercase">Notas</label>
-                        <Input
-                           placeholder="Reemplazo, desgaste, etc."
-                          value={quickNotes}
-                          onChange={(e) => setQuickNotes(e.target.value)}
-                          className="h-9 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#070b13] text-slate-900 dark:text-white text-xs rounded-lg"
-                        />
-                      </div>
-                      <Button
-                        type="submit"
-                        disabled={savingQuickDelivery}
-                        className="bg-emerald-600 hover:bg-emerald-500 text-white w-full rounded-lg text-xs h-9 font-bold border-0 mt-1"
-                      >
-                        {savingQuickDelivery ? "Registrando..." : "Registrar y Firmar Entrega"}
-                      </Button>
-                    </>
-                  )}
-                </form>
-
-                {/* EPP History Log */}
-                <div className="space-y-2">
-                  <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Historial de Entregas</h3>
-                  
-                  {employeeDeliveriesQuery.isLoading ? (
-                    <p className="text-xs text-slate-500 text-center py-6">Cargando historial...</p>
-                  ) : employeeDeliveriesQuery.isError ? (
-                    <div className="text-center py-6 space-y-2">
-                      <p className="text-xs text-rose-500">No se pudo cargar el historial.</p>
-                      <Button size="sm" variant="outline" onClick={() => employeeDeliveriesQuery.refetch()}>
-                        Reintentar
-                      </Button>
-                    </div>
-                  ) : activeEmployeeDeliveries.length === 0 ? (
-                    <p className="text-xs text-slate-500 text-center py-6">No hay entregas registradas para este operario.</p>
-                  ) : (
-                    <>
-                      <div className="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-slate-50/20 dark:bg-slate-950/40">
-                        {activeEmployeeDeliveries.map((del) => (
-                          <div key={del.id} className="p-3.5 flex items-center justify-between gap-4">
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-2">
-                                <span className="text-xs font-bold text-slate-850 dark:text-slate-200">
-                                  {del.quantity} u. de {del.epp_item?.name || "EPP"}
-                                </span>
-                                <span className="text-[9px] text-slate-450 dark:text-slate-500">{del.delivery_date}</span>
-                              </div>
-                              {del.notes && <p className="text-[10px] text-slate-450 dark:text-slate-500 italic mt-0.5">"{del.notes}"</p>}
-
-                              {del.status === "firmado" && visibleSignatureIds[del.id] && sigUrls[del.id] && (
-                                <div className="mt-2 flex items-center gap-1.5">
-                                  <span className="text-[9px] text-slate-450 dark:text-slate-550">Firma:</span>
-                                  <img
-                                    src={sigUrls[del.id]}
-                                    loading="lazy"
-                                    decoding="async"
-                                    className="h-7 object-contain bg-white dark:bg-slate-100 border border-slate-200 dark:border-slate-800 rounded px-1"
-                                    alt="Firma"
-                                  />
-                                </div>
-                              )}
-                            </div>
-
-                            <div className="shrink-0 flex flex-col items-end gap-1.5">
-                              {del.status === "firmado" ? (
-                                <>
-                                  <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-250 dark:border-emerald-900/30 px-2 py-0.5 rounded-full">
-                                    <Check size={10} /> Firmado
-                                  </span>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    disabled={loadingSignatureIds[del.id]}
-                                    onClick={() => handleToggleSignature(del)}
-                                    className="h-7 px-2 text-[10px] gap-1"
-                                  >
-                                    <Eye size={11} />
-                                    {loadingSignatureIds[del.id]
-                                      ? "Cargando..."
-                                      : visibleSignatureIds[del.id] ? "Ocultar firma" : "Ver firma"}
-                                  </Button>
-                                </>
-                              ) : (
-                                <Button
-                                  size="sm"
-                                  onClick={() => handleOpenSignature(del)}
-                                  className="bg-amber-600 hover:bg-amber-500 text-white text-xs h-7 px-2.5 rounded-lg border-0 gap-1 font-bold"
-                                >
-                                  <FileSignature size={11} /> Firmar
-                                </Button>
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                      {employeeDeliveriesQuery.hasNextPage && (
-                        <div className="text-center pt-2">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={employeeDeliveriesQuery.isFetchingNextPage}
-                            onClick={() => employeeDeliveriesQuery.fetchNextPage()}
-                          >
-                            {employeeDeliveriesQuery.isFetchingNextPage ? "Cargando..." : "Cargar entregas anteriores"}
-                          </Button>
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              </div>
-
-              <DialogFooter className="border-t border-slate-200 dark:border-slate-800 pt-4 mt-2">
-                <Button
-                  onClick={() => handleDetailDialogChange(false)}
-                  className="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs px-4 border-0"
-                >
-                  Cerrar Ficha
-                </Button>
-              </DialogFooter>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Add Worker Dialog */}
-      <Dialog open={isOpenAdd} onOpenChange={setIsOpenAdd}>
-        <DialogContent className="sm:max-w-md rounded-2xl max-h-[90vh] overflow-y-auto bg-white dark:bg-[#0c101d] text-slate-900 dark:text-white border-slate-200 dark:border-slate-800">
-          <DialogHeader>
-            <DialogTitle className="text-slate-900 dark:text-white">Registrar Operario</DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
-              Cargá los datos del trabajador para asignarle EPP y registrar sus entregas.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleSaveAdd} className="space-y-4 py-2">
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500 uppercase">Nombre Completo *</label>
-              <Input
-                placeholder="Ej. Juan Pérez"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-905 dark:text-white"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-500 uppercase">DNI / CUIL *</label>
-                <div className="relative">
-                  <IdCard className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
-                  <Input
-                    placeholder="20-12345678-9"
-                    value={dniCuil}
-                    onChange={(e) => setDniCuil(e.target.value)}
-                    className="pl-9 rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-905 dark:text-white font-mono"
-                  />
-                </div>
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-500 uppercase">Legajo (Opcional)</label>
-                <Input
-                  placeholder="Ej. 1045"
-                  value={fileNumber}
-                  onChange={(e) => setFileNumber(e.target.value)}
-                  className="rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-905 dark:text-white"
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-500 uppercase">Puesto / Cargo</label>
-                <div className="relative">
-                  <Briefcase className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
-                  <Input
-                    placeholder="Ej. Oficial Carpintero"
-                    value={jobTitle}
-                    onChange={(e) => setJobTitle(e.target.value)}
-                    className="pl-9 rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-905 dark:text-white"
-                  />
-                </div>
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-500 uppercase">Teléfono</label>
-                <div className="relative">
-                  <Phone className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
-                  <Input
-                    placeholder="+54 9..."
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="pl-9 rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-905 dark:text-white"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-550 dark:text-slate-400 uppercase">Breve descripción del puesto de trabajo</label>
-              <textarea
-                placeholder="Ej. Operario de Tareas Generales en Obra: Excavación Manual y Movimiento de Suelos..."
-                value={jobDescription}
-                onChange={(e) => setJobDescription(e.target.value)}
-                className="w-full min-h-[70px] p-3 border border-slate-200 dark:border-slate-850 bg-white dark:bg-slate-950 rounded-xl text-slate-900 dark:text-white text-xs shadow-sm resize-none focus:outline-none focus:border-emerald-500"
-              />
-            </div>
-
-            <DialogFooter className="pt-4 gap-2">
-              <Button type="button" variant="outline" onClick={() => setIsOpenAdd(false)} className="rounded-xl border-slate-200 dark:border-slate-800 dark:text-slate-350">
-                Cancelar
-              </Button>
-              <Button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl border-0 font-bold">
-                Guardar
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Edit Worker Dialog */}
-      <Dialog open={isOpenEdit} onOpenChange={setIsOpenEdit}>
-        <DialogContent className="sm:max-w-md rounded-2xl max-h-[90vh] overflow-y-auto bg-white dark:bg-[#0c101d] text-slate-900 dark:text-white border-slate-200 dark:border-slate-800">
-          <DialogHeader>
-            <DialogTitle className="text-slate-900 dark:text-white">Editar Operario</DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
-              Actualiza los datos del legajo, cargo o estado del operario.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleSaveEdit} className="space-y-4 py-2">
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500 uppercase">Nombre Completo *</label>
-              <Input
-                placeholder="Ej. Juan Pérez"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-500 uppercase">DNI / CUIL *</label>
-                <div className="relative">
-                  <IdCard className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
-                  <Input
-                    placeholder="20-12345678-9"
-                    value={dniCuil}
-                    onChange={(e) => setDniCuil(e.target.value)}
-                    className="pl-9 rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white font-mono"
-                  />
-                </div>
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-500 uppercase">Legajo</label>
-                <Input
-                  placeholder="Ej. 1045"
-                  value={fileNumber}
-                  onChange={(e) => setFileNumber(e.target.value)}
-                  className="rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-500 uppercase">Puesto / Cargo</label>
-                <div className="relative">
-                  <Briefcase className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
-                  <Input
-                    placeholder="Ej. Oficial Carpintero"
-                    value={jobTitle}
-                    onChange={(e) => setJobTitle(e.target.value)}
-                    className="pl-9 rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
-                  />
-                </div>
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-500 uppercase">Teléfono</label>
-                <div className="relative">
-                  <Phone className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
-                  <Input
-                    placeholder="+54 9..."
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="pl-9 rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-550 dark:text-slate-400 uppercase">Breve descripción del puesto de trabajo</label>
-              <textarea
-                placeholder="Ej. Operario de Tareas Generales en Obra: Excavación Manual y Movimiento de Suelos..."
-                value={jobDescription}
-                onChange={(e) => setJobDescription(e.target.value)}
-                className="w-full min-h-[70px] p-3 border border-slate-200 dark:border-slate-850 bg-white dark:bg-slate-950 rounded-xl text-slate-900 dark:text-white text-xs shadow-sm resize-none focus:outline-none focus:border-emerald-500"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500 uppercase">Estado</label>
-              <Select value={status} onValueChange={setStatus}>
-                <SelectTrigger className="h-11 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white rounded-xl">
-                  <SelectValue />
+      {!isActive(selected) ? (
+        <p className="rounded-2xl bg-landing-card p-5 text-[15px] text-landing-soft">
+          {tx("Está dado de baja. Para entregarle EPP, volvé a ponerlo activo desde Editar.", "This worker is inactive. To deliver PPE, set them back to active from Edit.")}
+        </p>
+      ) : eppItems.length === 0 ? (
+        <p className="rounded-2xl bg-landing-card p-5 text-[15px] text-landing-soft">
+          {tx("Todavía no hay EPP en el inventario para entregar.", "There is no PPE in the inventory to deliver yet.")}
+        </p>
+      ) : (
+        <div className="dark">
+          <InkCard className="rounded-[22px] p-5">
+            <form onSubmit={handleAddQuickDelivery} className="flex flex-col gap-4">
+              <p className="text-sm text-landing-soft">{tx("Entregar EPP", "Deliver PPE")}</p>
+              <Select value={quickEppId} onValueChange={setQuickEppId}>
+                <SelectTrigger aria-label={tx("Elemento", "Item")}>
+                  <SelectValue placeholder={tx("Elegí el elemento", "Choose the item")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="activo">Activo</SelectItem>
-                  <SelectItem value="inactivo">Inactivo</SelectItem>
+                  {eppItems.map((item) => (
+                    <SelectItem key={item.id} value={item.id}>
+                      {item.name} ({tx(`quedan ${item.stock}`, `${item.stock} left`)})
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
-            </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className="text-[15px]">{tx("Cantidad", "Quantity")}</span>
+                <Stepper label={tx("Cantidad", "Quantity")} min={1} value={quickQty} onChange={setQuickQty} />
+              </div>
+              {quickItem && quickQty > quickItem.stock && (
+                <Status kind="warn" className="whitespace-normal">{tx(`En stock quedan ${quickItem.stock}`, `Only ${quickItem.stock} in stock`)}</Status>
+              )}
+              <Input
+                aria-label={tx("Notas (opcional)", "Notes (optional)")}
+                placeholder={tx("Notas: reemplazo, desgaste (opcional)", "Notes: replacement, wear (optional)")}
+                value={quickNotes}
+                onChange={(e) => setQuickNotes(e.target.value)}
+              />
+              <Button type="submit" size="lg" disabled={savingQuickDelivery} className="w-full">
+                {savingQuickDelivery ? tx("Registrando...", "Recording...") : tx("Registrar y firmar", "Record and sign")}
+              </Button>
+            </form>
+          </InkCard>
+        </div>
+      )}
 
-            <DialogFooter className="pt-4 gap-2">
-              <Button type="button" variant="outline" onClick={() => setIsOpenEdit(false)} className="rounded-xl border-slate-200 dark:border-slate-800 dark:text-slate-350">
-                Cancelar
+      <section className="rounded-2xl bg-landing-card px-5 pb-2 pt-5">
+        <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 pb-3.5">
+          <h3 className="font-semibold">{tx("Historial", "History")}</h3>
+          <span className="text-sm text-landing-muted">{signaturesText(pendingByEmployee[selected.id])}</span>
+        </div>
+        {employeeDeliveriesQuery.isLoading ? (
+          <LoadingRows rows={3} />
+        ) : employeeDeliveriesQuery.isError ? (
+          <div className="flex flex-col items-start gap-3 border-t border-landing-line py-5">
+            <Status kind="warn">{tx("No pudimos cargar el historial", "We could not load the history")}</Status>
+            <Button size="sm" variant="outline" onClick={() => employeeDeliveriesQuery.refetch()}>{tx("Reintentar", "Try again")}</Button>
+          </div>
+        ) : activeEmployeeDeliveries.length === 0 ? (
+          <p className="border-t border-landing-line py-5 text-[15px] text-landing-soft">{tx("Todavía no recibió EPP.", "No PPE received yet.")}</p>
+        ) : (
+          <>
+            <ul>
+              {activeEmployeeDeliveries.map((del) => {
+                const signed = del.status === "firmado";
+                const visible = visibleSignatureIds[del.id] && sigUrls[del.id];
+                return (
+                  <li key={del.id} className="flex flex-col gap-3 border-t border-landing-line py-3.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <TwoLines
+                        className="text-[15px]"
+                        title={`${del.epp_item?.name || "EPP"}, ${del.quantity}`}
+                        sub={[shortDate(del.delivery_date), del.notes].filter(Boolean).join(". ")}
+                      />
+                      {signed ? (
+                        <div className="flex shrink-0 items-center gap-1">
+                          <Status kind="ok">{tx("Firmada", "Signed")}</Status>
+                          {del.signature_path && (
+                            <IconButton
+                              label={visible ? tx("Ocultar firma", "Hide signature") : tx("Ver firma", "View signature")}
+                              icon={visible ? EyeOff : Eye}
+                              disabled={loadingSignatureIds[del.id]}
+                              onClick={() => handleToggleSignature(del)}
+                            />
+                          )}
+                        </div>
+                      ) : (
+                        <Button size="sm" onClick={() => handleOpenSignature(del)}>{tx("Firmar", "Sign")}</Button>
+                      )}
+                    </div>
+                    {visible && (
+                      <img src={sigUrls[del.id]} loading="lazy" decoding="async" alt={tx("Firma del trabajador", "Worker's signature")} className="h-24 w-full rounded-xl bg-white object-contain p-2" />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            {employeeDeliveriesQuery.hasNextPage && (
+              <Button
+                variant="ghost"
+                className="mb-2 w-full"
+                disabled={employeeDeliveriesQuery.isFetchingNextPage}
+                onClick={() => employeeDeliveriesQuery.fetchNextPage()}
+              >
+                {employeeDeliveriesQuery.isFetchingNextPage ? tx("Cargando...", "Loading...") : tx("Ver entregas anteriores", "See earlier deliveries")}
               </Button>
-              <Button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl border-0 font-bold">
-                Guardar Cambios
-              </Button>
+            )}
+          </>
+        )}
+      </section>
+
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => handleOpenPreview(selected)}>
+          <FileDown aria-hidden="true" />
+          {tx("Planilla 299", "Form 299")}
+        </Button>
+        {lastSigned && (
+          <Button asChild variant="outline">
+            <Link to={`/verificar-constancia/${lastSigned.id}`} target="_blank">{tx("Ver última constancia", "View latest record")}</Link>
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+
+  const employeeFields = (
+    <div className="flex flex-col gap-5">
+      <Field label={tx("Nombre completo", "Full name")} htmlFor="emp-name">
+        <Input id="emp-name" required placeholder={tx("Ej: Juan Pérez", "e.g. John Doe")} value={name} onChange={(e) => setName(e.target.value)} />
+      </Field>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label={tx("DNI o CUIL", "ID number")} htmlFor="emp-dni">
+          <Input id="emp-dni" required placeholder="20-12345678-9" value={dniCuil} onChange={(e) => setDniCuil(e.target.value)} />
+        </Field>
+        <Field label={tx("Legajo (opcional)", "File number (optional)")} htmlFor="emp-file">
+          <Input id="emp-file" placeholder={tx("Ej: 1045", "e.g. 1045")} value={fileNumber} onChange={(e) => setFileNumber(e.target.value)} />
+        </Field>
+        <Field label={tx("Puesto", "Job title")} htmlFor="emp-job">
+          <Input id="emp-job" placeholder={tx("Ej: Oficial carpintero", "e.g. Carpenter")} value={jobTitle} onChange={(e) => setJobTitle(e.target.value)} />
+        </Field>
+        <Field label={tx("Teléfono", "Phone")} htmlFor="emp-phone">
+          <Input id="emp-phone" type="tel" placeholder="+54 9 387 123 4567" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        </Field>
+      </div>
+      <Field label={tx("Descripción del puesto", "Job description")} htmlFor="emp-desc">
+        <Textarea
+          id="emp-desc"
+          placeholder={tx("Ej: excavación manual y movimiento de suelos en obra", "e.g. manual excavation and earthmoving on site")}
+          value={jobDescription}
+          onChange={(e) => setJobDescription(e.target.value)}
+        />
+      </Field>
+      {isOpenEdit && (
+        <Field label={tx("Estado", "Status")} htmlFor="emp-status">
+          <Select value={status} onValueChange={setStatus}>
+            <SelectTrigger id="emp-status"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="activo">{tx("Activo", "Active")}</SelectItem>
+              <SelectItem value="inactivo">{tx("Inactivo", "Inactive")}</SelectItem>
+            </SelectContent>
+          </Select>
+        </Field>
+      )}
+    </div>
+  );
+
+  const previewData = [
+    [tx("Razón social", "Company"), previewCompany?.name || profile?.company_name],
+    ["CUIT", previewCompany?.cuit || profile?.company_cuit],
+    [tx("Dirección", "Address"), [previewCompany?.address, previewCompany?.city, previewCompany?.state, previewCompany?.zip_code && `CP ${previewCompany.zip_code}`].filter(Boolean).join(", ")],
+    [tx("Trabajador", "Worker"), previewEmployee?.name],
+    ["DNI", previewEmployee?.dni_cuil],
+    [tx("Puesto", "Job"), previewEmployee?.job_description || previewEmployee?.job_title],
+  ];
+  const paperCell = "border border-[#101312] px-2 py-1.5";
+
+  return (
+    <AppLayout>
+      <Page>
+        <PageHeader
+          title={tx("Operarios", "Workers")}
+          description={tx("A quién le entregaste, qué recibió y qué falta firmar.", "Who received PPE, what they got and what is still unsigned.")}
+          actions={
+            canManageOperarios && (
+              <>
+                <Button variant="outline" onClick={() => setIsOpenExcelModal(true)}>
+                  <FileSpreadsheet aria-hidden="true" />
+                  {tx("Importar Excel", "Import Excel")}
+                </Button>
+                <Button onClick={handleOpenAdd}>
+                  <Plus aria-hidden="true" />
+                  {tx("Nuevo operario", "New worker")}
+                </Button>
+              </>
+            )
+          }
+        />
+
+        {loading ? (
+          <LoadingRows rows={6} />
+        ) : employees.length === 0 ? (
+          <Rise delay={0.08} className="flex flex-col gap-6">
+            <div className="w-[220px]"><Blocks total={24} on={0} /></div>
+            <EmptyState
+              className="py-0"
+              title={tx("Cargá a tu primer operario", "Add your first worker")}
+              description={tx("Podés sumarlos de a uno o traer toda la lista desde un Excel.", "Add them one by one or bring the whole list from an Excel file.")}
+              action={canManageOperarios && <Button onClick={handleOpenAdd}><Plus aria-hidden="true" />{tx("Nuevo operario", "New worker")}</Button>}
+            />
+          </Rise>
+        ) : (
+          <Rise delay={0.08}>
+            <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+              <section className="flex min-w-0 flex-col gap-5">
+                <SearchField
+                  className="flex-none"
+                  value={searchQuery}
+                  onChange={setSearchQuery}
+                  placeholder={tx("Buscar por nombre, DNI o cargo", "Search by name, ID or job")}
+                />
+                {filteredEmployees.length === 0 ? (
+                  <EmptyState
+                    title={tx("Nadie coincide con la búsqueda", "No one matches the search")}
+                    action={<Button variant="outline" onClick={() => setSearchQuery("")}>{tx("Ver todos", "Show everyone")}</Button>}
+                  />
+                ) : (
+                  <ul>
+                    {filteredEmployees.map((emp) => {
+                      const open = isWide && selected?.id === emp.id;
+                      return (
+                        <li key={emp.id}>
+                          <button
+                            type="button"
+                            aria-pressed={isWide ? open : undefined}
+                            onClick={() => handleOpenDetails(emp)}
+                            className={cn(
+                              "flex w-full flex-wrap items-center gap-x-5 gap-y-2 border-b px-4 py-[18px] text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-landing-ink",
+                              open ? "rounded-2xl border-transparent bg-landing-stage" : "border-landing-line hover:bg-landing-stage/50",
+                            )}
+                          >
+                            <span className="flex min-w-0 flex-[1_1_200px] flex-col gap-[3px]">
+                              <span className="text-[19px] font-semibold tracking-[-0.025em]">{emp.name}</span>
+                              <span className="text-sm text-landing-muted">{emp.job_title || tx("Sin puesto cargado", "No job title")}</span>
+                            </span>
+                            <span className="flex flex-[0_0_150px] flex-col gap-[3px] tabular-nums">
+                              <span className="text-[15px]">DNI {emp.dni_cuil}</span>
+                              <span className="text-sm text-landing-muted">{emp.file_number ? tx(`Legajo ${emp.file_number}`, `File ${emp.file_number}`) : tx("Sin legajo", "No file number")}</span>
+                            </span>
+                            <span className="flex-[0_0_132px]">{employeeStatus(emp)}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+              {isWide && selected && (
+                <aside aria-label={tx(`Ficha de ${selected.name}`, `${selected.name}'s file`)} className="rounded-[28px] bg-landing-stage p-7">
+                  {detail}
+                </aside>
+              )}
+            </div>
+          </Rise>
+        )}
+      </Page>
+
+      <Dialog open={!isWide && showDetailDialog && !!selected} onOpenChange={handleDetailDialogChange}>
+        <DialogContent className="bg-landing-stage">
+          <DialogTitle className="sr-only">{selected?.name}</DialogTitle>
+          <DialogDescription className="sr-only">{tx("Ficha del trabajador", "Worker file")}</DialogDescription>
+          {detail}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={isOpenAdd || isOpenEdit}
+        onOpenChange={(open) => {
+          if (open) return;
+          setIsOpenAdd(false);
+          setIsOpenEdit(false);
+        }}
+      >
+        <DialogContent className="max-w-[660px]">
+          <form onSubmit={isOpenEdit ? handleSaveEdit : handleSaveAdd} className="flex flex-col gap-6">
+            <DialogHeader>
+              <DialogTitle>{isOpenEdit ? tx("Editar operario", "Edit worker") : tx("Nuevo operario", "New worker")}</DialogTitle>
+              <DialogDescription>{tx("Estos datos van en su planilla 299.", "These details go on their Form 299.")}</DialogDescription>
+            </DialogHeader>
+            {employeeFields}
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => { setIsOpenAdd(false); setIsOpenEdit(false); }}>{tx("Cancelar", "Cancel")}</Button>
+              <Button type="submit">{isOpenEdit ? tx("Guardar cambios", "Save changes") : tx("Registrar operario", "Add worker")}</Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      {/* Signature Capture Pad Modal */}
-      <SignaturePad
-        open={showSignatureDialog}
-        onOpenChange={setShowSignatureDialog}
-        employeeName={deliveryToSign?.employee?.name || selectedEmployeeForDetail?.name || "Operario"}
-        onSave={handleSaveSignature}
-        onCancel={() => setShowSignatureDialog(false)}
-      />
-
-      {/* EPP (Formulario 299) Preview Modal */}
       <Dialog open={showPreviewDialog} onOpenChange={handlePreviewDialogChange}>
-        <DialogContent className="max-w-4xl w-[95vw] max-h-[90vh] overflow-y-auto p-6 bg-white dark:bg-[#0c101d] text-slate-900 dark:text-white border-slate-200 dark:border-slate-800">
-          <DialogHeader className="border-b border-slate-250 dark:border-slate-800 pb-4 pr-6">
-            <DialogTitle className="flex items-center justify-between text-slate-900 dark:text-white text-lg pr-4">
-              <span className="font-bold">Vista Previa - Formulario 299/11 (SRT)</span>
-              {previewEmployee && previewDeliveries.length > 0 && (
-                <Button
-                  onClick={handleDownloadFromPreview}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs gap-1.5 px-4 h-9 font-bold shrink-0 ml-3 mr-2"
-                >
-                  <FileDown size={14} /> Descargar PDF
-                </Button>
-              )}
-            </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
-              Formulario oficial de entrega y constancia de indumentaria y EPP.
+        <DialogContent className="max-w-[980px]">
+          <DialogHeader>
+            <DialogTitle>{tx(`Planilla 299 de ${previewEmployee?.name || ""}`, `Form 299 for ${previewEmployee?.name || ""}`)}</DialogTitle>
+            <DialogDescription>
+              {previewLoading
+                ? tx("Preparando la planilla.", "Preparing the form.")
+                : previewDeliveries.length === 1
+                  ? tx("1 entrega firmada.", "1 signed delivery.")
+                  : tx(`${previewDeliveries.length} entregas firmadas.`, `${previewDeliveries.length} signed deliveries.`)}
             </DialogDescription>
           </DialogHeader>
-
-          {previewLoading ? (
-            <div className="py-20 text-center text-slate-400">Cargando vista previa de la planilla...</div>
-          ) : !previewEmployee ? (
-            <div className="py-10 text-center text-slate-400">No se seleccionó ningún operario.</div>
+          {previewLoading || !previewEmployee ? (
+            <LoadingRows rows={4} />
+          ) : previewDeliveries.length === 0 ? (
+            <EmptyState
+              className="py-6"
+              title={tx("Todavía no hay entregas firmadas", "No signed deliveries yet")}
+              description={tx("La planilla se arma con las entregas que el trabajador ya firmó.", "The form is built from the deliveries the worker has already signed.")}
+            />
           ) : (
-            <div className="space-y-6 pt-4 font-sans text-slate-900 dark:text-white">
-              {/* Official paper look container */}
-              <div className="border border-slate-300 dark:border-slate-800 bg-white dark:bg-[#080b11] p-4 sm:p-8 rounded-xl shadow-inner max-w-3xl mx-auto text-black dark:text-slate-200">
-                {/* Header Grid */}
-                <div className="border border-black dark:border-slate-700 text-xs">
-                  {/* Row 1: Title */}
-                  <div className="grid grid-cols-12 border-b border-black dark:border-slate-700">
-                    <div className="col-span-10 p-3 flex flex-col items-center justify-center text-center font-bold">
-                      <p className="text-sm font-black uppercase text-slate-900 dark:text-white">Constancia de Entrega de Ropa de Trabajo y Elementos de Protección Personal</p>
-                      <p className="text-[10px] text-slate-500 mt-0.5">(Resolución S.R.T. N° 299/2011)</p>
-                    </div>
-                    <div className="col-span-2 border-l border-black dark:border-slate-700 p-2 flex min-h-[56px] items-center justify-center text-center">
-                      {previewCompany?.logo_url ? (
-                        <img src={previewCompany.logo_url} alt="Logo" className="h-12 w-28 object-contain" />
-                      ) : (
-                        <span className="w-28 text-[11px] font-black text-emerald-600 dark:text-emerald-400 leading-tight uppercase line-clamp-2">
-                          {previewCompany?.name || profile?.company_name || 'EMPRESA'}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Row 2: Razón Social / CUIT */}
-                  <div className="grid grid-cols-12 border-b border-black dark:border-slate-700">
-                    <div className="col-span-2 p-2 border-r border-black dark:border-slate-700 font-bold bg-slate-50 dark:bg-slate-900/40">Razón Social:</div>
-                    <div className="col-span-5 p-2 border-r border-black dark:border-slate-700 truncate text-slate-800 dark:text-slate-300">{previewCompany?.name || profile?.company_name}</div>
-                    <div className="col-span-2 p-2 border-r border-black dark:border-slate-700 font-bold bg-slate-50 dark:bg-slate-900/40">C.U.I.T. N°:</div>
-                    <div className="col-span-3 p-2 font-mono text-slate-800 dark:text-slate-300">{previewCompany?.cuit || profile?.company_cuit || "-"}</div>
-                  </div>
-
-                  {/* Row 3: Address fields */}
-                  <div className="grid grid-cols-24 border-b border-black dark:border-slate-700" style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))' }}>
-                    <div className="col-span-3 p-2 border-r border-black dark:border-slate-700 font-bold bg-slate-50 dark:bg-slate-900/40">Dirección:</div>
-                    <div className="col-span-5 p-2 border-r border-black dark:border-slate-700 truncate text-slate-800 dark:text-slate-300">{previewCompany?.address || "Av. Alfredo Palacios N° 2430"}</div>
-                    <div className="col-span-3 p-2 border-r border-black dark:border-slate-700 font-bold bg-slate-50 dark:bg-slate-900/40 text-center">Localidad:</div>
-                    <div className="col-span-3 p-2 border-r border-black dark:border-slate-700 truncate text-slate-800 dark:text-slate-300">{previewCompany?.city || "Salta"}</div>
-                    <div className="col-span-2 p-2 border-r border-black dark:border-slate-700 font-bold bg-slate-50 dark:bg-slate-900/40 text-center">CP:</div>
-                    <div className="col-span-2 p-2 border-r border-black dark:border-slate-700 text-center font-mono text-slate-800 dark:text-slate-300">{previewCompany?.zip_code || "4400"}</div>
-                    <div className="col-span-3 p-2 border-r border-black dark:border-slate-700 font-bold bg-slate-50 dark:bg-slate-900/40 text-center">Provincia:</div>
-                    <div className="col-span-3 p-2 truncate text-slate-800 dark:text-slate-300">{previewCompany?.state || "Salta"}</div>
-                  </div>
-
-                  {/* Row 4: Worker details */}
-                  <div className="grid grid-cols-12 border-b border-black dark:border-slate-700">
-                    <div className="col-span-2 p-2 border-r border-black dark:border-slate-700 font-bold bg-slate-50 dark:bg-slate-900/40">Trabajador:</div>
-                    <div className="col-span-6 p-2 border-r border-black dark:border-slate-700 font-bold text-slate-900 dark:text-white">{previewEmployee.name}</div>
-                    <div className="col-span-2 p-2 border-r border-black dark:border-slate-700 font-bold bg-slate-50 dark:bg-slate-900/40">D.N.I N°:</div>
-                    <div className="col-span-2 p-2 font-mono text-slate-800 dark:text-slate-300">{previewEmployee.dni_cuil}</div>
-                  </div>
-
-                  {/* Row 5: Job Description & Required EPP */}
-                  <div className="p-3">
-                    <p className="font-bold text-[10px] text-slate-500 uppercase tracking-wide">Breve descripción del puesto:</p>
-                    <p className="text-[10px] leading-relaxed text-slate-700 dark:text-slate-350">
-                      {previewEmployee.job_description || "Operario de Tareas Generales"}
-                    </p>
+            <div className="overflow-x-auto rounded-md ring-1 ring-inset ring-landing-line">
+              <div className="min-w-[760px] bg-white p-8 text-[13px] text-[#101312]">
+                <div className="flex border border-[#101312]">
+                  <p className="flex-1 p-3.5 text-[15px] font-semibold leading-snug">
+                    Constancia de entrega de ropa de trabajo y elementos de protección personal
+                    <span className="block text-[13px] font-normal">Resolución SRT 299/2011</span>
+                  </p>
+                  <div className="flex w-[170px] items-center justify-center border-l border-[#101312] p-2 text-center font-semibold">
+                    {previewCompany?.logo_url ? (
+                      <img src={previewCompany.logo_url} alt="" className="h-12 w-full object-contain" />
+                    ) : (
+                      previewCompany?.name || profile?.company_name
+                    )}
                   </div>
                 </div>
-
-                {/* Deliveries Table */}
-                <div className="mt-6 border border-black dark:border-slate-700 rounded-lg overflow-hidden">
-                  <table className="w-full text-left text-xs border-collapse">
-                    <thead>
-                      <tr className="bg-slate-50 dark:bg-slate-900/40 border-b border-black dark:border-slate-700">
-                        <th className="p-2 border-r border-black dark:border-slate-700 text-center font-bold w-8">N°</th>
-                        <th className="p-2 border-r border-black dark:border-slate-700 font-bold">Detalle de Elemento</th>
-                        <th className="p-2 border-r border-black dark:border-slate-700 font-bold">Tipo/Modelo</th>
-                        <th className="p-2 border-r border-black dark:border-slate-700 font-bold">Marca</th>
-                        <th className="p-2 border-r border-black dark:border-slate-700 font-bold text-center">Certificado</th>
-                        <th className="p-2 border-r border-black dark:border-slate-700 text-center w-12 font-bold">Cant.</th>
-                        <th className="p-2 border-r border-black dark:border-slate-700 text-center w-24 font-bold">Fecha</th>
-                        <th className="p-2 text-center w-28 font-bold">Firma Trabajador</th>
+                <dl className="grid grid-cols-2 border-l border-[#101312]">
+                  {previewData.map(([label, value]) => (
+                    <div key={label} className="border-b border-r border-[#101312] px-2.5 py-2">
+                      <dt className="inline text-[#4B524F]">{label}: </dt>
+                      <dd className="inline">{value || "-"}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <table className="mt-4 w-full border-collapse">
+                  <thead>
+                    <tr>
+                      {["N°", "Elemento", "Modelo", "Marca", "Certificado", "Cant.", "Fecha", "Firma"].map((column) => (
+                        <th key={column} scope="col" className={cn(paperCell, "text-left font-semibold")}>{column}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {previewDeliveries.map((del, index) => (
+                      <tr key={del.id}>
+                        <td className={cn(paperCell, "text-center")}>{index + 1}</td>
+                        <td className={paperCell}>{del.epp_item?.name || "-"}</td>
+                        <td className={paperCell}>{del.epp_item?.type_model || "-"}</td>
+                        <td className={paperCell}>{del.epp_item?.brand || "-"}</td>
+                        <td className={cn(paperCell, "text-center")}>{del.epp_item?.certified || "-"}</td>
+                        <td className={cn(paperCell, "text-center")}>{del.quantity}</td>
+                        <td className={cn(paperCell, "whitespace-nowrap")}>{shortDate(del.delivery_date, true)}</td>
+                        <td className={cn(paperCell, "w-[110px] text-center")}>
+                          {visibleSignatureIds[del.id] && sigUrls[del.id] ? (
+                            <img src={sigUrls[del.id]} loading="lazy" decoding="async" alt="Firma" className="mx-auto h-9 object-contain" />
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={loadingSignatureIds[del.id]}
+                              onClick={() => handleToggleSignature(del)}
+                              className="min-h-9 whitespace-nowrap font-medium underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#101312]"
+                            >
+                              {loadingSignatureIds[del.id] ? tx("Cargando...", "Loading...") : tx("Ver firma", "View")}
+                            </button>
+                          )}
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody className="divide-y divide-black dark:divide-slate-700">
-                      {previewDeliveries.length === 0 ? (
-                        <tr>
-                          <td colSpan={8} className="p-6 text-center text-slate-550 italic bg-white dark:bg-[#080b11]">
-                            No hay registros de EPP firmados para esta planilla.
-                          </td>
-                        </tr>
-                      ) : (
-                        previewDeliveries.map((del, idx) => (
-                          <tr key={del.id} className="hover:bg-slate-50/20">
-                            <td className="p-2 border-r border-black dark:border-slate-700 text-center font-mono">{idx + 1}</td>
-                            <td className="p-2 border-r border-black dark:border-slate-700 font-semibold">{del.epp_item?.name || "Elemento"}</td>
-                            <td className="p-2 border-r border-black dark:border-slate-700 font-mono text-[11px]">{(del.epp_item as any)?.type_model || "-"}</td>
-                            <td className="p-2 border-r border-black dark:border-slate-700">{(del.epp_item as any)?.brand || "-"}</td>
-                            <td className="p-2 border-r border-black dark:border-slate-700 text-center font-bold text-[10px]">{(del.epp_item as any)?.certified || "Si"}</td>
-                            <td className="p-2 border-r border-black dark:border-slate-700 text-center font-semibold">{del.quantity}</td>
-                            <td className="p-2 border-r border-black dark:border-slate-700 text-center font-mono text-[11px]">{del.delivery_date}</td>
-                            <td className="p-2 text-center flex items-center justify-center min-h-[48px]">
-                              <div className="flex flex-col items-center gap-1">
-                                {visibleSignatureIds[del.id] && sigUrls[del.id] && (
-                                  <img
-                                    src={sigUrls[del.id]}
-                                    loading="lazy"
-                                    decoding="async"
-                                    className="h-9 object-contain bg-white dark:bg-slate-100 border border-slate-200 dark:border-slate-800 rounded px-1 max-w-[90px]"
-                                    alt="Firma"
-                                  />
-                                )}
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  disabled={loadingSignatureIds[del.id]}
-                                  onClick={() => handleToggleSignature(del)}
-                                  className="h-7 px-2 text-[10px]"
-                                >
-                                  {loadingSignatureIds[del.id]
-                                    ? "Cargando..."
-                                    : visibleSignatureIds[del.id] ? "Ocultar" : "Ver firma"}
-                                </Button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="mt-8 pt-4 border-t border-dashed border-slate-300 dark:border-slate-800 text-[10px] text-slate-500 flex flex-col sm:flex-row justify-between gap-4">
-                  <p>Documento oficial emitido bajo la resolución SRT N° 299/2011.</p>
-                  <p className="font-mono">Operario ID: {previewEmployee.id.substring(0, 8)}...</p>
-                </div>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}
-
-          <DialogFooter className="border-t border-slate-250 dark:border-slate-800 pt-4 mt-6">
-            <Button
-              onClick={() => handlePreviewDialogChange(false)}
-              className="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs px-4 border-0"
-            >
-              Cerrar Vista Previa
-            </Button>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => handlePreviewDialogChange(false)}>{tx("Cerrar", "Close")}</Button>
+            {previewDeliveries.length > 0 && (
+              <Button onClick={handleDownloadFromPreview}>
+                <Download aria-hidden="true" />
+                {tx("Descargar PDF", "Download PDF")}
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <ExcelImportModal
-        open={isOpenExcelModal}
-        onOpenChange={setIsOpenExcelModal}
-        type="employees"
-        companyId={companyId || ""}
-        onSuccess={loadData}
-      />
+      <ExcelImportModal open={isOpenExcelModal} onOpenChange={setIsOpenExcelModal} type="employees" companyId={companyId || ""} onSuccess={loadData} />
 
-      {/* Affidavit / Sworn Statement Modal for first-time signers */}
+      <SignaturePad
+        open={showSignatureDialog}
+        onOpenChange={setShowSignatureDialog}
+        employeeName={deliveryToSign?.employee?.name || selected?.name}
+        item={itemOf(deliveryToSign)}
+        quantity={deliveryToSign?.quantity}
+        onSave={handleSaveSignature}
+        onCancel={() => setShowSignatureDialog(false)}
+      />
       <AffidavitModal
         open={showAffidavitDialog}
-        employeeName={pendingDeliveryToSign?.employee?.name || selectedEmployeeForDetail?.name || "Operario"}
+        employeeName={pendingDeliveryToSign?.employee?.name || selected?.name || tx("Operario", "Worker")}
         onAccept={handleAcceptAffidavit}
         onCancel={() => setShowAffidavitDialog(false)}
       />
+      <SignedReceipt delivery={signedDelivery} onClose={() => setSignedDelivery(null)} />
 
-      {/* Employee Deletion Alert Dialog */}
       <AlertDialog open={!!empToDelete} onOpenChange={(open) => !open && setEmpToDelete(null)}>
-        <AlertDialogContent className="rounded-2xl border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0c101d] text-slate-900 dark:text-white">
+        <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-slate-900 dark:text-white">
-              ¿Dar de baja al operario?
-            </AlertDialogTitle>
-            <AlertDialogDescription className="text-slate-500 dark:text-slate-400">
-              ¿Está seguro que desea dar de baja al operario <strong className="text-slate-900 dark:text-white">{empToDelete?.name}</strong>? Sus registros de entrega anteriores permanecerán archivados para resguardo legal.
+            <AlertDialogTitle>{tx(`¿Dar de baja a ${empToDelete?.name}?`, `Deactivate ${empToDelete?.name}?`)}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {tx(
+                "Queda como inactivo. Sus entregas y sus firmas siguen guardadas, y podés volver a activarlo.",
+                "They will be marked as inactive. Their deliveries and signatures are kept, and you can reactivate them.",
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel className="rounded-xl font-bold">
-              Cancelar
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={confirmDeleteEmp}
-              className="bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl border-0"
-            >
-              Dar de Baja
-            </AlertDialogAction>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{tx("Cancelar", "Cancel")}</AlertDialogCancel>
+            <AlertDialogAction className="bg-landing-warn text-landing-paper hover:bg-landing-warn/85" onClick={confirmDeleteEmp}>{tx("Dar de baja", "Deactivate")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      </div>
     </AppLayout>
   );
 }

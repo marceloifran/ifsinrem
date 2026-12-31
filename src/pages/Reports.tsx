@@ -1,184 +1,93 @@
-import { useState, useMemo, useEffect } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import AppLayout from "@/components/AppLayout";
-import { useAuth } from "@/contexts/AuthContext";
-import { useLanguage } from "@/contexts/LanguageContext";
-import { useEmployees, useEPPItems, useEPPDeliveries } from "@/hooks/useEPPData";
-import {
-  BarChart, Bar, XAxis, YAxis, ResponsiveContainer,
-  PieChart, Pie, Cell, LineChart, Line, CartesianGrid,
-  AreaChart, Area
-} from "recharts";
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  ChartLegend,
-  ChartLegendContent,
-  type ChartConfig,
-} from "@/components/ui/chart";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Download, Filter, Loader2, FileText, Shield, Boxes, Users, AlertTriangle, TrendingUp, ArrowLeft
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import { toast } from "sonner";
-import { cn } from "@/lib/utils";
-import { DashboardSkeleton } from "@/components/skeletons/Skeletons";
 import { motion } from "framer-motion";
-import { MonoRoundedDonut } from "@/components/ui/amicro/MonoRoundedDonut";
-import { MonoRoundedFunnel } from "@/components/ui/amicro/MonoRoundedFunnel";
-import { MonoActivityBlue } from "@/components/ui/amicro/MonoActivityBlue";
-import { MonoRoundedTreemap } from "@/components/ui/amicro/MonoRoundedTreemap";
-import {
-  getEmployees,
-  getEPPItems,
-  getEPPDeliveries,
-  type Employee,
-  type EPPItem,
-  type EPPDelivery,
-} from "@/services/eppService";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { Download } from "lucide-react";
+import { toast } from "sonner";
+import { Blocks, EmptyState, LoadingRows, Page, PageHeader, Rise, Stage, useShortDate, useTx } from "@/components/app/kit";
+import AppLayout from "@/components/AppLayout";
+import { EASE_OUT } from "@/components/landing/shared";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { useEmployees, useEPPDeliveries, useEPPItems } from "@/hooks/useEPPData";
+import { cn } from "@/lib/utils";
 
-/* ── color palette ───────────────────────────────────────────── */
+type CategoryGroup = "head" | "hands" | "feet" | "body" | "eyes" | "hearing" | "breathing" | "other";
 
-const CLR = {
-  danger: "#ef4444",
-  warning: "#f59e0b",
-  success: "#10b981",
-  primary: "#2e7d4f",
-  purple: "#8b5cf6",
-  muted: "#64748b",
+const groupOf = (category?: string | null): CategoryGroup => {
+  const raw = (category || "").toLowerCase();
+  if (raw.includes("cabeza") || raw.includes("crane")) return "head";
+  if (raw.includes("mano")) return "hands";
+  if (raw.includes("pie") || raw.includes("calza")) return "feet";
+  if (raw.includes("cuerp") || raw.includes("corpora")) return "body";
+  if (raw.includes("visu") || raw.includes("ocula") || raw.includes("ojo")) return "eyes";
+  if (raw.includes("audi")) return "hearing";
+  if (raw.includes("respi")) return "breathing";
+  return "other";
 };
 
-/* ── shadcn chart config ──────────────────────────────────────── */
+const isoDay = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
-const chartConfig = {
-  Signed: {
-    label: "Firmados",
-    color: "var(--chart-1)",
-  },
-  Firmados: {
-    label: "Firmados",
-    color: "var(--chart-1)",
-  },
-  Pending: {
-    label: "Pendientes",
-    color: "var(--chart-2)",
-  },
-  Pendientes: {
-    label: "Pendientes",
-    color: "var(--chart-2)",
-  },
-  "Pending Signature": {
-    label: "Pendientes Firma",
-    color: "var(--chart-2)",
-  },
-  "Pendientes Firma": {
-    label: "Pendientes Firma",
-    color: "var(--chart-2)",
-  },
-  Quantity: {
-    label: "Cantidad",
-    color: "var(--chart-3)",
-  },
-  Cantidad: {
-    label: "Cantidad",
-    color: "var(--chart-3)",
-  },
-} satisfies ChartConfig;
-
-/* ── recharts custom tooltip ──────────────────────────────────── */
-
-function ChartTooltip({ active, payload, label }: any) {
-  if (!active || !payload?.length) return null;
+function Panel({ title, description, children }: { title: string; description: string; children: ReactNode }) {
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0c101d] px-4 py-3 shadow-xl text-xs text-slate-800 dark:text-white">
-      {label && <p className="font-bold text-slate-700 dark:text-slate-350 mb-1">{label}</p>}
-      {payload.map((p: any, i: number) => (
-        <div key={i} className="flex items-center gap-2 mt-0.5">
-          <span className="inline-block w-2.5 h-2.5 rounded-full" style={{ background: p.fill || p.color }} />
-          <span className="text-slate-500 dark:text-slate-400">{p.name}:</span>
-          <span className="font-bold text-slate-900 dark:text-white">{p.value}</span>
-        </div>
+    <section className="flex min-w-0 flex-col gap-6 rounded-[20px] border border-landing-line bg-landing-card p-5 sm:p-7">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-balance text-[22px] font-semibold leading-tight tracking-[-0.035em]">{title}</h2>
+        <p className="text-[15px] text-landing-muted">{description}</p>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Legend({ items }: { items: [string, string][] }) {
+  return (
+    <div className="flex flex-wrap gap-x-5 gap-y-2">
+      {items.map(([color, label]) => (
+        <span key={label} className="inline-flex items-center gap-2 text-sm text-landing-soft">
+          <span aria-hidden="true" className={cn("h-3 w-3 rounded-[3px]", color)} />
+          {label}
+        </span>
       ))}
     </div>
   );
 }
 
-/* ── stat card ────────────────────────────────────────────────── */
-
-function StatCard({
-  icon, label, value, sub, color,
-}: {
-  icon: React.ReactNode; label: string; value: string | number; sub?: string;
-  color: "red" | "amber" | "emerald" | "cyan";
-}) {
-  const c = {
-    red: "text-red-650 dark:text-red-400 bg-red-500/5 dark:bg-red-500/10 border-red-200 dark:border-red-500/20",
-    amber: "text-amber-650 dark:text-amber-400 bg-amber-500/5 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/20",
-    emerald: "text-emerald-655 dark:text-emerald-400 bg-emerald-500/5 dark:bg-emerald-500/10 border-emerald-250 dark:border-emerald-500/20",
-    cyan: "text-cyan-650 dark:text-cyan-400 bg-cyan-500/5 dark:bg-cyan-500/10 border-cyan-200 dark:border-cyan-500/20",
-  }[color];
-
+function BarRow({ label, value, max, warn }: { label: string; value: number; max: number; warn?: boolean }) {
   return (
-    <div className="rounded-2xl border border-slate-200 dark:border-slate-900 bg-white dark:bg-[#080b11] p-5 shadow-sm relative overflow-hidden group hover:border-slate-300 dark:hover:border-slate-700 transition-all">
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">{label}</p>
-        <div className={cn("h-8 w-8 rounded-xl border flex items-center justify-center", c)}>{icon}</div>
-      </div>
-      <p className="text-3xl font-black leading-none text-slate-900 dark:text-white">{value}</p>
-      {sub && <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 font-medium">{sub}</p>}
-    </div>
+    <li className="grid grid-cols-[minmax(84px,170px)_minmax(0,1fr)_44px] items-center gap-3.5 text-[15px]">
+      <span className="break-words leading-tight">{label}</span>
+      <motion.span
+        aria-hidden="true"
+        className={cn("h-[18px] origin-left rounded-r", warn ? "bg-landing-warn" : "bg-landing-ink")}
+        style={{ width: `${max > 0 ? Math.max((value / max) * 100, value > 0 ? 1.5 : 0) : 0}%` }}
+        initial={{ scaleX: 0 }}
+        animate={{ scaleX: 1 }}
+        transition={{ duration: 0.9, ease: EASE_OUT }}
+      />
+      <span className="text-right tabular-nums">{value}</span>
+    </li>
   );
 }
-
-/* ── chart card wrapper ───────────────────────────────────────── */
-
-function ChartCard({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
-  return (
-    <div className="rounded-2xl border border-slate-200 dark:border-slate-900 bg-white dark:bg-[#080b11] p-6 shadow-sm">
-      <div className="mb-5">
-        <h3 className="text-sm font-bold text-slate-900 dark:text-white">{title}</h3>
-        {sub && <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">{sub}</p>}
-      </div>
-      {children}
-    </div>
-  );
-}
-
-/* ── custom pie label ─────────────────────────────────────────── */
-
-const PIE_LABEL = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }: any) => {
-  if (percent < 0.05) return null;
-  const RAD = Math.PI / 180;
-  const radius = innerRadius + (outerRadius - innerRadius) * 0.55;
-  const x = cx + radius * Math.cos(-midAngle * RAD);
-  const y = cy + radius * Math.sin(-midAngle * RAD);
-  return (
-    <text x={x} y={y} fill="white" textAnchor="middle" dominantBaseline="central" fontSize={11} fontWeight={700}>
-      {`${(percent * 100).toFixed(0)}%`}
-    </text>
-  );
-};
 
 /* ── page ─────────────────────────────────────────────────────── */
 
 const Reports = () => {
   const navigate = useNavigate();
-  const { user, profile, isAdmin, signOut, isLoading: authLoading } = useAuth();
-  const { t, language } = useLanguage();
+  const tx = useTx();
+  const shortDate = useShortDate();
+  const { user, profile, isLoading: authLoading } = useAuth();
+  const { language } = useLanguage();
   const companyId = profile?.company_id;
 
   const { data: employees = [], isLoading: loadingEmp } = useEmployees(companyId);
@@ -188,29 +97,13 @@ const Reports = () => {
   const loading = authLoading || !companyId || loadingEmp || loadingItems || loadingDel;
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [isExporting, setIsExporting] = useState(false);
-
-  // Sync theme check for compliance circle stroke
-  const [isDark, setIsDark] = useState(() => {
-    if (typeof window !== "undefined") {
-      return document.documentElement.classList.contains("dark");
-    }
-    return false;
-  });
-
-  useEffect(() => {
-    const handleThemeGlobal = () => {
-      setIsDark(document.documentElement.classList.contains("dark"));
-    };
-    window.addEventListener("theme-changed", handleThemeGlobal);
-    return () => {
-      window.removeEventListener("theme-changed", handleThemeGlobal);
-    };
-  }, []);
+  const [hoveredDay, setHoveredDay] = useState<string | null>(null);
+  const [showAllStock, setShowAllStock] = useState(false);
 
   // Filter deliveries by EPP category if needed
   const filteredDeliveries = useMemo(() => {
     if (categoryFilter === "all") return deliveries;
-    return deliveries.filter(d => d.epp_item?.category === categoryFilter);
+    return deliveries.filter(d => groupOf(d.epp_item?.category) === categoryFilter);
   }, [deliveries, categoryFilter]);
 
   // Calculate high-level compliance metrics
@@ -218,127 +111,58 @@ const Reports = () => {
     const total = filteredDeliveries.reduce((sum, d) => sum + d.quantity, 0);
     const signed = filteredDeliveries.filter(d => d.status === "firmado").reduce((sum, d) => sum + d.quantity, 0);
     const pending = total - signed;
-    const complianceRate = total > 0 ? Math.round((signed / total) * 100) : 100;
+    // Si falta alguna firma, el redondeo no puede mostrar 100%.
+    const complianceRate = total > 0 ? Math.min(Math.round((signed / total) * 100), pending > 0 ? 99 : 100) : 100;
+    const pendingWorkers = new Set(filteredDeliveries.filter(d => d.status !== "firmado").map(d => d.employee_id)).size;
     
     // Count items in inventory below critical level (stock <= 5)
     const lowStockCount = eppItems.filter(item => item.stock <= 5).length;
 
-    return { total, signed, pending, complianceRate, lowStockCount };
+    return { total, signed, pending, complianceRate, lowStockCount, pendingWorkers };
   }, [filteredDeliveries, eppItems]);
 
-  // Status distribution (Pie chart data)
-  const statusData = useMemo(() => [
-    { name: language === 'en' ? "Signed" : "Firmados", value: metrics.signed, color: CLR.success },
-    { name: language === 'en' ? "Pending Signature" : "Pendientes Firma", value: metrics.pending, color: CLR.warning },
-  ].filter(d => d.value > 0), [metrics, language]);
-
-  // EPP Category distribution (Bar chart data)
   const categoryData = useMemo(() => {
-    const cats: Record<string, number> = {};
+    const totals: Partial<Record<CategoryGroup, number>> = {};
     for (const d of filteredDeliveries) {
-      const rawCat = (d.epp_item?.category || "otros").toLowerCase();
-      let label = rawCat;
-      if (rawCat.includes("cabeza") || rawCat.includes("crane")) {
-        label = language === 'en' ? "Head Protection" : "Protección Craneana";
-      } else if (rawCat.includes("mano")) {
-        label = language === 'en' ? "Hand Protection" : "Protección de Manos";
-      } else if (rawCat.includes("pie") || rawCat.includes("calza")) {
-        label = language === 'en' ? "Foot Protection" : "Protección de Calzado";
-      } else if (rawCat.includes("cuerp") || rawCat.includes("corpora")) {
-        label = language === 'en' ? "Body Protection" : "Protección Corporal";
-      } else if (rawCat.includes("visu") || rawCat.includes("ocula") || rawCat.includes("ojo")) {
-        label = language === 'en' ? "Eye Protection" : "Protección Ocular";
-      } else if (rawCat.includes("audi")) {
-        label = language === 'en' ? "Hearing Protection" : "Protección Auditiva";
-      } else if (rawCat.includes("respi")) {
-        label = language === 'en' ? "Respiratory Protection" : "Protección Respiratoria";
-      } else {
-        label = language === 'en' ? "Other Equipment" : "Otros Equipos";
-      }
-      cats[label] = (cats[label] || 0) + d.quantity;
+      const group = groupOf(d.epp_item?.category);
+      totals[group] = (totals[group] || 0) + d.quantity;
     }
-    const qtyKey = language === 'en' ? "Quantity" : "Cantidad";
-    return Object.entries(cats).map(([name, value]) => ({
-      name,
-      [qtyKey]: value,
-      Cantidad: value
-    }));
-  }, [filteredDeliveries, language]);
+    return (Object.entries(totals) as [CategoryGroup, number][]).sort((a, b) => b[1] - a[1]);
+  }, [filteredDeliveries]);
 
-  // Donut data formatted for MonoRoundedDonut chart
-  const donutData = useMemo(() => {
-    return categoryData.map(c => ({
-      name: c.name,
-      value: Number(c.Cantidad || 0),
-    }));
-  }, [categoryData]);
-
-  // Treemap tile data for MonoRoundedTreemap chart
-  const treemapItems = useMemo(() => {
-    const isEn = language === 'en';
-    const inventoryTiles = eppItems.map((item) => ({
-      id: `item-${item.id}`,
-      label: item.name,
-      category: item.category || (isEn ? "Equipment" : "Equipamiento"),
-      value: Number(item.stock || 0),
-      unit: "u.",
-      status: item.stock <= 5 ? ("critical" as const) : ("info" as const),
-    }));
-
-    if (inventoryTiles.length === 0) {
-      return [
-        {
-          id: "signed",
-          label: isEn ? "Signed Deliveries" : "Entregas Firmadas",
-          category: isEn ? "Compliance" : "Cumplimiento",
-          value: metrics.signed,
-          unit: "u.",
-          status: "optimal" as const,
-        },
-        {
-          id: "pending",
-          label: isEn ? "Pending Signatures" : "Pendientes de Firma",
-          category: isEn ? "Compliance" : "Cumplimiento",
-          value: metrics.pending,
-          unit: "u.",
-          status: metrics.pending > 0 ? ("critical" as const) : ("optimal" as const),
-        },
-      ];
-    }
-
-    return inventoryTiles;
-  }, [eppItems, metrics, language]);
-
-  // Monthly trend (Line chart data)
+  // Últimos seis meses
   const trendData = useMemo(() => {
-    const signedKey = language === 'en' ? "Signed" : "Firmados";
-    const pendingKey = language === 'en' ? "Pending" : "Pendientes";
-    const monthlyCounts: Record<string, { month: string; [key: string]: any }> = {};
-    
-    // Generate last 6 months keys
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date();
-      d.setMonth(d.getMonth() - i);
-      const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-      const label = d.toLocaleDateString(language === 'en' ? "en-US" : "es-AR", { month: "short" });
-      monthlyCounts[monthKey] = { month: label, [signedKey]: 0, [pendingKey]: 0 };
-    }
-
+    const now = new Date();
+    const months = Array.from({ length: 6 }, (_, i) => {
+      const date = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1);
+      return {
+        key: isoDay(date).slice(0, 7),
+        short: date.toLocaleDateString(language === "en" ? "en-US" : "es-AR", { month: "short" }).replace(".", ""),
+        long: date.toLocaleDateString(language === "en" ? "en-US" : "es-AR", { month: "long" }),
+        signed: 0,
+        pending: 0,
+      };
+    });
     for (const d of filteredDeliveries) {
-      const dateStr = d.delivery_date;
-      if (!dateStr) continue;
-      const key = dateStr.substring(0, 7); // YYYY-MM
-      if (monthlyCounts[key]) {
-        if (d.status === "firmado") {
-          monthlyCounts[key][signedKey] += d.quantity;
-        } else {
-          monthlyCounts[key][pendingKey] += d.quantity;
-        }
-      }
+      const month = months.find((m) => m.key === d.delivery_date?.slice(0, 7));
+      if (month) month[d.status === "firmado" ? "signed" : "pending"] += d.quantity;
     }
-
-    return Object.values(monthlyCounts);
+    return months;
   }, [filteredDeliveries, language]);
+
+  // Últimas 20 semanas, de lunes a domingo
+  const activity = useMemo(() => {
+    const perDay: Record<string, number> = {};
+    for (const d of filteredDeliveries) if (d.delivery_date) perDay[d.delivery_date.slice(0, 10)] = (perDay[d.delivery_date.slice(0, 10)] || 0) + d.quantity;
+    const today = new Date();
+    const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7) - 19 * 7);
+    return Array.from({ length: 140 }, (_, i) => {
+      // La grilla se llena por filas: una fila por día de la semana.
+      const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + (i % 20) * 7 + Math.floor(i / 20));
+      const day = isoDay(date);
+      return { day, units: perDay[day] || 0, future: date > today };
+    });
+  }, [filteredDeliveries]);
 
   const handleExport = async () => {
     try {
@@ -356,7 +180,7 @@ const Reports = () => {
       doc.text(isEn ? "PPE & WORK SAFETY CONTROL AUDIT REPORT" : "AUDITORÍA DE CONTROL DE EPP Y SEGURIDAD LABORAL", 15, 25);
       doc.setFontSize(9);
       doc.setFont("Helvetica", "normal");
-      doc.text(`${isEn ? "Company" : "Empresa"}: ${profile?.company_name || "Mi Empresa ifsinrem"}`, 15, 33);
+      doc.text(`${isEn ? "Company" : "Empresa"}: ${profile?.company_name || "-"}`, 15, 33);
       doc.text(`${isEn ? "Generation Date" : "Fecha de Generación"}: ${new Date().toLocaleDateString(isEn ? "en-US" : "es-AR")}`, 15, 38);
       doc.text(`${isEn ? "Signature Rate" : "Tasa de Cumplimiento"}: ${metrics.complianceRate}%`, 130, 33);
       doc.text(`${isEn ? "Total PPE Delivered" : "Total EPP Entregados"}: ${metrics.total} u.`, 130, 38);
@@ -383,7 +207,7 @@ const Reports = () => {
         body: tableRows,
         theme: 'striped',
         styles: { fontSize: 8, cellPadding: 2.5 },
-        headStyles: { fillColor: [16, 185, 129], textColor: [255, 255, 255] }
+        headStyles: { fillColor: [16, 19, 18], textColor: [255, 255, 255] }
       });
 
       // Stock alerts table
@@ -394,7 +218,7 @@ const Reports = () => {
       const stockRows = eppItems.map(item => {
         const isCritical = item.stock <= 5 
           ? (isEn ? "YES (CRITICAL)" : "SÍ (CRÍTICO)") 
-          : (isEn ? "NO (SUFFICIENT)" : "NO (SUFFICIENT)");
+          : (isEn ? "NO (SUFFICIENT)" : "NO (SUFICIENTE)");
         return [item.name, item.brand || "-", item.type_model || "-", item.certified === "Si" ? (isEn ? "YES" : "SÍ") : "NO", `${item.stock} u.`, isCritical];
       });
 
@@ -406,7 +230,7 @@ const Reports = () => {
         body: stockRows,
         theme: 'grid',
         styles: { fontSize: 8, cellPadding: 2 },
-        headStyles: { fillColor: [51, 65, 85], textColor: [255, 255, 255] }
+        headStyles: { fillColor: [16, 19, 18], textColor: [255, 255, 255] }
       });
 
       const reportFileName = isEn ? `ppe_audit_report_${new Date().toISOString().split("T")[0]}.pdf` : `auditoria_epp_${new Date().toISOString().split("T")[0]}.pdf`;
@@ -419,279 +243,200 @@ const Reports = () => {
     }
   };
 
-  if (loading) return <DashboardSkeleton />;
-  if (!user) { navigate("/auth"); return null; }
+
+  useEffect(() => {
+    if (!authLoading && !user) navigate("/auth");
+  }, [authLoading, user, navigate]);
+  if (!authLoading && !user) return null;
+
+  const groupLabels: Record<CategoryGroup, string> = {
+    head: tx("Cabeza", "Head"),
+    hands: tx("Manos", "Hands"),
+    feet: tx("Pies", "Feet"),
+    body: tx("Corporal", "Body"),
+    eyes: tx("Ocular", "Eyes"),
+    hearing: tx("Auditiva", "Hearing"),
+    breathing: tx("Respiratoria", "Breathing"),
+    other: tx("Otros", "Other"),
+  };
+  const units = (count: number) => (count === 1 ? tx("1 unidad", "1 unit") : tx(`${count} unidades`, `${count} units`));
+  const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+  const monthTotals = trendData.map((month) => month.signed + month.pending);
+  const monthMax = Math.max(1, ...monthTotals);
+  const topMonths = trendData.filter((_, i) => monthTotals[i] === monthMax);
+  const topCategory = categoryData.length > 1 && categoryData[0][1] > categoryData[1][1] ? categoryData[0][0] : null;
+  const stockItems = eppItems
+    .filter((item) => categoryFilter === "all" || groupOf(item.category) === categoryFilter)
+    .sort((a, b) => a.stock - b.stock);
+  const shownStock = showAllStock ? stockItems : stockItems.slice(0, 8);
+  const stockMax = Math.max(1, ...stockItems.map((item) => item.stock));
+  const critical = stockItems.filter((item) => item.stock <= 5);
+  const activityMax = Math.max(1, ...activity.map((cell) => cell.units));
+  const activityHalf = Math.ceil(activityMax / 2);
+  const hovered = activity.find((cell) => cell.day === hoveredDay);
 
   return (
     <AppLayout>
-      <div className="container max-w-7xl mx-auto space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-        {/* HEADER */}
-        <motion.div
-          initial={{ opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 dark:border-slate-900 pb-5"
-        >
-          <div>
-            <h1 className="text-xl font-bold text-slate-900 dark:text-white">{t("reports.title")}</h1>
-            <p className="text-xs text-slate-455 dark:text-slate-500 mt-0.5">{t("reports.subtitle")}</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-              <SelectTrigger className="h-9 w-auto min-w-[180px] text-xs">
-                <Filter size={12} className="text-slate-400 dark:text-slate-500 shrink-0" />
-                <SelectValue placeholder={language === 'en' ? "Category" : "Categoría"} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{language === 'en' ? "All Categories" : "Todas las Categorías"}</SelectItem>
-                <SelectItem value="cabeza">{language === 'en' ? "Head Protection" : "Protección Craneana"}</SelectItem>
-                <SelectItem value="manos">{language === 'en' ? "Hand Protection" : "Protección de Manos"}</SelectItem>
-                <SelectItem value="pies">{language === 'en' ? "Foot Protection" : "Protección de Calzado"}</SelectItem>
-                <SelectItem value="cuerpo">{language === 'en' ? "Body Protection" : "Protección Corporal"}</SelectItem>
-                <SelectItem value="visual">{language === 'en' ? "Eye Protection" : "Protección Ocular"}</SelectItem>
-                <SelectItem value="auditiva">{language === 'en' ? "Hearing Protection" : "Protección Auditiva"}</SelectItem>
-                <SelectItem value="respiratoria">{language === 'en' ? "Respiratory Protection" : "Protección Respiratoria"}</SelectItem>
-              </SelectContent>
-            </Select>
-            <Button
-              onClick={handleExport}
-              disabled={isExporting}
-              className="h-9 gap-1.5 rounded-xl font-bold text-xs bg-emerald-600 hover:bg-emerald-500 text-white border-0 shadow-lg shadow-emerald-500/10"
-            >
-              {isExporting ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
-              {isExporting ? (language === 'en' ? "Generating..." : "Generando...") : (language === 'en' ? "Export Audit" : "Exportar Auditoría")}
-            </Button>
-          </div>
-        </motion.div>
+      <Page>
+        <PageHeader
+          title={tx("Reportes", "Reports")}
+          description={tx("Cuánto se entregó, cuánto está firmado y qué falta.", "How much was delivered, how much is signed and what is missing.")}
+          actions={
+            <>
+              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                <SelectTrigger aria-label={tx("Categoría", "Category")} className="w-[220px]"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{tx("Todas las categorías", "All categories")}</SelectItem>
+                  {(Object.keys(groupLabels) as CategoryGroup[]).map((group) => (
+                    <SelectItem key={group} value={group}>{groupLabels[group]}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button onClick={handleExport} disabled={isExporting || loading}>
+                <Download aria-hidden="true" />
+                {isExporting ? tx("Generando...", "Generating...") : tx("Exportar auditoría", "Export audit")}
+              </Button>
+            </>
+          }
+        />
 
-        {/* STAT CARDS */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.05 }}
-          className="grid grid-cols-2 gap-4 lg:grid-cols-4"
-        >
-          <StatCard icon={<Shield size={15} />} label={language === 'en' ? "Compliance" : "Cumplimiento"} value={`${metrics.complianceRate}%`} sub={language === 'en' ? "Signed delivery rate" : "Tasa de entregas firmadas"} color="emerald" />
-          <StatCard icon={<Boxes size={15} />} label={language === 'en' ? "Total Delivered" : "Total Entregado"} value={`${metrics.total} u.`} sub={language === 'en' ? "Provided items" : "Elementos provistos"} color="cyan" />
-          <StatCard icon={<AlertTriangle size={15} />} label={language === 'en' ? "Pending Signature" : "Pendiente Firma"} value={`${metrics.pending} u.`} sub={language === 'en' ? "Missing worker signature" : "Falta firma del operario"} color="amber" />
-          <StatCard icon={<Users size={15} />} label={language === 'en' ? "Critical Stock" : "Stock Crítico"} value={`${metrics.lowStockCount} items`} sub={language === 'en' ? "PPE items with stock <= 5" : "EPP con stock <= 5"} color="red" />
-        </motion.div>
+        {loading ? (
+          <LoadingRows rows={6} />
+        ) : metrics.total === 0 ? (
+          <Rise delay={0.08}>
+            <EmptyState
+              title={categoryFilter === "all" ? tx("Todavía no hay entregas para medir", "No deliveries to measure yet") : tx("No hay entregas en esta categoría", "No deliveries in this category")}
+              description={tx("Cuando registres la primera, acá vas a ver cuánto está firmado y qué falta.", "Once you record the first one, you will see how much is signed and what is missing.")}
+              action={
+                categoryFilter === "all"
+                  ? <Button onClick={() => navigate("/operarios")}>{tx("Ir a operarios", "Go to workers")}</Button>
+                  : <Button variant="outline" onClick={() => setCategoryFilter("all")}>{tx("Ver todas", "Show all")}</Button>
+              }
+            />
+          </Rise>
+        ) : (
+          <>
+            <Stage className="grid items-end gap-x-14 gap-y-7 lg:grid-cols-[auto_minmax(0,1fr)]">
+              <p className="text-[clamp(104px,30vw,200px)] font-semibold leading-[.8] tracking-[-0.07em] tabular-nums lg:text-[clamp(130px,14vw,200px)]">{metrics.complianceRate}%</p>
+              <div className="flex min-w-0 flex-col gap-4">
+                <p className="text-balance text-[26px] font-semibold leading-tight tracking-[-0.035em]">
+                  {metrics.pending === 0
+                    ? tx(`Todo firmado: ${units(metrics.total)}.`, `Everything is signed: ${units(metrics.total)}.`)
+                    : tx(
+                        `${metrics.signed} de ${metrics.total} unidades entregadas tienen firma. ${metrics.pending === 1 ? "Falta 1" : `Faltan ${metrics.pending}`}, de ${metrics.pendingWorkers} ${metrics.pendingWorkers === 1 ? "trabajador" : "trabajadores"}.`,
+                        `${metrics.signed} of ${metrics.total} delivered units are signed. ${metrics.pending} missing, from ${metrics.pendingWorkers} ${metrics.pendingWorkers === 1 ? "worker" : "workers"}.`,
+                      )}
+                </p>
+                <Blocks total={metrics.total} on={metrics.signed} columns={23} max={92} tone="green" offTone="warn" className="h-5" />
+                <Legend items={[["bg-landing-green", tx("Firmada", "Signed")], ["bg-landing-warn", tx("Sin firma", "Unsigned")]]} />
+              </div>
+            </Stage>
 
-        {/* ROW 1: status distribution + category bar */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="grid gap-6 lg:grid-cols-2"
-        >
-          {/* Mono Rounded Funnel Chart (Replaces Distribución de Firmas) */}
-          <MonoRoundedFunnel
-            total={metrics.total}
-            signed={metrics.signed}
-            pending={metrics.pending}
-            complianceRate={metrics.complianceRate}
-            title={language === 'en' ? "Signature & Compliance Funnel" : "Flujo de Firmas y Cumplimiento"}
-            subtitle={language === 'en' ? "Conversion pipeline of deliveries through electronic signature" : "Funnel de conversión de entregas desde la creación hasta la firma electrónica"}
-            isDark={isDark}
-          />
+            <Rise delay={0.16} className="grid gap-6 lg:grid-cols-2">
+              <Panel
+                title={
+                  topMonths.length === 1
+                    ? tx(`${capital(topMonths[0].long)} fue el mes con más entregas`, `${topMonths[0].long} had the most deliveries`)
+                    : tx("Entregas por mes", "Deliveries per month")
+                }
+                description={tx("Unidades por mes, últimos seis meses", "Units per month, last six months")}
+              >
+                <ul className="mt-auto flex h-[264px] items-end gap-3 sm:gap-4">
+                  {trendData.map((month, i) => (
+                    <li
+                      key={month.key}
+                      title={tx(`${capital(month.long)}: ${month.signed} firmadas, ${month.pending} sin firma`, `${month.long}: ${month.signed} signed, ${month.pending} unsigned`)}
+                      className="flex min-w-0 flex-1 flex-col items-center gap-2.5"
+                    >
+                      <span className="text-[15px] font-semibold tabular-nums">
+                        {monthTotals[i]}
+                        <span className="sr-only">{tx(`: ${month.signed} firmadas, ${month.pending} sin firma`, `: ${month.signed} signed, ${month.pending} unsigned`)}</span>
+                      </span>
+                      <motion.span
+                        aria-hidden="true"
+                        className="flex w-full max-w-16 origin-bottom flex-col gap-0.5 overflow-hidden rounded-t"
+                        initial={{ scaleY: 0 }}
+                        animate={{ scaleY: 1 }}
+                        transition={{ duration: 0.8, ease: EASE_OUT, delay: i * 0.05 }}
+                      >
+                        {month.pending > 0 && <span className="bg-landing-warn" style={{ height: Math.max(3, (month.pending / monthMax) * 196) }} />}
+                        <span className={monthTotals[i] ? "bg-landing-green" : "bg-landing-line"} style={{ height: monthTotals[i] ? (month.signed / monthMax) * 196 : 2 }} />
+                      </motion.span>
+                      <span className="text-sm text-landing-muted">{month.short}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Legend items={[["bg-landing-green", tx("Firmadas", "Signed")], ["bg-landing-warn", tx("Sin firma", "Unsigned")]]} />
+              </Panel>
 
-          {/* Mono Rounded Donut Chart for EPP Categories */}
-          <MonoRoundedDonut
-            data={donutData}
-            title={language === 'en' ? "Deliveries by PPE Category" : "Entregas por Categoría EPP"}
-            subtitle={language === 'en' ? "Quantity of units provided by protection type" : "Cantidad de unidades provistas por tipo de protección"}
-            totalLabel={language === 'en' ? "Total Deliveries" : "Total Entregas"}
-            unitLabel={language === 'en' ? "u." : "u."}
-            isDark={isDark}
-          />
-        </motion.div>
+              <Panel
+                title={topCategory ? tx(`${groupLabels[topCategory]}, lo que más se entrega`, `${groupLabels[topCategory]} is delivered the most`) : tx("Entregas por categoría", "Deliveries by category")}
+                description={tx("Unidades por tipo de protección", "Units by type of protection")}
+              >
+                <ul className="my-auto flex flex-col gap-5">
+                  {categoryData.map(([group, value]) => <BarRow key={group} label={groupLabels[group]} value={value} max={categoryData[0][1]} />)}
+                </ul>
+              </Panel>
 
-        {/* ROW 2: Activity Heatmap (mono-activity-blue) */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.12 }}
-        >
-          <MonoActivityBlue
-            deliveries={deliveries}
-            title={language === 'en' ? "ACTIVITY HEATMAP" : "MAPA DE ACTIVIDAD DEL SISTEMA"}
-            subtitle={language === 'en' ? "Daily system usage and delivery activity grid" : "Registro de uso del sistema y entregas por día (20 Semanas)"}
-            badgeLabel="Sky Blue Grid"
-          />
-        </motion.div>
-
-        {/* ROW 2: Gradient Area Chart for Monthly Trend */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15 }}
-        >
-          <Card className="rounded-2xl border border-slate-200 dark:border-slate-850 bg-white dark:bg-[#080b11] shadow-sm">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base font-bold text-slate-900 dark:text-white">
-                {language === 'en' ? "Monthly Delivery Trend" : "Evolución Mensual de Entregas"}
-              </CardTitle>
-              <CardDescription className="text-xs text-slate-500 dark:text-slate-400">
-                {language === 'en' ? "History of quantities distributed over time with gradient fill" : "Historial de cantidades distribuidas por firma en el tiempo con relleno degradado"}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ChartContainer config={chartConfig} className="h-64 w-full">
-                <AreaChart
-                  accessibilityLayer
-                  data={trendData}
-                  margin={{ left: 0, right: 15, top: 10, bottom: 0 }}
+              <Panel
+                title={tx("Entregas por día", "Deliveries per day")}
+                description={
+                  hovered
+                    ? `${shortDate(hovered.day)}: ${hovered.units ? units(hovered.units) : tx("sin entregas", "no deliveries")}`
+                    : tx("Últimas 20 semanas, de lunes a domingo", "Last 20 weeks, Monday to Sunday")
+                }
+              >
+                <div
+                  role="img"
+                  aria-label={tx(`Entregas por día de las últimas 20 semanas. El día con más tuvo ${units(activityMax)}.`, `Deliveries per day over the last 20 weeks. The busiest day had ${units(activityMax)}.`)}
+                  className="my-auto grid grid-cols-[repeat(20,minmax(0,1fr))] gap-[3px] sm:gap-[5px]"
+                  onPointerLeave={() => setHoveredDay(null)}
                 >
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? "#1e293b" : "#e2e8f0"} />
-                  <XAxis
-                    dataKey="month"
-                    tickLine={false}
-                    axisLine={false}
-                    tickMargin={8}
-                    tick={{ fontSize: 11, fill: isDark ? "#94a3b8" : "#475569" }}
-                  />
-                  <YAxis
-                    allowDecimals={false}
-                    tick={{ fontSize: 11, fill: isDark ? "#94a3b8" : "#475569" }}
-                    axisLine={false}
-                    tickLine={false}
-                    width={30}
-                  />
-                  <ChartTooltip cursor={{ stroke: isDark ? "#334155" : "#cbd5e1" }} content={<ChartTooltipContent />} />
-                  <ChartLegend content={<ChartLegendContent />} />
-                  <defs>
-                    <linearGradient id="fillSigned" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.4} />
-                      <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
-                    </linearGradient>
-                    <linearGradient id="fillPending" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.4} />
-                      <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.0} />
-                    </linearGradient>
-                  </defs>
-                  <Area
-                    dataKey={language === 'en' ? "Signed" : "Firmados"}
-                    type="monotone"
-                    fill="url(#fillSigned)"
-                    stroke="#10b981"
-                    strokeWidth={2.5}
-                  />
-                  <Area
-                    dataKey={language === 'en' ? "Pending" : "Pendientes"}
-                    type="monotone"
-                    fill="url(#fillPending)"
-                    stroke="#f59e0b"
-                    strokeWidth={2.5}
-                  />
-                </AreaChart>
-              </ChartContainer>
-            </CardContent>
-            <CardFooter className="pt-2">
-              <div className="flex w-full items-start gap-2 text-xs text-slate-500 dark:text-slate-400">
-                <div className="flex items-center gap-1.5 font-semibold text-emerald-600 dark:text-emerald-400">
-                  <TrendingUp className="h-4 w-4" />
-                  <span>{language === 'en' ? `Compliance rate: ${metrics.complianceRate}%` : `Tasa de cumplimiento: ${metrics.complianceRate}%`}</span>
+                  {activity.map((cell) => (
+                    <span
+                      key={cell.day}
+                      onPointerEnter={() => setHoveredDay(cell.future ? null : cell.day)}
+                      className={cn("h-4 rounded sm:h-5", cell.future ? "" : cell.units === 0 ? "bg-landing-line" : cell.units <= activityHalf && activityMax > 1 ? "bg-landing-muted" : "bg-landing-ink")}
+                    />
+                  ))}
                 </div>
-              </div>
-            </CardFooter>
-          </Card>
-        </motion.div>
+                <Legend
+                  items={
+                    activityMax === 1
+                      ? [["bg-landing-line", tx("Ninguna", "None")], ["bg-landing-ink", tx("1 unidad", "1 unit")]]
+                      : [
+                          ["bg-landing-line", tx("Ninguna", "None")],
+                          ["bg-landing-muted", activityHalf === 1 ? tx("1 unidad", "1 unit") : tx(`Hasta ${activityHalf}`, `Up to ${activityHalf}`)],
+                          ["bg-landing-ink", activityMax === activityHalf + 1 ? units(activityMax) : tx(`De ${activityHalf + 1} a ${activityMax}`, `${activityHalf + 1} to ${activityMax}`)],
+                        ]
+                  }
+                />
+              </Panel>
 
-        {/* ROW 3: compliance audit score details */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="grid gap-6 lg:grid-cols-2"
-        >
-          {/* Legal Compliance Score Card */}
-          <Card className="rounded-2xl border border-slate-200 dark:border-slate-850 bg-white dark:bg-[#080b11] p-6 shadow-sm flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">
-                  {language === 'en' ? "Legal Compliance Score" : "Score de Cumplimiento Legal"}
-                </span>
-                <span className={cn(
-                  "text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border tracking-wide",
-                  metrics.complianceRate >= 80 ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" : metrics.complianceRate >= 50 ? "bg-amber-500/10 text-amber-500 border-amber-500/20" : "bg-red-500/10 text-red-500 border-red-500/20"
-                )}>
-                  {metrics.complianceRate >= 80 ? (language === 'en' ? "OPTIMAL" : "ÓPTIMO") : (language === 'en' ? "REQUIRES ATTENTION" : "REQUIERE ATENCIÓN")}
-                </span>
-              </div>
-
-              <div className="my-4">
-                <div className="flex items-baseline justify-between mb-2">
-                  <h2 className="text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">{metrics.complianceRate}%</h2>
-                  <span className="text-xs text-slate-400 font-semibold">{metrics.signed} / {metrics.total} {language === 'en' ? "units signed" : "unidades firmadas"}</span>
-                </div>
-                {/* Sleek Progress Bar */}
-                <div className="h-3 w-full bg-slate-100 dark:bg-slate-900 rounded-full overflow-hidden p-0.5 border border-slate-200/50 dark:border-slate-800">
-                  <div
-                    className={cn(
-                      "h-full rounded-full transition-all duration-700",
-                      metrics.complianceRate >= 80 ? "bg-emerald-500" : metrics.complianceRate >= 50 ? "bg-amber-500" : "bg-red-500"
-                    )}
-                    style={{ width: `${metrics.complianceRate}%` }}
-                  />
-                </div>
-              </div>
-
-              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-medium">
-                {metrics.complianceRate >= 90
-                  ? (language === 'en' ? "Shielded Company — Full legal protection under SRT Res 299/11." : "Empresa Blindada — Cumplimiento total de resguardo bajo la Res. SRT 299/11.")
-                  : metrics.complianceRate >= 70
-                  ? (language === 'en' ? "Acceptable Level — Pending tactile signatures need completion." : "Nivel Aceptable — Se requiere completar las firmas táctiles pendientes.")
-                  : (language === 'en' ? "Critical Risk — Missing worker signatures trigger fine risks." : "Riesgo Crítico — La falta de firmas genera riesgo directo de sanción.")}
-              </p>
-
-              {/* Sub-cards like Screenshot 2 */}
-              <div className="grid grid-cols-2 gap-3 mt-5">
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-900">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                    {language === 'en' ? "SIGNED DELIVERIES" : "ENTREGAS FIRMADAS"}
-                  </span>
-                  <span className="text-sm font-extrabold text-slate-900 dark:text-white block">
-                    {metrics.signed} {language === 'en' ? "Units" : "Unidades"}
-                  </span>
-                  <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold block mt-0.5">
-                    {language === 'en' ? "Verified SRT" : "Verificado SRT"}
-                  </span>
-                </div>
-
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-900">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                    {language === 'en' ? "PENDING SIGNATURES" : "PENDIENTES DE FIRMA"}
-                  </span>
-                  <span className="text-sm font-extrabold text-slate-900 dark:text-white block">
-                    {metrics.pending} {language === 'en' ? "Units" : "Unidades"}
-                  </span>
-                  <span className="text-[10px] text-amber-500 font-semibold block mt-0.5">
-                    {metrics.pending > 0 ? (language === 'en' ? "Requires Tactile Sign" : "Requiere Firma Táctil") : (language === 'en' ? "All Complete" : "Al Día")}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <Button
-              type="button"
-              onClick={handleExport}
-              disabled={isExporting}
-              className="mt-6 w-full rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white text-white dark:text-slate-900 font-bold py-3 text-xs border-0 shadow-md transition-all flex items-center justify-center gap-2"
-            >
-              {isExporting ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
-              {isExporting ? (language === 'en' ? "Generating PDF..." : "Generando PDF...") : (language === 'en' ? "Download Full Audit Report (PDF)" : "Descargar Reporte Completo de Auditoría (PDF)")}
-            </Button>
-          </Card>
-
-          {/* Mono Tile Treemap (mono-rounded-treemap) replacing raw inventory status */}
-          <MonoRoundedTreemap
-            items={treemapItems}
-            title={language === 'en' ? "TILE TREEMAP" : "PARTICIONES DE INVENTARIO Y STOCK"}
-            subtitle={language === 'en' ? "Inventory distribution treemap with critical stock thresholds" : "Relación de elementos en stock frente al stock crítico en formato Treemap"}
-            badgeLabel="Allocation"
-            isDark={isDark}
-          />
-        </motion.div>
-      </div>
+              <Panel
+                title={
+                  critical.length === 1
+                    ? tx(`${critical[0].name} está en stock crítico`, `${critical[0].name} is critically low`)
+                    : critical.length > 1
+                      ? tx(`${critical.length} ítems en stock crítico`, `${critical.length} items critically low`)
+                      : tx("Ningún ítem en stock crítico", "No items critically low")
+                }
+                description={tx("Unidades disponibles entre todas las sedes", "Units available across all sites")}
+              >
+                <ul className="my-auto flex flex-col gap-3.5">
+                  {shownStock.map((item) => <BarRow key={item.id} label={item.name} value={item.stock} max={stockMax} warn={item.stock <= 5} />)}
+                </ul>
+                {stockItems.length > 8 && (
+                  <Button size="sm" variant="outline" className="self-start" onClick={() => setShowAllStock((all) => !all)}>
+                    {showAllStock ? tx("Ver menos", "Show fewer") : tx(`Ver los ${stockItems.length} ítems`, `Show all ${stockItems.length} items`)}
+                  </Button>
+                )}
+              </Panel>
+            </Rise>
+          </>
+        )}
+      </Page>
     </AppLayout>
   );
 };

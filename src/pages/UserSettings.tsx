@@ -1,66 +1,32 @@
-import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import AppLayout from '@/components/AppLayout';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { useAuth } from '@/contexts/AuthContext';
-import { useLanguage } from '@/contexts/LanguageContext';
-import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
-import { User, Mail, Lock, Save, Users, Building2, Upload, Image as ImageIcon, Trash2, FileText, Loader2, Shield } from 'lucide-react';
-import { useQueryClient } from '@tanstack/react-query';
-import { getCompanyDetails, updateCompanyDetails, uploadCompanyLogo, removeCompanyLogo, Company } from '@/services/companyService';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useState, useEffect, useRef, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Building2, Upload } from "lucide-react";
+import { toast } from "sonner";
+import { Field, LoadingRows, Page, PageHeader, Rise, useShortDate, useTx } from "@/components/app/kit";
+import AppLayout from "@/components/AppLayout";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { getCompanyDetails, updateCompanyDetails, uploadCompanyLogo, removeCompanyLogo, type Company } from "@/services/companyService";
 
-const SettingsSkeletonLoader = () => (
-    <div className="space-y-6 animate-pulse">
-        <Card className="p-6 border-slate-200 dark:border-slate-800 bg-card">
-            <div className="flex items-center gap-3 mb-6">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/20 flex items-center justify-center">
-                    <Loader2 className="w-6 h-6 text-emerald-500 animate-spin" />
-                </div>
-                <div className="space-y-2">
-                    <div className="h-5 w-64 bg-slate-200 dark:bg-slate-800 rounded-md" />
-                    <div className="h-3 w-80 bg-slate-200 dark:bg-slate-800 rounded-md" />
-                </div>
-            </div>
-            <div className="space-y-6">
-                <div className="w-full h-28 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 flex items-center gap-4">
-                    <div className="w-32 h-20 rounded-xl bg-slate-200 dark:bg-slate-800 shrink-0" />
-                    <div className="space-y-2 flex-1">
-                        <div className="h-4 w-40 bg-slate-200 dark:bg-slate-800 rounded" />
-                        <div className="h-3 w-full bg-slate-200 dark:bg-slate-800 rounded" />
-                    </div>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="h-10 bg-slate-200 dark:bg-slate-800 rounded-xl" />
-                    <div className="h-10 bg-slate-200 dark:bg-slate-800 rounded-xl" />
-                    <div className="h-10 bg-slate-200 dark:bg-slate-800 rounded-xl sm:col-span-2" />
-                    <div className="h-10 bg-slate-200 dark:bg-slate-800 rounded-xl" />
-                    <div className="h-10 bg-slate-200 dark:bg-slate-800 rounded-xl" />
-                </div>
-            </div>
-        </Card>
-        <Card className="p-6 border-slate-200 dark:border-slate-800 bg-card">
-            <div className="flex items-center gap-3 mb-4">
-                <div className="w-12 h-12 rounded-2xl bg-slate-200 dark:bg-slate-800" />
-                <div className="h-5 w-48 bg-slate-200 dark:bg-slate-800 rounded" />
-            </div>
-            <div className="space-y-3">
-                <div className="h-10 bg-slate-200 dark:bg-slate-800 rounded-xl" />
-                <div className="h-10 bg-slate-200 dark:bg-slate-800 rounded-xl" />
-            </div>
-        </Card>
-    </div>
-);
+function Section({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-x-14 gap-y-7 border-t border-landing-line pt-9 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+      <div className="flex flex-col gap-2">
+        <h2 className="text-[26px] font-semibold leading-[1.1] tracking-[-0.04em]">{title}</h2>
+        <p className="max-w-[32ch] text-[15px] text-landing-soft">{description}</p>
+      </div>
+      <div className="flex min-w-0 flex-col gap-5">{children}</div>
+    </section>
+  );
+}
 
 const UserSettings = () => {
-    const navigate = useNavigate();
     const queryClient = useQueryClient();
-    const { t, language } = useLanguage();
-    const { user, profile, isLoading: authLoading, refreshProfile, signOut } = useAuth();
+    const tx = useTx();
+    const shortDate = useShortDate();
+    const { user, profile, isLoading: authLoading, refreshProfile } = useAuth();
     const [isLoading, setIsLoading] = useState(false);
     const [name, setName] = useState('');
     const [newPassword, setNewPassword] = useState('');
@@ -270,11 +236,6 @@ const UserSettings = () => {
         }
     };
 
-    const handleLogout = async () => {
-        await signOut();
-        navigate('/');
-    };
-
     const hasChanges = name !== profile?.name;
     const hasCompanyChanges = 
         companyName !== (company?.name || '') ||
@@ -287,391 +248,125 @@ const UserSettings = () => {
 
     const isInitialLoading = authLoading || (loadingCompany && !company);
 
-    return (
-        <AppLayout>
-            <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 max-w-4xl space-y-6">
-                <h1 className="text-3xl font-bold text-foreground mb-8 text-center sm:text-left">{t('settings.title')}</h1>
+  return (
+    <AppLayout>
+      <Page>
+        <PageHeader
+          title={tx("Configuración", "Settings")}
+          description={tx("Los datos que aparecen en tus planillas y los de tu cuenta.", "The details shown on your forms and those of your account.")}
+        />
 
-                {isInitialLoading ? (
-                    <SettingsSkeletonLoader />
-                ) : (
-                    <div className="space-y-6">
-                        {/* Company Branding & EPP Settings */}
-                        <Card className="p-6 border-emerald-500/20 shadow-lg bg-card relative overflow-hidden">
-                            <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 rounded-full blur-3xl -z-10" />
-                            
-                            <div className="flex items-center gap-3 mb-6">
-                                <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
-                                    <Building2 className="w-6 h-6" />
-                                </div>
-                                <div>
-                                    <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-                                        <span>{t('settings.corporatePersonalization')}</span>
-                                        <span className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
-                                            Formulario 299 SRT
-                                        </span>
-                                    </h2>
-                                    <p className="text-sm text-muted-foreground">{t('settings.corporatePersonalizationDesc')}</p>
-                                </div>
-                            </div>
+        {isInitialLoading ? (
+          <LoadingRows rows={6} />
+        ) : (
+          <Rise delay={0.08} className="flex flex-col gap-11">
+            <Section title={tx("Empresa", "Company")} description={tx("Van en el encabezado de cada planilla 299.", "Shown in the header of every Form 299.")}>
+              <div className="flex flex-wrap items-center gap-[18px]">
+                <div className="relative flex h-[84px] w-[84px] shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-dashed border-landing-edge text-landing-muted">
+                  {logoUrl ? (
+                    <img src={logoUrl} alt={tx("Logo de la empresa", "Company logo")} className="h-full w-full bg-white object-contain p-1.5" />
+                  ) : (
+                    <Building2 className="h-[26px] w-[26px]" aria-hidden="true" />
+                  )}
+                </div>
+                <div className="flex flex-col items-start gap-2">
+                  <input ref={fileInputRef} type="file" onChange={handleFileSelected} accept="image/png, image/jpeg, image/webp, image/jpg" className="hidden" />
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" size="sm" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={uploadingLogo}>
+                      <Upload aria-hidden="true" />
+                      {uploadingLogo ? tx("Un momento...", "One moment...") : logoUrl ? tx("Cambiar logo", "Change logo") : tx("Subir logo", "Upload logo")}
+                    </Button>
+                    {logoUrl && (
+                      <Button type="button" size="sm" variant="ghost" onClick={handleRemoveLogo} disabled={uploadingLogo}>{tx("Quitar", "Remove")}</Button>
+                    )}
+                  </div>
+                  <span className="text-sm text-landing-muted">{tx("PNG, JPG o WebP, hasta 4 MB", "PNG, JPG or WebP, up to 4 MB")}</span>
+                </div>
+              </div>
 
-                            <div className="space-y-6">
-                                {/* Logo Upload & Preview Section */}
-                                <div className="p-5 rounded-2xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 space-y-4">
-                                    <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-                                        <ImageIcon className="w-4 h-4 text-emerald-500" />
-                                        {t('settings.companyLogo')}
-                                    </Label>
+              <div className="grid gap-[18px] sm:grid-cols-6">
+                <Field className="sm:col-span-3" label={tx("Razón social", "Company name")} htmlFor="companyName">
+                  <Input id="companyName" value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+                </Field>
+                <Field className="sm:col-span-3" label="CUIT" htmlFor="companyCuit">
+                  <Input id="companyCuit" placeholder="30-71234567-8" value={companyCuit} onChange={(e) => setCompanyCuit(e.target.value)} />
+                </Field>
+                <Field className="sm:col-span-6" label={tx("Dirección", "Address")} htmlFor="companyAddress">
+                  <Input id="companyAddress" placeholder={tx("Ej: Av. Industrial 450", "e.g. 450 Industrial Ave")} value={companyAddress} onChange={(e) => setCompanyAddress(e.target.value)} />
+                </Field>
+                <Field className="sm:col-span-2" label={tx("Localidad", "City")} htmlFor="companyCity">
+                  <Input id="companyCity" value={companyCity} onChange={(e) => setCompanyCity(e.target.value)} />
+                </Field>
+                <Field className="sm:col-span-2" label={tx("Código postal", "Postal code")} htmlFor="companyZipCode">
+                  <Input id="companyZipCode" value={companyZipCode} onChange={(e) => setCompanyZipCode(e.target.value)} />
+                </Field>
+                <Field className="sm:col-span-2" label={tx("Provincia", "Province")} htmlFor="companyState">
+                  <Input id="companyState" value={companyState} onChange={(e) => setCompanyState(e.target.value)} />
+                </Field>
+              </div>
 
-                                    <div className="flex flex-col sm:flex-row items-center gap-6">
-                                        {/* Logo display container */}
-                                        <div className="w-40 h-24 rounded-xl border-2 border-dashed border-emerald-500/30 bg-background/80 dark:bg-slate-950 flex items-center justify-center p-2 relative overflow-hidden shadow-inner shrink-0 group">
-                                            {logoUrl ? (
-                                                <img 
-                                                    src={logoUrl} 
-                                                    alt="Logo de la empresa" 
-                                                    className="max-w-full max-h-full object-contain"
-                                                />
-                                            ) : (
-                                                <div className="text-center p-2">
-                                                    <Building2 className="w-8 h-8 mx-auto text-muted-foreground/40 mb-1" />
-                                                    <span className="text-[10px] text-muted-foreground block font-medium">{t('settings.noLogoUploaded')}</span>
-                                                </div>
-                                            )}
-                                            {uploadingLogo && (
-                                                <div className="absolute inset-0 bg-background/80 flex items-center justify-center backdrop-blur-xs">
-                                                    <span className="w-5 h-5 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        {/* Upload controls */}
-                                        <div className="space-y-3 text-center sm:text-left flex-1">
-                                            <input
-                                                type="file"
-                                                ref={fileInputRef}
-                                                onChange={handleFileSelected}
-                                                accept="image/png, image/jpeg, image/webp, image/jpg"
-                                                className="hidden"
-                                            />
-                                            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                                                <Button
-                                                    type="button"
-                                                    onClick={() => fileInputRef.current?.click()}
-                                                    disabled={uploadingLogo}
-                                                    className="gap-2 rounded-xl h-10 px-5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm"
-                                                >
-                                                    <Upload className="w-3.5 h-3.5" />
-                                                    {logoUrl ? t('settings.changeLogo') : t('settings.uploadLogo')}
-                                                </Button>
-
-                                                {logoUrl && (
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                        onClick={handleRemoveLogo}
-                                                        disabled={uploadingLogo}
-                                                        className="gap-2 rounded-xl h-10 px-4 text-xs text-rose-600 hover:text-rose-700 border-rose-200 dark:border-rose-900/50 hover:bg-rose-50 dark:hover:bg-rose-950/30"
-                                                    >
-                                                        <Trash2 className="w-3.5 h-3.5" />
-                                                        {t('settings.removeLogo')}
-                                                    </Button>
-                                                )}
-                                            </div>
-                                            <p className="text-[11px] text-muted-foreground">
-                                                {t('settings.logoFormats')}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Form fields for company details */}
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="companyName" className="text-xs font-semibold">{t('settings.companyName')}</Label>
-                                        <Input
-                                            id="companyName"
-                                            value={companyName}
-                                            onChange={(e) => setCompanyName(e.target.value)}
-                                            placeholder="ej. BMI Constructora S.A."
-                                            className="rounded-xl dark:bg-slate-950 dark:border-slate-800"
-                                        />
-                                    </div>
-
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="companyCuit" className="text-xs font-semibold">{t('settings.cuit')}</Label>
-                                        <Input
-                                            id="companyCuit"
-                                            value={companyCuit}
-                                            onChange={(e) => setCompanyCuit(e.target.value)}
-                                            placeholder="ej. 30-71234567-8"
-                                            className="rounded-xl dark:bg-slate-950 dark:border-slate-800"
-                                        />
-                                    </div>
-
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="companyCountry" className="text-xs font-semibold">{t('settings.country')}</Label>
-                                        <Select value={companyCountry} onValueChange={setCompanyCountry}>
-                                            <SelectTrigger id="companyCountry" className="rounded-xl dark:bg-slate-950 dark:border-slate-800">
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="AR">Argentina</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-
-                                    <div className="grid gap-2 sm:col-span-2">
-                                        <Label htmlFor="companyAddress" className="text-xs font-semibold">{t('settings.plantAddress')}</Label>
-                                        <Input
-                                            id="companyAddress"
-                                            value={companyAddress}
-                                            onChange={(e) => setCompanyAddress(e.target.value)}
-                                            placeholder="ej. Av. Alfredo Palacios N° 2430"
-                                            className="rounded-xl dark:bg-slate-950 dark:border-slate-800"
-                                        />
-                                    </div>
-
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="companyCity" className="text-xs font-semibold">{t('settings.locality')}</Label>
-                                        <Input
-                                            id="companyCity"
-                                            value={companyCity}
-                                            onChange={(e) => setCompanyCity(e.target.value)}
-                                            placeholder="ej. Salta"
-                                            className="rounded-xl dark:bg-slate-950 dark:border-slate-800"
-                                        />
-                                    </div>
-
-                                    <div className="grid gap-2">
-                                        <div className="grid grid-cols-2 gap-2">
-                                            <div>
-                                                <Label htmlFor="companyZipCode" className="text-xs font-semibold">{t('settings.postalCode')}</Label>
-                                                <Input
-                                                    id="companyZipCode"
-                                                    value={companyZipCode}
-                                                    onChange={(e) => setCompanyZipCode(e.target.value)}
-                                                    placeholder="4400"
-                                                    className="rounded-xl dark:bg-slate-950 dark:border-slate-800"
-                                                />
-                                            </div>
-                                            <div>
-                                                <Label htmlFor="companyState" className="text-xs font-semibold">{t('settings.province')}</Label>
-                                                <Input
-                                                    id="companyState"
-                                                    value={companyState}
-                                                    onChange={(e) => setCompanyState(e.target.value)}
-                                                    placeholder="Salta"
-                                                    className="rounded-xl dark:bg-slate-950 dark:border-slate-800"
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Live Preview Card of Formulario 299 Header */}
-                                <div className="mt-6 p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/60 dark:bg-slate-950/60 space-y-3">
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                                            <FileText className="w-3.5 h-3.5 text-emerald-500" />
-                                            {t('settings.previewHeader')}
-                                        </span>
-                                        <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full">
-                                            {t('settings.live')}
-                                        </span>
-                                    </div>
-
-                                    {/* Form 299 SRT Mock Grid */}
-                                    <div className="bg-white text-slate-900 border border-slate-900 rounded p-3 text-[10px] space-y-2 font-mono shadow-xs">
-                                        <div className="grid grid-cols-12 border-b border-slate-900 pb-2">
-                                            <div className="col-span-9 font-bold text-center flex flex-col justify-center">
-                                                <span>CONSTANCIA DE ENTREGA DE ROPA DE TRABAJO Y ELEMENTOS DE PROTECCIÓN PERSONAL</span>
-                                                <span className="text-[9px] font-normal text-slate-600">(Resolución S.R.T N° 299/2011)</span>
-                                            </div>
-                                            <div className="col-span-3 border-l border-slate-900 p-2 flex items-center justify-center min-h-[56px]">
-                                                {logoUrl ? (
-                                                    <img src={logoUrl} alt="Logo" className="h-12 w-28 object-contain" />
-                                                ) : (
-                                                    <span className="w-28 text-center font-bold text-emerald-600 text-[10px] uppercase line-clamp-2">
-                                                        {companyName ? companyName.substring(0, 14) : 'EMPRESA'}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </div>
-
-                                        <div className="grid grid-cols-12 gap-1 text-[9px] pt-1">
-                                            <div className="col-span-6">
-                                                <span className="font-bold">Razón Social:</span> {companyName || '---'}
-                                            </div>
-                                            <div className="col-span-6">
-                                                <span className="font-bold">C.U.I.T.:</span> {companyCuit || '---'}
-                                            </div>
-                                            <div className="col-span-12">
-                                                <span className="font-bold">Dirección:</span> {companyAddress || '---'} {companyCity ? `, ${companyCity}` : ''} {companyState ? `(${companyState})` : ''} {companyZipCode ? `CP ${companyZipCode}` : ''}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Save company details button */}
-                                <div className="pt-2 flex justify-end">
-                                    <Button
-                                        onClick={handleSaveCompanyDetails}
-                                        disabled={savingCompany || !hasCompanyChanges}
-                                        className="gap-2 rounded-xl h-11 px-8 shadow-sm hover:shadow-md transition-all active:scale-95 bg-emerald-600 hover:bg-emerald-700 border-0 text-white font-bold"
-                                    >
-                                        {savingCompany ? (
-                                            <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                        ) : (
-                                            <Save className="w-4 h-4" />
-                                        )}
-                                        {t('settings.saveCompanyBtn')}
-                                    </Button>
-                                </div>
-                            </div>
-                        </Card>
-
-                        {/* Profile Information */}
-                        <Card className="p-6 overflow-hidden border-primary/10 shadow-md bg-card">
-                            <div className="flex items-center gap-3 mb-6">
-                                <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center">
-                                    <User className="w-6 h-6 text-primary" />
-                                </div>
-                                <div>
-                                    <h2 className="text-xl font-bold text-foreground">{t('settings.profileInfo')}</h2>
-                                    <p className="text-sm text-muted-foreground">{t('settings.profileSubtitle')}</p>
-                                </div>
-                            </div>
-
-                            <div className="space-y-6">
-                                {/* Email (Readonly) */}
-                                <div className="grid gap-2">
-                                    <Label htmlFor="email" className="text-sm font-semibold">{t('settings.emailLabel')}</Label>
-                                    <div className="relative group">
-                                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                                        <Input
-                                            id="email"
-                                            type="email"
-                                            value={user?.email || ''}
-                                            disabled
-                                            className="pl-10 bg-muted/50 border-muted opacity-70 dark:bg-slate-900 dark:border-slate-800 text-slate-800 dark:text-slate-300"
-                                        />
-                                    </div>
-                                    <p className="text-[10px] text-muted-foreground italic px-1">{t('settings.emailUnchangeable')}</p>
-                                </div>
-
-                                {/* Name */}
-                                <div className="grid gap-2">
-                                    <Label htmlFor="name" className="text-sm font-semibold">{t('settings.nameLabel')}</Label>
-                                    <div className="relative group">
-                                        <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                                        <Input
-                                            id="name"
-                                            type="text"
-                                            value={name}
-                                            onChange={(e) => setName(e.target.value)}
-                                            placeholder={t('settings.yourFullName')}
-                                            className="pl-10 rounded-xl focus-visible:ring-primary/30 dark:bg-slate-950 dark:border-slate-800"
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* Action Button */}
-                                <div className="pt-2 flex flex-col sm:flex-row gap-3">
-                                    <Button
-                                        onClick={handleUpdateProfile}
-                                        disabled={isLoading || !name.trim() || !hasChanges}
-                                        className="gap-2 rounded-xl h-11 px-8 shadow-sm hover:shadow-md transition-all active:scale-95 flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 border-0 text-white"
-                                    >
-                                        {isLoading ? (
-                                            <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                        ) : (
-                                            <Save className="w-4 h-4" />
-                                        )}
-                                        {t('settings.saveProfileBtn')}
-                                    </Button>
-                                    {hasChanges && (
-                                        <Button
-                                            variant="ghost"
-                                            className="rounded-xl h-11"
-                                            onClick={() => {
-                                                setName(profile?.name || '');
-                                            }}
-                                        >
-                                            {t('settings.discard')}
-                                        </Button>
-                                    )}
-                                </div>
-                            </div>
-                        </Card>
-
-                        {/* Change Password */}
-                        <Card className="p-6 border-primary/10 shadow-md bg-card">
-                            <div className="flex items-center gap-3 mb-6">
-                                <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center">
-                                    <Lock className="w-6 h-6 text-primary" />
-                                </div>
-                                <div>
-                                    <h2 className="text-xl font-bold text-foreground">{t('settings.security')}</h2>
-                                    <p className="text-sm text-muted-foreground">{t('settings.securityDesc')}</p>
-                                </div>
-                            </div>
-
-                            <div className="grid gap-6">
-                                <div className="grid sm:grid-cols-2 gap-4">
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="new-password">{t('settings.newPassword')}</Label>
-                                        <Input
-                                            id="new-password"
-                                            type="password"
-                                            value={newPassword}
-                                            onChange={(e) => setNewPassword(e.target.value)}
-                                            placeholder="Mínimo 6 caracteres"
-                                            className="rounded-xl dark:bg-slate-950 dark:border-slate-800"
-                                        />
-                                    </div>
-
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="confirm-password">{t('settings.confirmPassword')}</Label>
-                                        <Input
-                                            id="confirm-password"
-                                            type="password"
-                                            value={confirmPassword}
-                                            onChange={(e) => setConfirmPassword(e.target.value)}
-                                            placeholder={t('settings.repeatPassword')}
-                                            className="rounded-xl dark:bg-slate-950 dark:border-slate-800"
-                                        />
-                                    </div>
-                                </div>
-
-                                <Button
-                                    onClick={handleChangePassword}
-                                    disabled={isLoading || !newPassword || !confirmPassword}
-                                    variant="outline"
-                                    className="w-fit gap-2 rounded-xl h-11 px-6 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-900 transition-all font-bold"
-                                >
-                                    <Lock className="w-4 h-4" />
-                                    {t('settings.updatePasswordBtn')}
-                                </Button>
-                            </div>
-                        </Card>
-
-                        {/* Account Info Footer */}
-                        <div className="flex flex-col sm:flex-row justify-between items-center gap-4 px-2 py-4 text-[11px] text-muted-foreground uppercase tracking-widest font-medium border-t border-border/50">
-                            <div className="flex items-center gap-2">
-                                <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                                {t('settings.activeAccount')}: {new Date(user?.created_at || '').toLocaleDateString(language === 'en' ? 'en-US' : 'es-ES', { month: 'long', year: 'numeric' })}
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <span>ifsinrem v1.3</span>
-                                <span className="text-primary/40">ID: {user?.id.substring(0, 8)}</span>
-                            </div>
-                        </div>
+              <div className="rounded-[20px] bg-landing-stage p-4 sm:p-6">
+                <div className="mb-3.5 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm text-landing-muted">
+                  <span>{tx("Encabezado de la planilla 299", "Form 299 header")}</span>
+                  <span>{tx("Se actualiza al escribir", "Updates as you type")}</span>
+                </div>
+                <div className="border border-[#101312] bg-white text-[13px] text-[#101312]">
+                  <div className="flex border-b border-[#101312]">
+                    <p className="flex-1 p-3.5 font-semibold leading-snug">
+                      Constancia de entrega de ropa de trabajo y elementos de protección personal
+                      <span className="block font-normal">Resolución SRT 299/2011</span>
+                    </p>
+                    <div className="flex w-[110px] shrink-0 items-center justify-center break-words border-l border-[#101312] p-2.5 text-center font-semibold sm:w-[150px]">
+                      {logoUrl ? <img src={logoUrl} alt="" className="max-h-12 max-w-full object-contain" /> : <span className="min-w-0 break-words">{companyName || "-"}</span>}
                     </div>
-                )}
-            </div>
-        </AppLayout>
-    );
+                  </div>
+                  <div className="grid border-b border-[#101312] sm:grid-cols-[minmax(0,1fr)_230px]">
+                    <p className="break-words px-3.5 py-2.5">Razón social: {companyName || "-"}</p>
+                    <p className="border-t border-[#101312] px-3.5 py-2.5 sm:border-l sm:border-t-0">CUIT: {companyCuit || "-"}</p>
+                  </div>
+                  <p className="break-words px-3.5 py-2.5">
+                    Dirección: {[companyAddress, companyCity, companyState, companyZipCode && `CP ${companyZipCode}`].filter(Boolean).join(", ") || "-"}
+                  </p>
+                </div>
+              </div>
+              <Button className="self-start" onClick={handleSaveCompanyDetails} disabled={savingCompany || !hasCompanyChanges}>
+                {savingCompany ? tx("Guardando...", "Saving...") : tx("Guardar datos", "Save details")}
+              </Button>
+            </Section>
+
+            <Section title={tx("Tu perfil", "Your profile")} description={tx("El email no se puede cambiar.", "The email cannot be changed.")}>
+              <div className="grid gap-[18px] sm:grid-cols-2">
+                <Field label={tx("Nombre completo", "Full name")} htmlFor="name">
+                  <Input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+                </Field>
+                <div className="flex min-w-0 flex-col gap-2">
+                  <span className="text-sm font-medium text-landing-soft">Email</span>
+                  <span className="flex min-h-[46px] items-center break-all">{user?.email}</span>
+                </div>
+              </div>
+              <Button className="self-start" variant="outline" onClick={handleUpdateProfile} disabled={isLoading || !name.trim() || !hasChanges}>{tx("Guardar perfil", "Save profile")}</Button>
+            </Section>
+
+            <Section title={tx("Contraseña", "Password")} description={tx("Mínimo 6 caracteres.", "At least 6 characters.")}>
+              <div className="grid gap-[18px] sm:grid-cols-2">
+                <Field label={tx("Contraseña nueva", "New password")} htmlFor="new-password">
+                  <Input id="new-password" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+                </Field>
+                <Field label={tx("Repetila", "Repeat it")} htmlFor="confirm-password">
+                  <Input id="confirm-password" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+                </Field>
+              </div>
+              <Button className="self-start" variant="outline" onClick={handleChangePassword} disabled={isLoading || !newPassword || !confirmPassword}>{tx("Actualizar contraseña", "Update password")}</Button>
+            </Section>
+
+            {user?.created_at && (
+              <p className="border-t border-landing-line pt-6 text-sm text-landing-muted">{tx(`Cuenta creada el ${shortDate(user.created_at, true)}.`, `Account created on ${shortDate(user.created_at, true)}.`)}</p>
+            )}
+          </Rise>
+        )}
+      </Page>
+    </AppLayout>
+  );
 };
 
 export default UserSettings;

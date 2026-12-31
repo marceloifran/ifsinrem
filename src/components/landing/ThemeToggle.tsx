@@ -19,6 +19,7 @@ export function ThemeToggle({ toDark, toLight }: { toDark: string; toLight: stri
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
+    window.dispatchEvent(new CustomEvent("theme-changed", { detail: dark ? "dark" : "light" }));
   }, [dark]);
 
   useEffect(() => {
