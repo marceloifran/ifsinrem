@@ -55,7 +55,16 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/contexts/AuthContext";
-import { useEmployees, useEPPDeliveries, useEPPItems, eppKeys } from "@/hooks/useEPPData";
+import {
+  eppKeys,
+  getCachedSignatureUrl,
+  hasWorkerSignedBefore,
+  syncDelivery,
+  useEmployees,
+  useEPPDeliveries,
+  useEPPItems,
+  useSignatureAudit,
+} from "@/hooks/useEPPData";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import {
@@ -63,11 +72,9 @@ import {
   updateEmployee,
   addEPPDelivery,
   signEPPDelivery,
-  getSignatureUrl,
   getEmployeeEPPDeliveries,
   getAllEmployeeEPPDeliveries,
   generateForm299PDF,
-  checkWorkerHasSignedBefore,
   type Employee,
   type EPPDelivery,
 } from "@/services/eppService";
@@ -138,6 +145,7 @@ export default function Employees() {
 
   // In-situ signature inside details
   const [showSignatureDialog, setShowSignatureDialog] = useState(false);
+  const signatureAudit = useSignatureAudit(showSignatureDialog);
   const [deliveryToSign, setDeliveryToSign] = useState<EPPDelivery | null>(null);
   const [signedDelivery, setSignedDelivery] = useState<SignedDelivery | null>(null);
   const itemOf = (delivery: EPPDelivery | null) =>
@@ -327,6 +335,7 @@ export default function Employees() {
 
     try {
       setSavingQuickDelivery(true);
+      const signedBefore = hasWorkerSignedBefore(companyId!, selectedEmployeeForDetail.id);
       const newDel = await addEPPDelivery(companyId!, {
         employee_id: selectedEmployeeForDetail.id,
         epp_item_id: quickEppId,
@@ -340,25 +349,9 @@ export default function Employees() {
       toast.success("Entrega registrada. Lista para firmar.");
       setQuickQty(1);
       setQuickNotes("");
-      
-      // Reload lists
-      await Promise.all([
-        loadData(),
-        queryClient.resetQueries({
-          queryKey: eppKeys.employeeDeliveries(companyId!, selectedEmployeeForDetail.id),
-          exact: true,
-        }),
-      ]);
 
-      // Check if employee has signed before
-      const hasSigned = await checkWorkerHasSignedBefore(newDel.employee_id);
-      if (!hasSigned) {
-        setPendingDeliveryToSign(newDel);
-        setShowAffidavitDialog(true);
-      } else {
-        setDeliveryToSign(newDel);
-        setShowSignatureDialog(true);
-      }
+      void syncDelivery(newDel);
+      openSignature(newDel, await signedBefore);
     } catch (err: any) {
       toast.error("Error al registrar entrega: " + err.message);
     } finally {
@@ -366,21 +359,17 @@ export default function Employees() {
     }
   };
 
-  const handleOpenSignature = async (del: EPPDelivery) => {
-    try {
-      const hasSigned = await checkWorkerHasSignedBefore(del.employee_id);
-      if (!hasSigned) {
-        setPendingDeliveryToSign(del);
-        setShowAffidavitDialog(true);
-      } else {
-        setDeliveryToSign(del);
-        setShowSignatureDialog(true);
-      }
-    } catch (err) {
+  const openSignature = (del: EPPDelivery, hasSignedBefore: boolean) => {
+    if (!hasSignedBefore) {
+      setPendingDeliveryToSign(del);
+      setShowAffidavitDialog(true);
+    } else {
       setDeliveryToSign(del);
       setShowSignatureDialog(true);
     }
   };
+
+  const handleOpenSignature = async (del: EPPDelivery) => openSignature(del, await hasWorkerSignedBefore(del.company_id, del.employee_id));
 
   const handleAcceptAffidavit = () => {
     if (pendingDeliveryToSign) {
@@ -395,7 +384,7 @@ export default function Employees() {
     if (!deliveryToSign) return;
     try {
       toast.loading("Guardando firma...");
-      await signEPPDelivery(deliveryToSign.id, sigBase64);
+      const signed = await signEPPDelivery(deliveryToSign.id, sigBase64, signatureAudit.current);
       toast.dismiss();
       toast.success("Entrega firmada correctamente.");
       setShowSignatureDialog(false);
@@ -405,13 +394,7 @@ export default function Employees() {
         detail: `${itemOf(deliveryToSign) || "EPP"}, ${deliveryToSign.quantity}`,
       });
       setDeliveryToSign(null);
-      await Promise.all([
-        loadData(),
-        queryClient.resetQueries({
-          queryKey: eppKeys.employeeDeliveries(deliveryToSign.company_id, deliveryToSign.employee_id),
-          exact: true,
-        }),
-      ]);
+      void syncDelivery(signed);
     } catch (err: any) {
       toast.dismiss();
       toast.error("Error al guardar firma: " + err.message);
@@ -511,7 +494,7 @@ export default function Employees() {
     if (!delivery.signature_path) return;
     setLoadingSignatureIds((current) => ({ ...current, [delivery.id]: true }));
     try {
-      const url = await getSignatureUrl(delivery.signature_path);
+      const url = await getCachedSignatureUrl(delivery.signature_path);
       setSigUrls((current) => ({ ...current, [delivery.id]: url }));
       setVisibleSignatureIds((current) => ({ ...current, [delivery.id]: true }));
     } catch (error) {

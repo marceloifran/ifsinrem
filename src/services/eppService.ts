@@ -1,7 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { trackEvent } from '@/lib/telemetry';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import type jsPDF from 'jspdf';
 import QRCode from 'qrcode';
 
 // Type definitions matching the database schema
@@ -538,11 +537,22 @@ function fetchClientGeolocation(): Promise<string> {
   });
 }
 
+export interface SignatureAudit {
+  ip_address: string;
+  geolocation: string;
+}
+
+/** Junta la ubicación y la IP; se pide al abrir la firma para no esperarlas al confirmar. */
+export async function collectSignatureAudit(): Promise<SignatureAudit> {
+  const [ip_address, geolocation] = await Promise.all([fetchClientIP(), fetchClientGeolocation()]);
+  return { ip_address, geolocation };
+}
+
 // Sign a delivery with an in-situ tactile signature (base64 string) + Full Audit Trail
 export async function signEPPDelivery(
   deliveryId: string,
   signatureBase64: string,
-  auditOptions?: { ip_address?: string; geolocation?: string; device_info?: string }
+  auditInProgress?: Promise<SignatureAudit> | null
 ): Promise<EPPDelivery> {
   // Convert base64 dataURL to Blob
   const res = await fetch(signatureBase64);
@@ -550,19 +560,20 @@ export async function signEPPDelivery(
   const fileName = `${deliveryId}_sig.png`;
   const filePath = `signatures/${fileName}`;
 
-  // Upload to Supabase Storage Bucket 'signatures'
-  const { error: uploadError } = await supabase.storage
-    .from('signatures')
-    .upload(filePath, blob, {
-      contentType: 'image/png',
-      upsert: true,
-    });
+  // La imagen se sube mientras terminan de llegar la ubicación y la IP
+  const [{ error: uploadError }, audit] = await Promise.all([
+    supabase.storage
+      .from('signatures')
+      .upload(filePath, blob, {
+        contentType: 'image/png',
+        upsert: true,
+      }),
+    auditInProgress ?? collectSignatureAudit(),
+  ]);
 
   if (uploadError) throw uploadError;
 
-  const ipAddress = auditOptions?.ip_address || (await fetchClientIP());
-  const geolocation = auditOptions?.geolocation || (await fetchClientGeolocation());
-  const deviceInfo = auditOptions?.device_info || (typeof navigator !== 'undefined' ? navigator.userAgent : 'Mobile Browser');
+  const deviceInfo = typeof navigator !== 'undefined' ? navigator.userAgent : 'Mobile Browser';
 
   // The server computes the SHA-256 over the full signature bytes and a
   // canonical payload, and records the signature timestamp itself.
@@ -570,15 +581,15 @@ export async function signEPPDelivery(
     body: {
       delivery_id: deliveryId,
       signature_path: filePath,
-      ip_address: ipAddress,
-      geolocation,
+      ip_address: audit.ip_address,
+      geolocation: audit.geolocation,
       device_info: deviceInfo,
     },
   });
 
   if (error) throw error;
   if (data?.success === false) throw new Error(data?.error || 'No se pudo registrar la firma.');
-  return data.delivery as any;
+  return flattenDeliveryItem(data.delivery) as EPPDelivery;
 }
 
 export async function getSignatureUrl(filePath: string): Promise<string> {
@@ -636,7 +647,12 @@ export async function buildForm299PDF(
   employeeInfo: Employee,
   deliveries: EPPDelivery[]
 ): Promise<jsPDF> {
-  const doc = new jsPDF({
+  // El generador de PDF pesa más que el resto de la pantalla: se baja recién al usarlo.
+  const [{ default: JsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ]);
+  const doc = new JsPDF({
     orientation: 'portrait',
     unit: 'mm',
     format: 'a4',
