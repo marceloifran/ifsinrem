@@ -1,18 +1,35 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, FileSpreadsheet, Pencil, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import AppLayout from "@/components/AppLayout";
-import { checkRolePermission } from "@/services/permissionService";
+import {
+  Bar,
+  BigNumber,
+  DialogSplit,
+  EmptyState,
+  Field,
+  IconButton,
+  LoadingRows,
+  Page,
+  PageHeader,
+  Rise,
+  RouteLine,
+  SearchField,
+  Segments,
+  splitDialog,
+  Status,
+  Stepper,
+  TwoLines,
+  useMovementLabel,
+  useShortDate,
+  useTx,
+} from "@/components/app/kit";
+import { ExcelImportModal } from "@/components/ExcelImportModal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   Dialog,
   DialogContent,
@@ -32,31 +49,15 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-} from "@/components/ui/tabs";
-import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  addEPPItem,
-  updateEPPItem,
-  deleteEPPItem,
-  type EPPItem,
-} from "@/services/eppService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useEPPItems, eppKeys } from "@/hooks/useEPPData";
-import { useQueryClient } from "@tanstack/react-query";
-import { ExcelImportModal } from "@/components/ExcelImportModal";
-import { adjustLocationStock } from "@/services/inventoryService";
-import { LocationStock } from "@/types/inventory";
 import {
   useOperationalLocations,
   useOperationalStock,
@@ -64,56 +65,56 @@ import {
   useOperationalMovements,
   useInvalidateOperationalData,
 } from "@/hooks/useOperationalData";
-import {
-  Search,
-  Plus,
-  Edit2,
-  Trash2,
-  Boxes,
-  PackageCheck,
-  FileSpreadsheet,
-  Building2,
-  Truck,
-  History,
-  MapPin,
-  SlidersHorizontal,
-  CheckCircle2,
-  ArrowRight,
-  TrendingUp,
-  AlertTriangle
-} from "lucide-react";
-import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { addEPPItem, updateEPPItem, deleteEPPItem, type EPPItem } from "@/services/eppService";
+import { adjustLocationStock } from "@/services/inventoryService";
+import { checkRolePermission } from "@/services/permissionService";
+import type { LocationStock, MovementLog } from "@/types/inventory";
+
+const LOW_STOCK = 5;
 
 const CATEGORIES_ES = [
-  { value: "cabeza", label: "Protección Craneana (Cascos)" },
-  { value: "manos", label: "Protección de Manos (Guantes)" },
-  { value: "pies", label: "Protección de Pies (Calzado)" },
-  { value: "ocular", label: "Protección Ocular (Anteojos)" },
-  { value: "auditivo", label: "Protección Auditiva (Tapones/Copas)" },
-  { value: "respiratorio", label: "Protección Respiratoria (Semimáscaras)" },
-  { value: "altura", label: "Trabajo en Altura (Arneses)" },
-  { value: "cuerpo", label: "Ropa de Trabajo / Cuerpo" },
-  { value: "otro", label: "Otros Elementos / Herramientas / Insumos" },
+  { value: "cabeza", label: "Cabeza" },
+  { value: "manos", label: "Manos" },
+  { value: "pies", label: "Pies" },
+  { value: "ocular", label: "Ocular" },
+  { value: "auditivo", label: "Auditiva" },
+  { value: "respiratorio", label: "Respiratoria" },
+  { value: "altura", label: "Trabajo en altura" },
+  { value: "cuerpo", label: "Ropa de trabajo" },
+  { value: "otro", label: "Otros, herramientas e insumos" },
 ];
 
 const CATEGORIES_EN = [
-  { value: "cabeza", label: "Head Protection (Helmets)" },
-  { value: "manos", label: "Hand Protection (Gloves)" },
-  { value: "pies", label: "Foot Protection (Footwear)" },
-  { value: "ocular", label: "Eye Protection (Glasses)" },
-  { value: "auditivo", label: "Hearing Protection (Earplugs/Muffs)" },
-  { value: "respiratorio", label: "Respiratory Protection (Masks)" },
-  { value: "altura", label: "Height Work (Harnesses)" },
-  { value: "cuerpo", label: "Workwear / Body Protection" },
-  { value: "otro", label: "Other Items / Tools / Consumables" },
+  { value: "cabeza", label: "Head" },
+  { value: "manos", label: "Hands" },
+  { value: "pies", label: "Feet" },
+  { value: "ocular", label: "Eyes" },
+  { value: "auditivo", label: "Hearing" },
+  { value: "respiratorio", label: "Respiratory" },
+  { value: "altura", label: "Work at height" },
+  { value: "cuerpo", label: "Workwear" },
+  { value: "otro", label: "Other, tools and supplies" },
 ];
 
 export default function EPPInventory() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
-  const { user, profile, isAdmin, signOut, isLoading: authLoading } = useAuth();
-  const { t, language } = useLanguage();
+  const { user, profile, isAdmin, isLoading: authLoading } = useAuth();
+  const { language } = useLanguage();
+  const tx = useTx();
+  const shortDate = useShortDate();
+  const movementLabel = useMovementLabel();
+  const hour = (value: string) => new Date(value).toLocaleTimeString(language === "en" ? "en-US" : "es-AR", { hour: "2-digit", minute: "2-digit" });
+  const renderPath = (m: MovementLog) => {
+    const from = m.from_location_name;
+    const to = m.to_location_name || m.employee_name;
+    if (from && to && from !== to) {
+      return <span className="inline-flex flex-wrap items-center gap-2">{from} <ArrowRight aria-label={tx("a", "to")} className="h-[15px] w-[15px] text-landing-muted" /> {to}</span>;
+    }
+    return from || to || "-";
+  };
   const companyId = profile?.company_id;
   const CATEGORIES = language === "en" ? CATEGORIES_EN : CATEGORIES_ES;
 
@@ -183,16 +184,13 @@ export default function EPPInventory() {
       setSelectedLocationId(queryLoc);
       setActiveTab("locations");
     }
+    const view = searchParams.get("view");
+    if (view === "in_transit" || view === "movements") setActiveTab(view);
   }, [searchParams]);
 
   const loadItems = async () => {
     await queryClient.invalidateQueries({ queryKey: eppKeys.all });
     await refreshOperationalData();
-  };
-
-  const handleLogout = async () => {
-    await signOut();
-    navigate("/");
   };
 
   const handleOpenAdd = () => {
@@ -318,7 +316,7 @@ export default function EPPInventory() {
   const openAdjustModal = (stockRow: LocationStock) => {
     setStockToAdjust(stockRow);
     setAdjustNewQty(stockRow.quantity);
-    setAdjustReason("Recuento físico periódico en pañol");
+    setAdjustReason(tx("Recuento físico", "Physical count"));
     setAdjustModalOpen(true);
   };
 
@@ -375,880 +373,443 @@ export default function EPPInventory() {
     return inTransitTransfers.reduce((acc, t) => acc + (t.total_units_dispatched || 0), 0);
   }, [inTransitTransfers]);
 
+  const categoryLabel = (value?: string | null) => CATEGORIES.find((cat) => cat.value === value)?.label || tx("Otros", "Other");
+  const maxStock = Math.max(1, ...items.map((item) => item.stock));
+  const maxLocationStock = Math.max(1, ...filteredLocationStock.map((row) => row.quantity));
+
+  // Con todas las sedes a la vista, una fila por ítem y una columna por sede.
+  const matrix = useMemo(() => {
+    const byItem = new Map<string, { id: string; name: string; type?: string; total: number; cells: Record<string, LocationStock> }>();
+    filteredLocationStock.forEach((row) => {
+      const entry = byItem.get(row.item_id) ?? { id: row.item_id, name: row.item_name || "-", type: row.item_type, total: 0, cells: {} };
+      entry.total += row.quantity || 0;
+      entry.cells[row.location_id] = row;
+      byItem.set(row.item_id, entry);
+    });
+    return [...byItem.values()];
+  }, [filteredLocationStock]);
+
+  const difference = stockToAdjust ? adjustNewQty - stockToAdjust.quantity : 0;
+
+  const renderItemForm = (mode: "add" | "edit") => {
+    const close = () => (mode === "add" ? setIsOpenAdd(false) : setIsOpenEdit(false));
+    return (
+      <form onSubmit={mode === "add" ? handleSaveAdd : handleSaveEdit} className="flex flex-col gap-5">
+        <Field label={tx("Nombre", "Name")} htmlFor="item-name">
+          <Input id="item-name" required placeholder={tx("Ej: Casco de seguridad", "E.g. Hard hat")} value={name} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <Field label={tx("Categoría", "Category")} htmlFor="item-category">
+          <Select value={category} onValueChange={setCategory}>
+            <SelectTrigger id="item-category"><SelectValue /></SelectTrigger>
+            <SelectContent>{CATEGORIES.map((cat) => <SelectItem key={cat.value} value={cat.value}>{cat.label}</SelectItem>)}</SelectContent>
+          </Select>
+        </Field>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label={tx("Marca", "Brand")} htmlFor="item-brand">
+            <Input id="item-brand" placeholder={tx("Ej: 3M, Libus", "E.g. 3M, Libus")} value={brand} onChange={(e) => setBrand(e.target.value)} />
+          </Field>
+          <Field label={tx("Tipo o modelo", "Type or model")} htmlFor="item-model">
+            <Input id="item-model" placeholder={tx("Ej: H-700", "E.g. H-700")} value={typeModel} onChange={(e) => setTypeModel(e.target.value)} />
+          </Field>
+          {mode === "add" && (
+            <Field label={tx("Stock inicial", "Opening stock")} htmlFor="item-stock">
+              <Input id="item-stock" type="number" min="0" value={stock} onChange={(e) => setStock(parseInt(e.target.value) || 0)} />
+            </Field>
+          )}
+          <Field label={tx("Homologado", "Certified")} htmlFor="item-certified">
+            <Select value={certified} onValueChange={setCertified}>
+              <SelectTrigger id="item-certified"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Si">{tx("Sí", "Yes")}</SelectItem>
+                <SelectItem value="No">No</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={close}>{tx("Cancelar", "Cancel")}</Button>
+          <Button type="submit">{mode === "add" ? tx("Agregar al catálogo", "Add to catalog") : tx("Guardar cambios", "Save changes")}</Button>
+        </DialogFooter>
+      </form>
+    );
+  };
+
   return (
     <AppLayout>
-      <div className="container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        {/* Header Title Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs px-2.5 py-0.5 rounded-full font-medium flex items-center gap-1">
-                <Boxes className="w-3 h-3" /> {language === 'en' ? "Stock & Materials Control" : "Control de Stock & Materiales"}
-              </span>
-            </div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-              {language === 'en' ? "Inventory & Movement Hub" : "Hub de Inventario y Movimientos"}
-            </h1>
-            <p className="text-sm text-slate-400 dark:text-slate-500">
-              {language === 'en' ? "Control catalog, stock by physical location, in-transit cargo and audit traceability." : "Controla el catálogo, existencias por sede física, mercadería en tránsito y trazabilidad."}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              onClick={() => navigate("/transferencias")}
-              className="gap-2 rounded-xl h-10 px-3.5 border-border font-medium text-xs sm:text-sm"
-            >
-              <Truck className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
-              {language === 'en' ? "Transfers" : "Transferencias"}
-            </Button>
-            {canManageInventario && (
+      <Page>
+        <PageHeader
+          title={tx("Inventario", "Inventory")}
+          description={tx("Qué hay, dónde está y cómo llegó hasta ahí.", "What you have, where it is and how it got there.")}
+          actions={
+            canManageInventario && (
               <>
-                <Button
-                  onClick={() => setIsOpenExcelModal(true)}
-                  variant="outline"
-                  className="gap-2 rounded-xl h-10 px-3.5 border-border text-slate-700 dark:text-slate-300 font-medium text-xs sm:text-sm"
-                >
-                  <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  {t("employees.importExcel")}
-                </Button>
-                <Button
-                  onClick={handleOpenAdd}
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white gap-2 rounded-xl h-10 px-4 font-semibold text-xs sm:text-sm shadow-sm"
-                >
-                  <Plus size={16} /> {language === 'en' ? "Catalog Item" : "Catalogar Ítem"}
-                </Button>
+                <Button variant="outline" onClick={() => setIsOpenExcelModal(true)}><FileSpreadsheet aria-hidden="true" /> {tx("Importar Excel", "Import Excel")}</Button>
+                <Button onClick={handleOpenAdd}><Plus aria-hidden="true" /> {tx("Agregar ítem", "Add item")}</Button>
               </>
-            )}
-          </div>
-        </div>
+            )
+          }
+        />
 
-        {/* Navigation Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="bg-card border border-border p-1 rounded-2xl grid grid-cols-2 sm:grid-cols-4 gap-1 h-auto">
-            <TabsTrigger value="catalog" className="text-xs sm:text-sm py-2.5 rounded-xl gap-2 font-medium">
-              <Boxes className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
-              {language === 'en' ? "General Catalog" : "Catálogo General"} {loading ? "" : `(${items.length})`}
-            </TabsTrigger>
-            <TabsTrigger value="locations" className="text-xs sm:text-sm py-2.5 rounded-xl gap-2 font-medium">
-              <Building2 className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
-              {language === 'en' ? "Stock by Location" : "Stock por Sede"} {isLoadingOperational ? "" : `(${locations.length})`}
-            </TabsTrigger>
-            <TabsTrigger value="in_transit" className="text-xs sm:text-sm py-2.5 rounded-xl gap-2 font-medium">
-              <Truck className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
-              {language === 'en' ? "In Transit" : "En Tránsito"} {isLoadingOperational ? "" : `(${inTransitCount})`}
-            </TabsTrigger>
-            <TabsTrigger value="movements" className="text-xs sm:text-sm py-2.5 rounded-xl gap-2 font-medium">
-              <History className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
-              {language === 'en' ? "Traceability Log" : "Trazabilidad Log"} {isLoadingOperational ? "" : `(${movements.length})`}
-            </TabsTrigger>
-          </TabsList>
+        <Rise delay={0.08} className="flex flex-col gap-7">
+          <Segments
+            label={tx("Vistas de inventario", "Inventory views")}
+            value={activeTab}
+            onChange={setActiveTab}
+            options={[
+              { value: "catalog", label: tx("Catálogo", "Catalog"), count: loading ? undefined : items.length },
+              { value: "locations", label: tx("Stock por sede", "Stock by site"), count: isLoadingOperational ? undefined : locations.length },
+              { value: "in_transit", label: tx("En tránsito", "In transit"), count: isLoadingOperational ? undefined : inTransitTransfers.length },
+              { value: "movements", label: tx("Trazabilidad", "Traceability") },
+            ]}
+          />
 
-          {/* ========================================================================= */}
-          {/* TAB 1: CATÁLOGO GENERAL & EPP */}
-          {/* ========================================================================= */}
-          <TabsContent value="catalog" className="space-y-4">
-            {/* Filter and search */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="relative sm:col-span-2">
-                <Search className="absolute left-3.5 top-3.5 h-4.5 w-4.5 text-muted-foreground" />
-                <Input
-                  placeholder={language === 'en' ? "Search by name, model, brand or category..." : "Buscar por nombre, modelo, marca o categoría..."}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 h-11 bg-card border-border rounded-xl text-sm"
+          {activeTab === "catalog" && (
+            <>
+              {(items.length > 0 || loading) && (
+                <div className="flex flex-wrap gap-3">
+                  <SearchField value={searchQuery} onChange={setSearchQuery} placeholder={tx("Buscar por nombre, modelo o marca", "Search by name, model or brand")} />
+                  <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                    <SelectTrigger aria-label={tx("Filtrar por categoría", "Filter by category")} className="w-full sm:w-[240px]"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{tx("Todas las categorías", "All categories")}</SelectItem>
+                      {CATEGORIES.map((cat) => <SelectItem key={cat.value} value={cat.value}>{cat.label}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              {loading ? (
+                <LoadingRows rows={5} />
+              ) : items.length === 0 ? (
+                <EmptyState
+                  title={tx("Cargá tu primer ítem", "Add your first item")}
+                  description={tx("Podés sumarlos de a uno o traer toda la lista desde un Excel.", "Add them one by one or bring the whole list from Excel.")}
+                  action={
+                    canManageInventario && (
+                      <>
+                        <Button onClick={handleOpenAdd}><Plus aria-hidden="true" /> {tx("Agregar ítem", "Add item")}</Button>
+                        <Button variant="outline" onClick={() => setIsOpenExcelModal(true)}><FileSpreadsheet aria-hidden="true" /> {tx("Importar Excel", "Import Excel")}</Button>
+                      </>
+                    )
+                  }
                 />
-              </div>
-              <div>
-                <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                  <SelectTrigger className="w-full h-11 px-3 rounded-xl border border-border bg-card text-xs sm:text-sm text-foreground">
-                    <SelectValue placeholder={language === 'en' ? "All categories" : "Todas las categorías"} />
-                  </SelectTrigger>
+              ) : filteredItems.length === 0 ? (
+                <EmptyState
+                  title={tx("Ningún ítem coincide", "No item matches")}
+                  description={tx("Probá con otro nombre o cambiá la categoría.", "Try another name or change the category.")}
+                  action={<Button variant="outline" onClick={() => { setSearchQuery(""); setCategoryFilter("all"); }}>{tx("Ver todos", "Show all")}</Button>}
+                />
+              ) : (
+                <>
+                  <Table className="hidden md:table">
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-[27%]">{tx("Ítem", "Item")}</TableHead>
+                        <TableHead className="w-[19%]">{tx("Marca y modelo", "Brand and model")}</TableHead>
+                        <TableHead className="w-[14%]">{tx("Homologación", "Certification")}</TableHead>
+                        <TableHead><span className="sr-only">{tx("Nivel de stock", "Stock level")}</span></TableHead>
+                        <TableHead className="w-[10%] text-right">{tx("Unidades", "Units")}</TableHead>
+                        <TableHead className="w-[100px]"><span className="sr-only">{tx("Acciones", "Actions")}</span></TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredItems.map((item) => {
+                        const low = item.stock <= LOW_STOCK;
+                        return (
+                          <TableRow key={item.id}>
+                            <TableCell><TwoLines title={item.name} sub={categoryLabel(item.category)} /></TableCell>
+                            <TableCell>{[item.brand, item.type_model].filter(Boolean).join(" ") || "-"}</TableCell>
+                            <TableCell className={item.certified === "Si" ? undefined : "text-landing-muted"}>{item.certified === "Si" ? tx("Homologado", "Certified") : tx("Sin homologar", "Not certified")}</TableCell>
+                            <TableCell>
+                              <div className="flex flex-col gap-2">
+                                <Bar value={(item.stock / maxStock) * 100} tone={low ? "warn" : "ink"} />
+                                {low && <Status kind="warn" className="text-[13px]">{tx("Stock crítico", "Critical stock")}</Status>}
+                              </div>
+                            </TableCell>
+                            <TableCell className={cn("text-right text-2xl font-semibold tracking-[-0.04em]", low && "text-landing-warn")}>{item.stock}</TableCell>
+                            <TableCell className="text-right">
+                              {canManageInventario && (
+                                <div className="flex justify-end">
+                                  <IconButton label={tx(`Editar ${item.name}`, `Edit ${item.name}`)} icon={Pencil} onClick={() => handleOpenEdit(item)} />
+                                  <IconButton label={tx(`Eliminar ${item.name}`, `Delete ${item.name}`)} icon={Trash2} onClick={() => handleDelete(item.id, item.name)} />
+                                </div>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+
+                  <ul className="border-t border-landing-line md:hidden">
+                    {filteredItems.map((item) => {
+                      const low = item.stock <= LOW_STOCK;
+                      return (
+                        <li key={item.id} className="flex flex-col gap-3 border-b border-landing-line py-4 last:border-b-0">
+                          <div className="flex items-start justify-between gap-4">
+                            <TwoLines className="text-[17px]" title={item.name} sub={[categoryLabel(item.category), [item.brand, item.type_model].filter(Boolean).join(" ")].filter(Boolean).join(", ")} />
+                            <span className={cn("text-[28px] font-semibold leading-none tracking-[-0.04em] tabular-nums", low && "text-landing-warn")}>{item.stock}</span>
+                          </div>
+                          <Bar value={(item.stock / maxStock) * 100} tone={low ? "warn" : "ink"} className="h-1.5" />
+                          <div className="flex min-h-10 items-center justify-between">
+                            {low ? <Status kind="warn">{tx("Stock crítico", "Critical stock")}</Status> : <span className="text-sm text-landing-muted">{item.certified === "Si" ? tx("Homologado", "Certified") : tx("Sin homologar", "Not certified")}</span>}
+                            {canManageInventario && (
+                              <div className="flex">
+                                <IconButton label={tx(`Editar ${item.name}`, `Edit ${item.name}`)} icon={Pencil} onClick={() => handleOpenEdit(item)} />
+                                <IconButton label={tx(`Eliminar ${item.name}`, `Delete ${item.name}`)} icon={Trash2} onClick={() => handleDelete(item.id, item.name)} />
+                              </div>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
+            </>
+          )}
+
+          {activeTab === "locations" && (
+            <>
+              <div className="flex flex-wrap gap-3">
+                <SearchField value={searchQuery} onChange={setSearchQuery} placeholder={tx("Buscar ítem o sede", "Search item or site")} />
+                <Select value={selectedLocationId} onValueChange={setSelectedLocationId}>
+                  <SelectTrigger aria-label={tx("Elegir sede", "Choose site")} className="w-full sm:w-[260px]"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">{language === 'en' ? "All categories" : "Todas las categorías"}</SelectItem>
-                    {CATEGORIES.map((cat) => (
-                      <SelectItem key={cat.value} value={cat.value}>
-                        {cat.label}
-                      </SelectItem>
-                    ))}
+                    <SelectItem value="all">{tx("Todas las sedes", "All sites")}</SelectItem>
+                    {locations.map((loc) => <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
-            </div>
-
-            {/* Catalog Content (Skeleton / Empty / Desktop Table / Mobile Cards) */}
-            <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-              {loading ? (
-                <div className="p-6 space-y-4">
-                  {[1, 2, 3, 4].map((i) => (
-                    <div key={i} className="flex items-center justify-between p-4 bg-muted/20 rounded-xl animate-pulse">
-                      <div className="space-y-2 flex-1">
-                        <div className="h-4 bg-muted/60 rounded w-1/3" />
-                        <div className="h-3 bg-muted/40 rounded w-1/4" />
-                      </div>
-                      <div className="h-6 bg-muted/60 rounded w-16" />
-                    </div>
-                  ))}
-                </div>
-              ) : filteredItems.length === 0 ? (
-                <div className="p-12 text-center text-muted-foreground flex flex-col items-center justify-center">
-                  <Boxes size={40} className="text-muted-foreground/40 mb-3" />
-                  <p className="font-semibold text-foreground text-base mb-1">
-                    {language === 'en' ? "No items found" : "No se encontraron artículos"}
-                  </p>
-                  <p className="text-xs text-muted-foreground mb-4">
-                    {language === 'en' ? "Add items to your inventory to assign or transfer them." : "Cargá artículos a tu inventario para poder asignarlos o transferirlos."}
-                  </p>
-                  {canManageInventario && (
-                    <Button onClick={handleOpenAdd} variant="outline" className="rounded-xl border-border">
-                      {language === 'en' ? "Catalog Item" : "Catalogar Ítem"}
-                    </Button>
-                  )}
-                </div>
-              ) : (
-                <>
-                  {/* Desktop Table */}
-                  <div className="hidden md:block overflow-x-auto">
-                    <Table>
-                      <TableHeader className="bg-muted/40 border-b border-border">
-                        <TableRow>
-                          <TableHead className="font-bold">{language === 'en' ? "Item / Description" : "Ítem / Descripción"}</TableHead>
-                          <TableHead className="font-bold">{language === 'en' ? "Brand / Model" : "Marca / Modelo"}</TableHead>
-                          <TableHead className="font-bold">{language === 'en' ? "Type / Certification" : "Tipo / Certificación"}</TableHead>
-                          <TableHead className="font-bold text-center">{language === 'en' ? "Global Stock" : "Stock Global"}</TableHead>
-                          <TableHead className="text-right font-bold">{language === 'en' ? "Actions" : "Acciones"}</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {filteredItems.map((item) => {
-                          const catLabel = CATEGORIES.find((c) => c.value === item.category)?.label || "Otro";
-                          return (
-                            <TableRow key={item.id} className="hover:bg-muted/20 border-b border-border/60">
-                              <TableCell>
-                                <div>
-                                  <p className="font-semibold text-foreground">{item.name}</p>
-                                  <span className="inline-flex items-center gap-1 text-muted-foreground text-[10px] mt-0.5">
-                                    {catLabel}
-                                  </span>
-                                </div>
-                              </TableCell>
-                              <TableCell>
-                                <span className="text-xs font-medium text-foreground/80">
-                                  {item.brand || "-"} {item.type_model ? `/ ${item.type_model}` : ""}
-                                </span>
-                              </TableCell>
-                              <TableCell>
-                                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded border bg-emerald-500/10 text-emerald-400 border-emerald-500/20 whitespace-nowrap shrink-0">
-                                  {item.certified === "Si" 
-                                    ? (language === "en" ? "Certified (IRAM/SRT)" : "Homologado (IRAM/SRT)") 
-                                    : (language === "en" ? "Standard" : "Estándar")}
-                                </span>
-                              </TableCell>
-                              <TableCell className="text-center">
-                                <span
-                                  className={`font-mono font-bold text-sm ${
-                                    item.stock <= 5 ? "text-amber-400 font-extrabold" : "text-foreground"
-                                  }`}
-                                >
-                                  {item.stock} u.
-                                </span>
-                              </TableCell>
-                              <TableCell className="text-right">
-                                {canManageInventario ? (
-                                  <div className="flex items-center justify-end gap-1.5">
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      onClick={() => handleOpenEdit(item)}
-                                      title={language === "en" ? "Edit" : "Editar"}
-                                      className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                                    >
-                                      <Edit2 size={13} />
-                                    </Button>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      onClick={() => handleDelete(item.id, item.name)}
-                                      title={language === "en" ? "Delete" : "Eliminar"}
-                                      className="h-8 w-8 text-muted-foreground hover:text-red-400"
-                                    >
-                                      <Trash2 size={13} />
-                                    </Button>
-                                  </div>
+              {isLoadingOperational ? (
+                <LoadingRows rows={5} />
+              ) : filteredLocationStock.length === 0 ? (
+                <EmptyState
+                  title={tx("Todavía no hay stock acá", "No stock here yet")}
+                  description={tx("Mandá un despacho a esta sede o agregá ítems con stock inicial.", "Send a dispatch to this site or add items with opening stock.")}
+                  action={<Button variant="outline" onClick={() => navigate("/transferencias")}>{tx("Ir a transferencias", "Go to transfers")}</Button>}
+                />
+              ) : selectedLocationId === "all" ? (
+                <Table style={{ minWidth: 260 + locations.length * 130 }}>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-[24%]">{tx("Ítem", "Item")}</TableHead>
+                      {locations.map((loc) => <TableHead key={loc.id}>{loc.name}</TableHead>)}
+                      <TableHead className="text-right">Total</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {matrix.map((row) => {
+                      const low = row.total <= LOW_STOCK;
+                      return (
+                        <TableRow key={row.id}>
+                          <TableCell className="font-medium">{row.name}</TableCell>
+                          {locations.map((loc) => {
+                            const cell = row.cells[loc.id];
+                            const units = cell?.quantity ?? 0;
+                            const content = (
+                              <>
+                                <span className={cn("text-xl font-medium tracking-[-0.03em]", low ? "text-landing-warn" : !units && "text-landing-muted")}>{units}</span>
+                                <Bar value={(units / maxLocationStock) * 100} tone={low ? "warn" : "ink"} className="h-[5px]" />
+                              </>
+                            );
+                            return (
+                              <TableCell key={loc.id}>
+                                {cell && canManageInventario ? (
+                                  <button
+                                    type="button"
+                                    title={tx("Ajustar conteo", "Adjust count")}
+                                    aria-label={tx(`Ajustar ${row.name} en ${loc.name}, ${units} unidades`, `Adjust ${row.name} at ${loc.name}, ${units} units`)}
+                                    onClick={() => openAdjustModal(cell)}
+                                    className="-m-2 flex w-[calc(100%+16px)] flex-col gap-2 rounded-xl p-2 text-left transition-colors hover:bg-landing-mist focus-visible:outline focus-visible:outline-2 focus-visible:outline-landing-ink"
+                                  >
+                                    {content}
+                                  </button>
                                 ) : (
-                                  <span className="text-xs text-muted-foreground">
-                                    {language === "en" ? "Read only" : "Solo lectura"}
-                                  </span>
+                                  <div className="flex flex-col gap-2">{content}</div>
                                 )}
                               </TableCell>
-                            </TableRow>
-                          );
-                        })}
-                      </TableBody>
-                    </Table>
-                  </div>
-
-                  {/* Mobile Card Grid */}
-                  <div className="block md:hidden divide-y divide-border">
-                    {filteredItems.map((item) => {
-                      const catLabel = CATEGORIES.find((c) => c.value === item.category)?.label || (language === "en" ? "Other" : "Otro");
-                      return (
-                        <div key={item.id} className="p-4 space-y-3 bg-card">
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0 flex-1">
-                              <h3 className="font-bold text-sm text-foreground leading-snug">{item.name}</h3>
-                              <p className="text-[11px] text-muted-foreground mt-0.5">{catLabel}</p>
-                              {(item.brand || item.type_model) && (
-                                <p className="text-xs text-foreground/80 mt-1 font-medium">
-                                  {item.brand} {item.type_model ? `· ${item.type_model}` : ""}
-                                </p>
-                              )}
-                            </div>
-                            <div className="text-right shrink-0">
-                              <span
-                                className={`inline-block font-mono font-bold text-sm px-2.5 py-1 rounded-xl border ${
-                                  item.stock <= 5
-                                    ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
-                                    : "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                                }`}
-                              >
-                                {item.stock} u.
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center justify-between pt-2 border-t border-border/50">
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded border bg-emerald-500/10 text-emerald-400 border-emerald-500/20 whitespace-nowrap">
-                              {item.certified === "Si" 
-                                ? (language === "en" ? "Certified (IRAM/SRT)" : "Homologado (IRAM/SRT)") 
-                                : (language === "en" ? "Standard" : "Estándar")}
-                            </span>
-
-                            {canManageInventario ? (
-                              <div className="flex items-center gap-1">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => handleOpenEdit(item)}
-                                  className="h-8 text-xs gap-1 rounded-xl text-muted-foreground hover:text-foreground"
-                                >
-                                  <Edit2 size={12} /> {language === "en" ? "Edit" : "Editar"}
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => handleDelete(item.id, item.name)}
-                                  className="h-8 text-xs gap-1 rounded-xl text-red-400 hover:bg-red-500/10"
-                                >
-                                  <Trash2 size={12} />
-                                </Button>
-                              </div>
-                            ) : (
-                              <span className="text-xs text-muted-foreground">
-                                {language === "en" ? "Read only" : "Solo lectura"}
-                              </span>
-                            )}
-                          </div>
-                        </div>
+                            );
+                          })}
+                          <TableCell className={cn("text-right text-xl font-semibold", low && "text-landing-warn")}>{row.total}</TableCell>
+                        </TableRow>
                       );
                     })}
-                  </div>
-                </>
-              )}
-            </div>
-          </TabsContent>
-
-          {/* ========================================================================= */}
-          {/* TAB 2: STOCK POR SEDE / DEPÓSITO */}
-          {/* ========================================================================= */}
-          <TabsContent value="locations" className="space-y-4">
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card p-4 rounded-2xl border border-border">
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                <MapPin className="w-4 h-4 text-emerald-400" />
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  {language === 'en' ? "Filter by Physical Location:" : "Filtrar por Sede Física:"}
-                </span>
-              </div>
-
-              <Select value={selectedLocationId} onValueChange={setSelectedLocationId}>
-                <SelectTrigger className="w-full sm:w-72 bg-background">
-                  <SelectValue placeholder={language === 'en' ? "Select a location..." : "Selecciona una sede..."} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">
-                    {language === 'en' ? "All Locations" : "Todas las Sedes"} {isLoadingOperational ? "" : `(${locations.length})`}
-                  </SelectItem>
-                  {locations.map((loc) => (
-                    <SelectItem key={loc.id} value={loc.id}>
-                      {loc.name} {loc.code ? `(${loc.code})` : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-              {isLoadingOperational ? (
-                <div className="p-6 space-y-4">
-                  {[1, 2, 3].map((i) => (
-                    <div key={i} className="flex items-center justify-between p-4 bg-muted/20 rounded-xl animate-pulse">
-                      <div className="space-y-2 flex-1">
-                        <div className="h-4 bg-muted/60 rounded w-1/3" />
-                        <div className="h-3 bg-muted/40 rounded w-1/4" />
-                      </div>
-                      <div className="h-6 bg-muted/60 rounded w-16" />
-                    </div>
-                  ))}
-                </div>
-              ) : filteredLocationStock.length === 0 ? (
-                <div className="p-12 text-center text-muted-foreground">
-                  <Building2 className="w-10 h-10 text-muted-foreground/40 mx-auto mb-2" />
-                  <p className="font-semibold text-foreground">
-                    {language === 'en' ? "No stock recorded at this location" : "No hay stock registrado en esta sede"}
-                  </p>
-                  <p className="text-xs mt-1">
-                    {language === 'en' ? "Perform a transfer to this location to record inventory." : "Realiza una transferencia hacia esta ubicación para registrar existencias."}
-                  </p>
-                </div>
+                  </TableBody>
+                </Table>
               ) : (
-                <>
-                  {/* Desktop Table */}
-                  <div className="hidden md:block overflow-x-auto">
-                    <Table>
-                      <TableHeader className="bg-muted/40 border-b border-border">
-                        <TableRow>
-                          <TableHead className="font-bold">{language === 'en' ? "Location / Facility" : "Sede / Ubicación"}</TableHead>
-                          <TableHead className="font-bold">{language === 'en' ? "Product" : "Producto"}</TableHead>
-                          <TableHead className="font-bold">{language === 'en' ? "Type" : "Tipo"}</TableHead>
-                          <TableHead className="font-bold text-center">{language === 'en' ? "Physical Stock" : "Stock Físico"}</TableHead>
-                          <TableHead className="text-right font-bold">{language === 'en' ? "Toolroom Adjustment" : "Ajuste de Pañol"}</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {filteredLocationStock.map((row) => (
-                          <TableRow key={row.id} className="hover:bg-muted/20 border-b border-border/60">
-                            <TableCell>
-                              <div className="flex items-center gap-1.5 font-semibold text-foreground text-xs sm:text-sm">
-                                <MapPin className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                                {row.location_name}
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <span className="font-medium text-foreground">{row.item_name}</span>
-                            </TableCell>
-                            <TableCell>
-                              <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border">
-                                {row.item_type}
-                              </span>
-                            </TableCell>
-                            <TableCell className="text-center">
-                              <span className="font-mono font-bold text-sm text-emerald-400">
-                                {row.quantity} {row.item_unit}
-                              </span>
-                            </TableCell>
-                            <TableCell className="text-right">
-                              {canManageInventario && (
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => openAdjustModal(row)}
-                                  className="h-8 text-xs gap-1 border-border"
-                                >
-                                  <SlidersHorizontal className="w-3 h-3" /> {language === 'en' ? "Adjust Count" : "Ajustar Conteo"}
-                                </Button>
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-
-                  {/* Mobile Card Grid */}
-                  <div className="block md:hidden divide-y divide-border">
-                    {filteredLocationStock.map((row) => (
-                      <div key={row.id} className="p-4 space-y-3 bg-card">
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <div className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-bold">
-                              <MapPin className="w-3.5 h-3.5" />
-                              {row.location_name}
-                            </div>
-                            <h3 className="font-bold text-sm text-foreground mt-1">{row.item_name}</h3>
-                            <span className="inline-block text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border mt-1">
-                              {row.item_type}
-                            </span>
-                          </div>
-                          <div className="text-right shrink-0">
-                            <span className="inline-block font-mono font-bold text-sm px-2.5 py-1 rounded-xl border bg-emerald-500/10 text-emerald-400 border-emerald-500/20">
-                              {row.quantity} {row.item_unit}
-                            </span>
-                          </div>
-                        </div>
-
-                        {canManageInventario && (
-                          <div className="pt-2 border-t border-border/50">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => openAdjustModal(row)}
-                              className="w-full h-8 text-xs gap-1.5 border-border rounded-xl"
-                            >
-                              <SlidersHorizontal className="w-3 h-3 text-emerald-400" /> {language === 'en' ? "Adjust Physical Count" : "Ajustar Conteo Físico"}
-                            </Button>
-                          </div>
-                        )}
+                <ul className="border-t border-landing-line">
+                  {filteredLocationStock.map((row) => (
+                    <li key={row.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-8 gap-y-3 border-b border-landing-line py-5 last:border-b-0 md:grid-cols-[minmax(0,3fr)_minmax(0,5fr)_auto]">
+                      <TwoLines className="text-[17px]" title={row.item_name} sub={row.location_name} />
+                      <div className="order-last col-span-2 flex items-center gap-4 md:order-none md:col-span-1">
+                        <Bar value={(row.quantity / maxLocationStock) * 100} className="h-2 flex-1" />
+                        <span className="min-w-14 text-right text-2xl font-semibold tracking-[-0.04em] tabular-nums">{row.quantity}</span>
                       </div>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-          </TabsContent>
-
-          {/* ========================================================================= */}
-          {/* TAB 3: STOCK EN TRÁNSITO */}
-          {/* ========================================================================= */}
-          <TabsContent value="in_transit" className="space-y-4">
-            <div className="bg-card rounded-2xl border border-border shadow-sm p-5 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h3 className="font-bold text-base text-foreground flex items-center gap-2">
-                    <Truck className="w-5 h-5 text-emerald-500 dark:text-emerald-400" />
-                    {language === 'en' ? "Cargo In Transit" : "Mercadería Viajando en Ruta"}
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    {language === 'en' 
-                      ? "Materials dispatched from origin warehouse pending confirmation at destination." 
-                      : "Materiales que salieron de un depósito origen y están pendientes de confirmación en destino."}
-                  </p>
-                </div>
-
-                <Button
-                  size="sm"
-                  onClick={() => navigate("/transferencias")}
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs gap-1 rounded-xl h-9 font-medium shadow-sm"
-                >
-                  {language === 'en' ? "View Transfers" : "Ver Transferencias"} <ArrowRight className="w-3.5 h-3.5" />
-                </Button>
-              </div>
-
-              {isLoadingOperational ? (
-                <div className="space-y-3">
-                  {[1, 2].map((i) => (
-                    <div key={i} className="bg-muted/20 border border-border rounded-xl p-4 animate-pulse space-y-2">
-                      <div className="h-4 bg-muted/60 rounded w-1/4" />
-                      <div className="h-3 bg-muted/40 rounded w-1/2" />
-                    </div>
+                      {canManageInventario && <Button size="sm" variant="outline" onClick={() => openAdjustModal(row)}><SlidersHorizontal aria-hidden="true" /> {tx("Ajustar", "Adjust")}</Button>}
+                    </li>
                   ))}
-                </div>
-              ) : inTransitTransfers.length === 0 ? (
-                <div className="bg-background/40 border border-dashed border-border rounded-xl p-8 text-center">
-                  <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto mb-2" />
-                  <p className="text-sm font-semibold text-foreground">
-                    {language === 'en' ? "No transfers currently in transit" : "No hay transferencias en tránsito actualmente"}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {language === 'en' ? "All dispatched items have been received at destination." : "Toda la mercadería despachada ha sido recibida en destino."}
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {inTransitTransfers.map((t) => (
-                    <div
-                      key={t.id}
-                      className="bg-background border border-border rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 hover:border-emerald-500/30 transition-colors"
-                    >
-                      <div>
-                        <span className="font-mono font-bold text-xs text-emerald-600 dark:text-emerald-400 block">{t.tracking_code}</span>
-                        <div className="flex items-center gap-2 text-xs text-foreground font-medium mt-1">
-                          <span>{t.origin_location_name}</span>
-                          <ArrowRight className="w-3 h-3 text-muted-foreground" />
-                          <span className="text-emerald-400 font-bold">{t.destination_location_name}</span>
-                        </div>
-                        <span className="text-[11px] text-muted-foreground mt-0.5 block">
-                          {language === 'en' ? "Dispatched" : "Despachado"}: {new Date(t.created_at).toLocaleDateString(language === 'en' ? "en-US" : "es-AR")} · {t.items?.length || 0} {language === 'en' ? "items" : "ítems"} ({t.total_units_dispatched || 0} {language === 'en' ? "units" : "unidades"})
+                </ul>
+              )}
+              {selectedLocationId === "all" && canManageInventario && matrix.length > 0 && !isLoadingOperational && (
+                <p className="text-sm text-landing-muted">{tx("Tocá un número para corregir el conteo de esa sede.", "Select a number to correct the count at that site.")}</p>
+              )}
+            </>
+          )}
+
+          {activeTab === "in_transit" &&
+            (isLoadingOperational ? (
+              <LoadingRows rows={3} />
+            ) : inTransitTransfers.length === 0 ? (
+              <EmptyState
+                title={tx("No hay nada en camino", "Nothing on the way")}
+                description={tx("Todo lo que se despachó ya se recibió en destino.", "Everything dispatched has been received.")}
+                action={<Button variant="outline" onClick={() => navigate("/transferencias")}>{tx("Ver transferencias", "View transfers")}</Button>}
+              />
+            ) : (
+              <>
+                <BigNumber value={inTransitCount} unit={tx(`${inTransitCount === 1 ? "unidad" : "unidades"} en camino`, `${inTransitCount === 1 ? "unit" : "units"} on the way`)} />
+                <ul className="border-t border-landing-line">
+                  {inTransitTransfers.map((trf) => (
+                    <li key={trf.id} className="grid items-center gap-x-12 gap-y-5 border-b border-landing-line py-7 last:border-b-0 lg:grid-cols-[minmax(0,1fr)_auto]">
+                      <div className="flex min-w-0 flex-col gap-5">
+                        <span className="text-[15px] text-landing-muted">
+                          {tx(`${trf.tracking_code}, salió el ${shortDate(trf.dispatched_at || trf.created_at)} con ${trf.total_units_dispatched || 0} unidades`, `${trf.tracking_code}, left ${shortDate(trf.dispatched_at || trf.created_at)} with ${trf.total_units_dispatched || 0} units`)}
                         </span>
+                        <RouteLine from={trf.origin_location_name || "-"} to={trf.destination_location_name || "-"} state="moving" />
                       </div>
-
-                      <Button
-                        size="sm"
-                        onClick={() => navigate(`/recepcion/${t.tracking_code}`)}
-                        className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs gap-1 w-full sm:w-auto rounded-xl h-9 font-semibold"
-                      >
-                        {language === 'en' ? "Receive in Field" : "Recibir en Campo"} <ArrowRight className="w-3 h-3" />
-                      </Button>
-                    </div>
+                      <Button size="sm" className="justify-self-start" onClick={() => navigate(`/recepcion/${trf.tracking_code}`)}>{tx("Recibir", "Receive")}</Button>
+                    </li>
                   ))}
-                </div>
-              )}
-            </div>
-          </TabsContent>
+                </ul>
+              </>
+            ))}
 
-          {/* ========================================================================= */}
-          {/* TAB 4: HISTORIAL & TRAZABILIDAD */}
-          {/* ========================================================================= */}
-          <TabsContent value="movements" className="space-y-4">
-            <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-              <div className="p-4 bg-muted/40 border-b border-border">
-                <h3 className="font-bold text-sm text-foreground flex items-center gap-1.5">
-                  <History className="w-4 h-4 text-amber-400" />
-                  {language === 'en' ? "Chain of Custody & Immutable Movement Audit" : "Cadena de Custodia y Auditoría Inmutable de Movimientos"}
-                </h3>
-              </div>
-
-              {isLoadingOperational ? (
-                <div className="p-6 space-y-4">
-                  {[1, 2, 3, 4].map((i) => (
-                    <div key={i} className="flex items-center justify-between p-3 bg-muted/20 rounded-xl animate-pulse">
-                      <div className="space-y-2 flex-1">
-                        <div className="h-4 bg-muted/60 rounded w-1/3" />
-                        <div className="h-3 bg-muted/40 rounded w-1/4" />
-                      </div>
-                      <div className="h-5 bg-muted/60 rounded w-12" />
-                    </div>
-                  ))}
-                </div>
-              ) : movements.length === 0 ? (
-                <div className="p-12 text-center text-muted-foreground">
-                  <History className="w-10 h-10 text-muted-foreground/40 mx-auto mb-2" />
-                  <p className="text-sm font-semibold">
-                    {language === 'en' ? "No audit records yet" : "Sin registros de auditoría aún"}
-                  </p>
-                  <p className="text-xs mt-0.5">
-                    {language === 'en' 
-                      ? "Dispatches, receptions, and PPE deliveries will be automatically logged here." 
-                      : "Los despachos, recepciones y entregas de EPP se registrarán automáticamente aquí."}
-                  </p>
-                </div>
-              ) : (
-                <>
-                  {/* Desktop Table */}
-                  <div className="hidden md:block overflow-x-auto">
-                    <Table>
-                      <TableHeader className="bg-muted/20 border-b border-border">
-                        <TableRow>
-                          <TableHead className="font-bold">{language === 'en' ? "Date / Time" : "Fecha / Hora"}</TableHead>
-                          <TableHead className="font-bold">{language === 'en' ? "Movement Type" : "Tipo de Movimiento"}</TableHead>
-                          <TableHead className="font-bold">{language === 'en' ? "Product / Material" : "Producto / Material"}</TableHead>
-                          <TableHead className="font-bold text-center">{language === 'en' ? "Quantity" : "Cantidad"}</TableHead>
-                          <TableHead className="font-bold">{language === 'en' ? "Origin → Destination" : "Origen → Destino"}</TableHead>
-                          <TableHead className="font-bold">{language === 'en' ? "Responsible" : "Responsable"}</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {movements.map((m) => (
-                          <TableRow key={m.id} className="hover:bg-muted/20 border-b border-border/50 text-xs">
-                            <TableCell className="font-mono text-muted-foreground">
-                              {new Date(m.created_at).toLocaleString(language === 'en' ? "en-US" : "es-AR")}
-                            </TableCell>
-                            <TableCell>
-                              <span className="font-semibold text-foreground uppercase text-[10px] px-2 py-0.5 rounded bg-background border border-border">
-                                {m.movement_type.replace(/_/g, " ")}
-                              </span>
-                            </TableCell>
-                            <TableCell className="font-medium text-foreground">
-                              {m.item_name}
-                            </TableCell>
-                            <TableCell className="text-center font-bold font-mono text-emerald-400">
-                              {m.quantity} {m.unit}
-                            </TableCell>
-                            <TableCell>
-                              {m.from_location_name || m.to_location_name ? (
-                                <div className="flex items-center gap-1">
-                                  <span>{m.from_location_name || "Ext."}</span>
-                                  <ArrowRight className="w-3 h-3 text-muted-foreground" />
-                                  <span className="font-semibold text-foreground">{m.to_location_name || "Ext."}</span>
-                                </div>
-                              ) : (
-                                <span className="text-muted-foreground italic">-</span>
-                              )}
-                            </TableCell>
-                            <TableCell className="text-muted-foreground">
-                              {m.responsible_name || m.employee_name || (language === 'en' ? "System" : "Sistema")}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-
-                  {/* Mobile Card Grid */}
-                  <div className="block md:hidden divide-y divide-border">
+          {activeTab === "movements" &&
+            (isLoadingOperational ? (
+              <LoadingRows rows={6} />
+            ) : movements.length === 0 ? (
+              <EmptyState
+                title={tx("Todavía no hay movimientos", "No movements yet")}
+                description={tx("Cada despacho, recepción, entrega y ajuste va a quedar anotado acá.", "Every dispatch, reception, delivery and adjustment will be logged here.")}
+              />
+            ) : (
+              <>
+                <Table className="hidden md:table">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{tx("Fecha", "Date")}</TableHead>
+                      <TableHead>{tx("Movimiento", "Movement")}</TableHead>
+                      <TableHead>{tx("Ítem", "Item")}</TableHead>
+                      <TableHead>{tx("Cantidad", "Quantity")}</TableHead>
+                      <TableHead>{tx("Recorrido", "Route")}</TableHead>
+                      <TableHead>{tx("Responsable", "By")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {movements.map((m) => (
-                      <div key={m.id} className="p-4 space-y-2 bg-card text-xs">
-                        <div className="flex items-center justify-between">
-                          <span className="font-semibold text-foreground uppercase text-[10px] px-2 py-0.5 rounded bg-background border border-border">
-                            {m.movement_type.replace(/_/g, " ")}
-                          </span>
-                          <span className="font-mono text-muted-foreground text-[11px]">
-                            {new Date(m.created_at).toLocaleDateString(language === 'en' ? "en-US" : "es-AR")} {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center justify-between pt-1">
-                          <span className="font-bold text-sm text-foreground">{m.item_name}</span>
-                          <span className="font-mono font-bold text-emerald-400 text-sm">
-                            {m.quantity} {m.unit}
-                          </span>
-                        </div>
-
-                        {(m.from_location_name || m.to_location_name) && (
-                          <div className="flex items-center gap-1 text-muted-foreground text-[11px]">
-                            <span>{m.from_location_name || "Ext."}</span>
-                            <ArrowRight className="w-3 h-3" />
-                            <span className="text-foreground font-semibold">{m.to_location_name || "Ext."}</span>
-                          </div>
-                        )}
-
-                        <div className="text-[11px] text-muted-foreground pt-1 border-t border-border/40">
-                          {language === 'en' ? "Responsible" : "Responsable"}: <strong className="text-foreground">{m.responsible_name || m.employee_name || (language === 'en' ? "System" : "Sistema")}</strong>
-                        </div>
-                      </div>
+                      <TableRow key={m.id}>
+                        <TableCell className="whitespace-nowrap">{shortDate(m.created_at)}, {hour(m.created_at)}</TableCell>
+                        <TableCell className="font-medium">{movementLabel(m.movement_type)}</TableCell>
+                        <TableCell>{m.item_name}</TableCell>
+                        <TableCell>{m.quantity}</TableCell>
+                        <TableCell>{renderPath(m)}</TableCell>
+                        <TableCell>{m.responsible_name || tx("Sistema", "System")}</TableCell>
+                      </TableRow>
                     ))}
-                  </div>
-                </>
-              )}
-            </div>
-          </TabsContent>
-        </Tabs>
+                  </TableBody>
+                </Table>
+                <ul className="border-t border-landing-line md:hidden">
+                  {movements.map((m) => (
+                    <li key={m.id} className="flex flex-col gap-1.5 border-b border-landing-line py-4 last:border-b-0">
+                      <div className="flex justify-between gap-4">
+                        <span className="text-[17px] font-medium">{movementLabel(m.movement_type)}</span>
+                        <span className="whitespace-nowrap text-sm text-landing-muted">{shortDate(m.created_at)}, {hour(m.created_at)}</span>
+                      </div>
+                      <span className="text-[15px]">{m.quantity} {m.item_name}</span>
+                      <span className="text-[15px] text-landing-soft">{renderPath(m)}</span>
+                      <span className="text-sm text-landing-muted">{m.responsible_name || tx("Sistema", "System")}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ))}
+        </Rise>
+      </Page>
 
-        {/* Manual Stock Adjustment Dialog */}
       <Dialog open={adjustModalOpen} onOpenChange={setAdjustModalOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <SlidersHorizontal className="w-5 h-5 text-emerald-400" />
-              {language === 'en' ? "Physical Count Adjustment in Toolroom" : "Ajuste de Conteo Físico en Pañol"}
-            </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              {language === 'en' 
-                ? "Enter the actual physical count observed in the warehouse to record the audit log." 
-                : "Ingresa la cantidad física real observada en el depósito para registrar la auditoría."}
-            </DialogDescription>
-          </DialogHeader>
-
+        <DialogContent className={cn(splitDialog, "max-w-[800px]")}>
           {stockToAdjust && (
-            <form onSubmit={handleSaveAdjustment} className="space-y-4 py-2">
-              <div className="bg-background/80 p-3 rounded-xl border border-border text-xs space-y-1">
-                <div>{language === 'en' ? "Location" : "Sede"}: <strong className="text-foreground">{stockToAdjust.location_name}</strong></div>
-                <div>{language === 'en' ? "Product" : "Producto"}: <strong className="text-foreground">{stockToAdjust.item_name}</strong></div>
-                <div>{language === 'en' ? "Current recorded stock" : "Stock registrado actual"}: <strong className="text-emerald-400">{stockToAdjust.quantity} {stockToAdjust.item_unit}</strong></div>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="adj-qty">{language === 'en' ? "New Actual Quantity on Hand *" : "Nueva Cantidad Real en Mano *"}</Label>
-                <Input
-                  id="adj-qty"
-                  type="number"
-                  min="0"
-                  value={adjustNewQty}
-                  onChange={(e) => setAdjustNewQty(Math.max(0, parseInt(e.target.value) || 0))}
-                  required
-                  className="font-bold text-center text-lg"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="adj-reason">{language === 'en' ? "Adjustment Reason *" : "Motivo del Ajuste *"}</Label>
-                <Input
-                  id="adj-reason"
-                  placeholder={language === 'en' ? "e.g. Physical inventory count, accidental damage, donation..." : "Ej: Recuento físico, rotura accidental, donación..."}
-                  value={adjustReason}
-                  onChange={(e) => setAdjustReason(e.target.value)}
-                  required
-                />
-              </div>
-
-              <DialogFooter className="pt-2">
-                <Button type="button" variant="outline" onClick={() => setAdjustModalOpen(false)}>
-                  {language === 'en' ? "Cancel" : "Cancelar"}
-                </Button>
-                <Button type="submit" disabled={isAdjusting} className="bg-emerald-600 hover:bg-emerald-500 text-white">
-                  {isAdjusting ? (language === 'en' ? "Saving..." : "Guardando...") : (language === 'en' ? "Save Adjustment" : "Guardar Ajuste")}
-                </Button>
-              </DialogFooter>
-            </form>
+            <DialogSplit
+              aside={
+                <div aria-live="polite" className={cn("flex flex-col gap-4", difference ? "text-landing-warn" : "text-landing-green")}>
+                  <span className="text-[15px] text-landing-soft">{tx("Diferencia con el sistema", "Difference with the system")}</span>
+                  <span className="text-[96px] font-semibold leading-[.9] tracking-[-0.06em] tabular-nums">{difference > 0 ? `+${difference}` : difference < 0 ? `−${-difference}` : 0}</span>
+                  <span className="font-medium">
+                    {difference < 0 ? tx("Hay menos de lo registrado", "Less than recorded") : difference > 0 ? tx("Hay más de lo registrado", "More than recorded") : tx("Coincide", "Matches")}
+                  </span>
+                </div>
+              }
+            >
+              <DialogHeader>
+                <DialogTitle>{tx("Ajustar stock", "Adjust stock")}</DialogTitle>
+                <DialogDescription>{stockToAdjust.item_name}, {stockToAdjust.location_name}.</DialogDescription>
+              </DialogHeader>
+              <form onSubmit={handleSaveAdjustment} className="flex flex-col gap-5">
+                <div className="flex justify-between border-b border-landing-line pb-[18px]">
+                  <span>{tx("En el sistema", "In the system")}</span>
+                  <span className="font-semibold">{stockToAdjust.quantity}</span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span>{tx("Contado a mano", "Counted by hand")}</span>
+                  <Stepper label={tx("Contado a mano", "Counted by hand")} value={adjustNewQty} onChange={setAdjustNewQty} />
+                </div>
+                <Field label={tx("Motivo", "Reason")} htmlFor="adj-reason" hint={tx("Queda en la trazabilidad con tu nombre y la fecha.", "It stays in the log with your name and the date.")}>
+                  <Input id="adj-reason" required placeholder={tx("Ej: recuento físico, rotura", "E.g. physical count, breakage")} value={adjustReason} onChange={(e) => setAdjustReason(e.target.value)} />
+                </Field>
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setAdjustModalOpen(false)}>{tx("Cancelar", "Cancel")}</Button>
+                  <Button type="submit" disabled={isAdjusting}>{isAdjusting ? tx("Guardando", "Saving") : tx("Guardar ajuste", "Save adjustment")}</Button>
+                </DialogFooter>
+              </form>
+            </DialogSplit>
           )}
         </DialogContent>
       </Dialog>
 
-      {/* Add EPP Modal (Preserved) */}
       <Dialog open={isOpenAdd} onOpenChange={setIsOpenAdd}>
-        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-[640px]">
           <DialogHeader>
-            <DialogTitle>{t("inventory.catalogItem")}</DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              {language === 'en' ? "Fill in the technical and certification details of the material or PPE." : "Completa los datos técnicos y de homologación del material o EPP."}
-            </DialogDescription>
+            <DialogTitle>{tx("Agregar un ítem", "Add an item")}</DialogTitle>
+            <DialogDescription>{tx("Lo que cargues acá aparece en las entregas y en la planilla 299.", "What you add here shows up in deliveries and in form 299.")}</DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSaveAdd} className="space-y-4">
-            <div>
-              <Label>{t("inventory.colItem")} *</Label>
-              <Input
-                placeholder={language === 'en' ? "e.g. Hard Hat / Safety Helmet" : "Ej. Casco de Seguridad Minero"}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
-            </div>
-            <div>
-              <Label>{t("inventory.category")}</Label>
-              <Select value={category} onValueChange={setCategory}>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder={language === 'en' ? "Select category..." : "Selecciona categoría..."} />
-                </SelectTrigger>
-                <SelectContent>
-                  {CATEGORIES.map((cat) => (
-                    <SelectItem key={cat.value} value={cat.value}>
-                      {cat.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label>{t("inventory.brand")}</Label>
-                <Input
-                  placeholder="Ej. 3M, Libus"
-                  value={brand}
-                  onChange={(e) => setBrand(e.target.value)}
-                />
-              </div>
-              <div>
-                <Label>{t("inventory.colTypeModel")}</Label>
-                <Input
-                  placeholder="Ej. H-700"
-                  value={typeModel}
-                  onChange={(e) => setTypeModel(e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label>{language === 'en' ? "Initial Global Stock" : "Stock Inicial Global"}</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  value={stock}
-                  onChange={(e) => setStock(parseInt(e.target.value) || 0)}
-                />
-              </div>
-              <div>
-                <Label>{t("inventory.colCert")}</Label>
-                <Select value={certified} onValueChange={setCertified}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Si">{language === 'en' ? "Certified (Yes)" : "Homologado (Sí)"}</SelectItem>
-                    <SelectItem value="No">{language === 'en' ? "No" : "No"}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setIsOpenAdd(false)}>
-                {language === 'en' ? "Cancel" : "Cancelar"}
-              </Button>
-              <Button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                {language === 'en' ? "Save" : "Guardar"}
-              </Button>
-            </DialogFooter>
-          </form>
+          {renderItemForm("add")}
         </DialogContent>
       </Dialog>
 
-      {/* Edit EPP Modal (Preserved) */}
       <Dialog open={isOpenEdit} onOpenChange={setIsOpenEdit}>
-        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-[640px]">
           <DialogHeader>
-            <DialogTitle>{t("inventory.editItem")}</DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              {language === 'en' ? "Update technical data, certification or base stock of the item." : "Actualiza la información técnica, certificación o stock base del ítem."}
-            </DialogDescription>
+            <DialogTitle>{tx(`Editar ${activeItem?.name ?? ""}`, `Edit ${activeItem?.name ?? ""}`)}</DialogTitle>
+            <DialogDescription>{tx("El stock se corrige desde Stock por sede.", "Correct the stock from Stock by site.")}</DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSaveEdit} className="space-y-4">
-            <div>
-              <Label>{t("inventory.colItem")} *</Label>
-              <Input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
-            </div>
-            <div>
-              <Label>{t("inventory.category")}</Label>
-              <Select value={category} onValueChange={setCategory}>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder={language === 'en' ? "Select category..." : "Selecciona categoría..."} />
-                </SelectTrigger>
-                <SelectContent>
-                  {CATEGORIES.map((cat) => (
-                    <SelectItem key={cat.value} value={cat.value}>
-                      {cat.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label>{t("inventory.brand")}</Label>
-                <Input
-                  value={brand}
-                  onChange={(e) => setBrand(e.target.value)}
-                />
-              </div>
-              <div>
-                <Label>{t("inventory.colTypeModel")}</Label>
-                <Input
-                  value={typeModel}
-                  onChange={(e) => setTypeModel(e.target.value)}
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setIsOpenEdit(false)}>
-                {language === 'en' ? "Cancel" : "Cancelar"}
-              </Button>
-              <Button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                {language === 'en' ? "Save Changes" : "Guardar Cambios"}
-              </Button>
-            </DialogFooter>
-          </form>
+          {renderItemForm("edit")}
         </DialogContent>
       </Dialog>
 
-      {/* Delete Item Confirmation (Preserved) */}
       <AlertDialog open={Boolean(itemToDelete)} onOpenChange={(open) => !open && setItemToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{language === 'en' ? "Delete item?" : "¿Eliminar elemento?"}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {language === 'en' ? "Are you sure you want to delete" : "¿Seguro que deseas eliminar"} <strong>{itemToDelete?.name}</strong>?
-            </AlertDialogDescription>
+            <AlertDialogTitle>{tx(`¿Eliminar ${itemToDelete?.name}?`, `Delete ${itemToDelete?.name}?`)}</AlertDialogTitle>
+            <AlertDialogDescription>{tx("Deja de aparecer en el catálogo y en las entregas nuevas.", "It will no longer show in the catalog or in new deliveries.")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{language === 'en' ? "Cancel" : "Cancelar"}</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete} className="bg-red-600 hover:bg-red-700 text-white">
-              {language === 'en' ? "Delete" : "Eliminar"}
-            </AlertDialogAction>
+            <AlertDialogCancel>{tx("Cancelar", "Cancel")}</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">{tx("Eliminar", "Delete")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Excel Import Modal (Preserved) */}
-      <ExcelImportModal
-        open={isOpenExcelModal}
-        onOpenChange={setIsOpenExcelModal}
-        type="epp"
-        companyId={companyId || ""}
-        onSuccess={loadItems}
-      />
-      </div>
+      <ExcelImportModal open={isOpenExcelModal} onOpenChange={setIsOpenExcelModal} type="epp" companyId={companyId || ""} onSuccess={loadItems} />
     </AppLayout>
   );
 }

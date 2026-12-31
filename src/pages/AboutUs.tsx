@@ -1,191 +1,81 @@
-import { motion } from "framer-motion";
-import { ArrowLeft, Target, Shield, Sparkles, Building2, ExternalLink, Award, MapPin, Quote, Newspaper, Calendar } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { ExternalLink } from "lucide-react";
+import { Rise, TwoLines, useDocumentTitle, useTx } from "@/components/app/kit";
+import { PublicRows, PublicSite } from "@/components/app/PublicSite";
+import { Reveal } from "@/components/landing/shared";
 import { Button } from "@/components/ui/button";
-import Footer from "@/components/Footer";
-import Header from "@/components/Header";
+
+const IPROUP_URL = "https://www.iproup.com/startups/71259-startup-saltena-digitaliza-entregas-de-elementos-de-seguridad-y-se-expande-por-el-mundo";
 
 export default function AboutUs() {
-  const navigate = useNavigate();
-  const iproupUrl = "https://www.iproup.com/startups/71259-startup-saltena-digitaliza-entregas-de-elementos-de-seguridad-y-se-expande-por-el-mundo";
+  const tx = useTx();
+  useDocumentTitle(tx("Nosotros", "About"));
 
   return (
-    <div className="min-h-screen bg-[#07100c] text-slate-100 flex flex-col font-sans selection:bg-emerald-600 selection:text-white">
-      <Header />
+    <PublicSite closing={tx("Contanos cómo entregás EPP hoy.", "Tell us how you deliver PPE today.")}>
+      <Rise>
+        <h1 className="max-w-[940px] text-balance text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] md:text-[76px]">
+          {tx("Nació de ver a una madre volver a casa con carpetas llenas de planillas", "It began with a mother coming home with folders full of forms")}
+        </h1>
+      </Rise>
 
-      <main className="flex-grow pt-10 pb-24">
-        {/* Navigation Breadcrumb */}
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 mb-8 max-w-6xl">
-          <Button
-            variant="ghost"
-            onClick={() => navigate("/")}
-            className="text-slate-400 hover:text-emerald-400 flex items-center gap-2 text-sm pl-0 hover:bg-transparent"
-          >
-            <ArrowLeft className="w-4 h-4" /> Volver al Inicio
-          </Button>
+      <Rise delay={0.1}>
+        <section className="grid items-center gap-10 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-14">
+          <figure className="flex flex-col gap-3.5">
+            <img
+              src="/images/marcelo-ifran-iproup.webp"
+              alt={tx("Marcelo Ifrán Singh, fundador de ifsinrem", "Marcelo Ifrán Singh, founder of ifsinrem")}
+              className="h-[380px] w-full rounded-[28px] object-cover object-[38%_50%] md:h-[520px]"
+            />
+            <figcaption>
+              <TwoLines title="Marcelo Ifrán Singh" sub={tx("Fundador y desarrollador principal, General Güemes, Salta", "Founder and lead developer, General Güemes, Salta")} />
+            </figcaption>
+          </figure>
+          <div className="flex flex-col gap-5 text-xl leading-normal">
+            <p>
+              {tx(
+                "La mamá de Marcelo llegaba agotada de trabajar entre fotocopias, planillas de entrega de EPP y pilas de comprobantes para cumplir con la Resolución SRT 299/11.",
+                "Marcelo's mother came home worn out from working among photocopies, PPE delivery forms and piles of receipts to comply with SRT Resolution 299/11.",
+              )}
+            </p>
+            <p className="text-landing-soft">
+              {tx("Eran horas persiguiendo firmas, archivando biblioratos y buscando un registro cuando llegaba una auditoría.", "It meant hours chasing signatures, filing binders and looking for a record when an audit came.")}
+            </p>
+            <p className="text-landing-soft">
+              {tx("De ahí salió ifsinrem, que hoy conecta la gestión de EPP entre depósitos, obras y equipos industriales.", "That is where ifsinrem came from. Today it connects PPE management across warehouses, sites and industrial teams.")}
+            </p>
+          </div>
+        </section>
+      </Rise>
+
+      <PublicRows
+        title={tx("Cómo trabajamos", "How we work")}
+        rows={[
+          [tx("Pensado para la obra", "Made for the job site"), tx("Se carga por voz o con el celular, donde pasa la entrega.", "You record it by voice or phone, right where the delivery happens.")],
+          [
+            tx("Cada registro se puede comprobar", "Every record can be checked"),
+            tx("La constancia lleva firma, fecha, una huella SHA-256 y un QR que cualquiera puede abrir.", "The record carries a signature, a date, a SHA-256 fingerprint and a QR code anyone can open."),
+          ],
+          [
+            tx("La IA ahorra pasos", "AI saves steps"),
+            tx("Dictás “entregar dos guantes a Martín” y el sistema prepara la entrega para que la confirmes.", "Say “deliver two gloves to Martín” and the system prepares the delivery for you to confirm."),
+          ],
+        ]}
+      />
+
+      <Reveal className="grid items-center gap-6 border-y border-landing-line py-10 md:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="flex flex-col gap-2.5">
+          <p className="text-[15px] text-landing-muted">{tx("iProUP, Startups e Innovación", "iProUP, Startups and Innovation")}</p>
+          <p lang="es" className="max-w-[24em] text-[24px] font-semibold leading-[1.15] tracking-[-0.04em] sm:text-[28px]">
+            “Startup salteña digitaliza entregas de elementos de seguridad y se expande por el mundo”
+          </p>
         </div>
-
-        {/* Hero Section */}
-        <section className="container mx-auto px-4 sm:px-6 lg:px-8 text-center max-w-4xl mb-16">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-          >
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-mono font-bold bg-[#7cc7a1]/10 text-[#7cc7a1] border border-[#7cc7a1]/20 mb-6">
-              <Building2 className="w-3.5 h-3.5" /> Sobre IfsinRem
-            </span>
-            <h1 className="text-3xl sm:text-5xl md:text-6xl font-display font-extrabold text-white tracking-tight leading-tight mb-6">
-              Reemplazando el papel en la seguridad industrial con tecnología de clase mundial
-            </h1>
-            <p className="text-lg text-slate-350 leading-relaxed max-w-2xl mx-auto">
-              Nacimos en Salta con un propósito claro: ayudar a las empresas a organizar la gestión de EPP y conectar los registros operativos con herramientas digitales.
-            </p>
-          </motion.div>
-        </section>
-
-        {/* Origin & Founder Story */}
-        <section className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl mb-20">
-          <div className="bg-[#09130f] border border-emerald-950/40 rounded-3xl p-8 sm:p-12 relative overflow-hidden shadow-xl">
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center relative z-10">
-              <div className="md:col-span-4 flex flex-col items-center">
-                <div className="relative group">
-                  <div className="relative w-48 h-48 sm:w-56 sm:h-56 rounded-2xl overflow-hidden bg-slate-950 border border-slate-700 shadow-2xl">
-                    <img
-                      src="/images/marcelo-ifran-iproup.webp"
-                      alt="Marcelo Ifrán Singh - Fundador de IfsinRem"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = "/logo.png";
-                      }}
-                    />
-                  </div>
-                </div>
-                <div className="text-center mt-4 space-y-0.5">
-                  <h4 className="text-white font-bold text-base">Marcelo Ifrán Singh</h4>
-                  <p className="text-emerald-400 text-xs font-mono">Fundador & Desarrollador Principal</p>
-                  <p className="text-slate-400 text-xs font-mono flex items-center justify-center gap-1 pt-1">
-                    <MapPin className="w-3 h-3 text-emerald-400" /> General Güemes, Salta 🇦🇷
-                  </p>
-                </div>
-              </div>
-
-              <div className="md:col-span-8 space-y-4">
-                <span className="text-emerald-400 text-xs font-mono font-bold uppercase tracking-widest bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 inline-block">
-                  Nuestra Historia
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-display font-bold text-white leading-tight">
-                  De una necesidad cotidiana a una plataforma para operaciones industriales
-                </h2>
-                <p className="text-slate-300 leading-relaxed text-sm sm:text-base">
-                  La idea de IfsinRem surgió en General Güemes, Salta, a partir de una situación cotidiana y real. Marcelo veía a su madre llegar exhausta de trabajar con carpetas repletas de fotocopias, planillas de entrega de EPP y pilas de comprobantes para cumplir con la normativa SRT 299/11.
-                </p>
-                <p className="text-slate-400 leading-relaxed text-sm sm:text-base">
-                  El problema implicaba horas interminables persiguiendo firmas manuscritas de los operarios, archivando biblioratos y enfrentando el estrés permanente de buscar registros en caso de una auditoría laboral o un peritaje judicial.
-                </p>
-                <p className="text-slate-300 leading-relaxed text-sm sm:text-base">
-                  Decidió transformar esa problemática en un producto tecnológico. Desde esa experiencia, IfsinRem evolucionó hacia una plataforma para conectar la gestión de EPP entre depósitos, obras y equipos industriales.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Media & Press Feature Section */}
-        <section className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl mb-24">
-          <div className="p-6 sm:p-8 bg-[#09130f] border border-emerald-950/40 rounded-3xl flex flex-col md:flex-row items-center justify-between gap-6 shadow-lg">
-            <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
-              <div className="px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 shadow-md shrink-0 flex items-center justify-center">
-                <img
-                  src="/logos/logo-iproup.png"
-                  alt="iProUP"
-                  className="h-6 sm:h-7 w-auto object-contain"
-                />
-              </div>
-              <div>
-                <h3 className="text-base sm:text-lg font-display font-bold text-white">
-                  "Startup salteña digitaliza entregas de elementos de seguridad y se expande por el mundo"
-                </h3>
-                <p className="text-xs text-slate-400">Publicado en Startups & Innovación de iProUP</p>
-              </div>
-            </div>
-
-            <a
-              href={iproupUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-heading font-black text-xs transition-all shadow-md shadow-emerald-500/20 shrink-0 hover:scale-105"
-            >
-              <span>Leer nota en iProUP</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          </div>
-        </section>
-
-        {/* Pillars / Values */}
-        <section className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl mb-24">
-          <div className="text-center mb-12">
-            <h2 className="text-2xl sm:text-4xl font-display font-black text-white mb-4">Nuestros Pilares</h2>
-            <p className="text-slate-400 max-w-xl mx-auto text-sm sm:text-base">
-              Principios tecnológicos y operativos que guían cada línea de código de IfsinRem.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-slate-900/50 border border-slate-800 rounded-2xl p-6 hover:border-emerald-500/40 transition-colors shadow-lg">
-              <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-400 mb-5">
-                <Target className="w-6 h-6" />
-              </div>
-              <h3 className="text-lg font-bold text-white mb-2 font-display">Operatividad en Terreno</h3>
-              <p className="text-slate-400 text-sm leading-relaxed">
-                Diseñamos software para soportar condiciones reales de obra: carga por voz en segundos, sincronización en campo y cero tiempos muertos en la entrega de EPP.
-              </p>
-            </div>
-
-            <div className="bg-slate-900/50 border border-slate-800 rounded-2xl p-6 hover:border-emerald-500/40 transition-colors shadow-lg">
-              <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-400 mb-5">
-                <Shield className="w-6 h-6" />
-              </div>
-              <h3 className="text-lg font-bold text-white mb-2 font-display">Blindaje Criptográfico</h3>
-              <p className="text-slate-400 text-sm leading-relaxed">
-                Cada comprobante se sella con Hash SHA-256 inmutable, geolocalización GPS, IP y validación QR abierta para inspectores de SRT y peritos de ART.
-              </p>
-            </div>
-
-            <div className="bg-slate-900/50 border border-slate-800 rounded-2xl p-6 hover:border-emerald-500/40 transition-colors shadow-lg">
-              <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-400 mb-5">
-                <Sparkles className="w-6 h-6" />
-              </div>
-              <h3 className="text-lg font-bold text-white mb-2 font-display">Innovación & IA Práctica</h3>
-              <p className="text-slate-400 text-sm leading-relaxed">
-                Inteligencia artificial orientada a reducir pasos: interpretación automática de dictado por voz, alertas predictivas de vencimiento y búsqueda documental instantánea.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Corporate CTA */}
-        <section className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
-          <div className="bg-[#09130f] border border-emerald-950/40 rounded-3xl p-8 sm:p-12 text-center space-y-6 shadow-xl relative overflow-hidden">
-            <h2 className="text-2xl sm:text-3xl font-display font-extrabold text-white">
-              ¿Querés conocer cómo adaptar IfsinRem a tu empresa?
-            </h2>
-            <p className="text-slate-300 text-sm sm:text-base max-w-xl mx-auto">
-              Agendá una sesión personalizada de 15 minutos con nuestro equipo técnico para evaluar tu flujo de entrega de EPP.
-            </p>
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-              <a
-                href="/#agendar-demo"
-                className="bg-emerald-500 hover:bg-emerald-600 text-white font-heading font-black px-8 py-4 rounded-xl text-sm shadow-lg shadow-emerald-500/25 transition-all flex items-center gap-2 hover:scale-105"
-              >
-                <Calendar className="w-4 h-4" /> Agendar Asesoría en la Landing
-              </a>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <Footer />
-    </div>
+        <Button asChild variant="outline" className="justify-self-start">
+          <a href={IPROUP_URL} target="_blank" rel="noopener noreferrer">
+            <ExternalLink aria-hidden="true" />
+            {tx("Leer la nota", "Read the article")}
+          </a>
+        </Button>
+      </Reveal>
+    </PublicSite>
   );
 }

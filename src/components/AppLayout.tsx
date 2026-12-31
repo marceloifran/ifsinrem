@@ -1,92 +1,105 @@
-import { useState, useEffect, ReactNode } from "react";
-import { Sidebar } from "./Sidebar";
-import { Button } from "@/components/ui/button";
-import { Menu, QrCode, Bell } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { Boxes, LayoutDashboard, Menu, QrCode, Users } from "lucide-react";
+import { AppThemeToggle, Brand, useTx } from "@/components/app/kit";
+import { useAuth } from "@/contexts/AuthContext";
+import { checkRolePermission } from "@/services/permissionService";
+import { cn } from "@/lib/utils";
+import { MobileMenu, Sidebar } from "./Sidebar";
 
-interface AppLayoutProps {
-  children: ReactNode;
-}
+const AIAssistant = lazy(() => import("@/components/ai/AIAssistantButton").then((m) => ({ default: m.AIAssistant })));
 
-export function AppLayout({ children }: AppLayoutProps) {
-  const navigate = useNavigate();
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const [isCollapsed, setIsCollapsed] = useState(() => {
-    if (typeof window !== "undefined") {
-      return localStorage.getItem("ifsinrem_sidebar_collapsed") === "true";
-    }
-    return false;
-  });
+const COLLAPSED_KEY = "ifsinrem_sidebar_collapsed";
 
-  useEffect(() => {
-    const handleStorage = () => {
-      setIsCollapsed(localStorage.getItem("ifsinrem_sidebar_collapsed") === "true");
-    };
+export function AppLayout({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  const { user, profile, isAdmin } = useAuth();
+  const tx = useTx();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [assistantLoaded, setAssistantLoaded] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === "true");
 
-    window.addEventListener("storage", handleStorage);
-    // Interval check or custom event
-    const interval = setInterval(handleStorage, 300);
-    return () => {
-      window.removeEventListener("storage", handleStorage);
-      clearInterval(interval);
-    };
-  }, []);
+  useEffect(() => setMenuOpen(false), [pathname]);
+
+  const toggleCollapsed = () => {
+    localStorage.setItem(COLLAPSED_KEY, String(!collapsed));
+    setCollapsed(!collapsed);
+  };
+
+  const openAssistant = () => {
+    setMenuOpen(false);
+    setAssistantLoaded(true);
+    setAssistantOpen(true);
+  };
+  const assistant = profile?.company_id ? openAssistant : undefined;
+
+  const role = profile?.role || user?.user_metadata?.role || (isAdmin ? "admin" : "owner");
+  const can = (permission: Parameters<typeof checkRolePermission>[1]) => checkRolePermission(role, permission, profile?.company_id);
+  const shortcuts = [
+    ...(can("view_dashboard") ? [{ path: "/dashboard", label: tx("Inicio", "Home"), icon: LayoutDashboard }] : []),
+    ...(can("view_inventario") ? [{ path: "/inventario", label: tx("Stock", "Stock"), icon: Boxes }] : []),
+    { path: "/recepcion", label: tx("Recibir", "Receive"), icon: QrCode },
+    ...(can("view_operarios") ? [{ path: "/operarios", label: tx("Operarios", "Workers"), icon: Users }] : []),
+  ];
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col md:flex-row">
-      {/* Sidebar (Desktop + Mobile Drawer) */}
-      <Sidebar
-        mobileOpen={mobileSidebarOpen}
-        onMobileClose={() => setMobileSidebarOpen(false)}
-      />
+    <div className="min-h-screen bg-landing-paper text-landing-ink">
+      <Sidebar collapsed={collapsed} onToggleCollapsed={toggleCollapsed} onOpenAssistant={assistant} />
 
-      {/* Main Content Area */}
-      <div
-        className={`flex-1 min-w-0 flex flex-col transition-all duration-300 ease-in-out ${
-          isCollapsed ? "md:pl-20" : "md:pl-64"
-        }`}
-      >
-        {/* Mobile Top Navigation Bar */}
-        <header className="md:hidden sticky top-0 z-30 bg-card/90 backdrop-blur-md border-b border-border h-14 px-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setMobileSidebarOpen(true)}
-              className="h-9 w-9 text-muted-foreground hover:text-foreground"
+      <div className={cn("flex min-h-screen min-w-0 flex-col transition-[padding] duration-300", collapsed ? "md:pl-[76px]" : "md:pl-[252px]")}>
+        <header className="sticky top-0 z-30 flex items-center justify-between bg-landing-paper py-2 pl-4 pr-2 md:hidden">
+          <Link to={pathname === "/superadmin" ? "/superadmin" : "/dashboard"} className="rounded-lg">
+            <Brand />
+          </Link>
+          <div className="flex">
+            <AppThemeToggle />
+            <button
+              type="button"
+              aria-label={tx("Abrir menú", "Open menu")}
+              onClick={() => setMenuOpen(true)}
+              className="grid h-11 w-11 place-items-center rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-landing-ink"
             >
-              <Menu className="w-5 h-5" />
-            </Button>
-            <div
-              onClick={() => navigate("/dashboard")}
-              className="flex items-center gap-2 cursor-pointer"
-            >
-              <div className="h-7 w-7 rounded-lg overflow-hidden shadow-sm border border-emerald-500/30 flex items-center justify-center bg-slate-950">
-                <img src="/logo.png" alt="Logo" className="h-full w-full object-cover" />
-              </div>
-              <span className="text-base font-bold tracking-tight text-foreground">
-                ifsin<span className="text-emerald-500">rem</span>
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => navigate("/recepcion")}
-              className="h-8 text-xs gap-1 border-emerald-500/30 text-emerald-400"
-            >
-              <QrCode className="w-3.5 h-3.5" /> Recepción
-            </Button>
+              <Menu className="h-5 w-5" aria-hidden="true" />
+            </button>
           </div>
         </header>
 
-        {/* Page Content */}
-        <div className="flex-1">
-          {children}
-        </div>
+        <div className="min-w-0 flex-1 pb-20 md:pb-0">{children}</div>
       </div>
+
+      {pathname !== "/superadmin" && (
+        <nav
+          aria-label={tx("Accesos", "Shortcuts")}
+          className="fixed inset-x-0 bottom-0 z-30 flex border-t border-landing-line bg-landing-paper px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 md:hidden"
+        >
+          {shortcuts.map(({ path, label, icon: Icon }) => {
+            const active = pathname === path;
+            return (
+              <Link
+                key={path}
+                to={path}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex min-h-[52px] flex-1 flex-col items-center justify-center gap-1 rounded-xl text-[13px]",
+                  active ? "font-semibold text-landing-ink" : "text-landing-muted",
+                )}
+              >
+                <Icon className="h-5 w-5" aria-hidden="true" />
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
+      )}
+
+      <MobileMenu open={menuOpen} onOpenChange={setMenuOpen} onOpenAssistant={assistant} />
+
+      {assistantLoaded && (
+        <Suspense fallback={null}>
+          <AIAssistant open={assistantOpen} onOpenChange={setAssistantOpen} />
+        </Suspense>
+      )}
     </div>
   );
 }

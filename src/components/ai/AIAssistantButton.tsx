@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Dialog,
   DialogContent,
@@ -9,7 +8,10 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Mic, Send, Loader2, Sparkles, Check, X, Shield, Boxes, ArrowRight } from "lucide-react";
+import { motion } from "framer-motion";
+import { Mic, Send } from "lucide-react";
+import { useTx } from "@/components/app/kit";
+import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
@@ -36,19 +38,19 @@ interface DeliveryDraft {
 }
 
 const EXECUTABLE_COMMANDS = [
-  { group: "Entregas", label: "Entregar EPP", message: "Entregar EPP", icon: "📋" },
-  { group: "Entregas", label: "Entregas pendientes de firma", message: "Entregas pendientes de firma", icon: "✍️" },
-  { group: "Inventario", label: "Consultar stock", message: "¿Cuánto stock de EPP hay disponible?", icon: "📦" },
-  { group: "Inventario", label: "Stock bajo", message: "Stock bajo", icon: "⚠️" },
-  { group: "Inventario", label: "Crear EPP", message: "Crear EPP casco de seguridad stock 0", icon: "➕" },
-  { group: "Inventario", label: "Ingreso de stock", message: "Ingreso de stock", icon: "📥" },
-  { group: "Personas", label: "Ver operarios", message: "Lista de operarios", icon: "👷" },
-  { group: "Personas", label: "Alta de operario", message: "Nuevo operario", icon: "👤" },
-  { group: "Logística", label: "Sedes y depósitos", message: "¿Cuáles son las sedes y depósitos?", icon: "📍" },
-  { group: "Logística", label: "Nueva sede", message: "Crear sede", icon: "🏢" },
-  { group: "Logística", label: "Transferir stock", message: "Transferir stock", icon: "🚚" },
-  { group: "Logística", label: "Transferencias", message: "Estado de transferencias", icon: "🔄" },
-  { group: "Logística", label: "Recibir transferencia", message: "Recibir transferencia", icon: "📦" },
+  { group: "Entregas", label: "Entregar EPP", message: "Entregar EPP" },
+  { group: "Entregas", label: "Entregas pendientes de firma", message: "Entregas pendientes de firma" },
+  { group: "Inventario", label: "Consultar stock", message: "¿Cuánto stock de EPP hay disponible?" },
+  { group: "Inventario", label: "Stock bajo", message: "Stock bajo" },
+  { group: "Inventario", label: "Crear EPP", message: "Crear EPP casco de seguridad stock 0" },
+  { group: "Inventario", label: "Ingreso de stock", message: "Ingreso de stock" },
+  { group: "Personas", label: "Ver operarios", message: "Lista de operarios" },
+  { group: "Personas", label: "Alta de operario", message: "Nuevo operario" },
+  { group: "Logística", label: "Sedes y depósitos", message: "¿Cuáles son las sedes y depósitos?" },
+  { group: "Logística", label: "Nueva sede", message: "Crear sede" },
+  { group: "Logística", label: "Transferir stock", message: "Transferir stock" },
+  { group: "Logística", label: "Transferencias", message: "Estado de transferencias" },
+  { group: "Logística", label: "Recibir transferencia", message: "Recibir transferencia" },
 ];
 
 const COMMANDS_HELP =
@@ -62,6 +64,11 @@ const COMMANDS_HELP =
   `* 📍 **Sedes** — *"Cuáles son las sedes"* / *"Crear sede en Pilar"*\n` +
   `* 🚚 **Transferencias** — *"Transferir 5 cascos a Obra Norte"*\n\n` +
   `Si falta un dato, dictá el nombre o tocá un botón. En la confirmación dictá **sí** o **no**.`;
+
+// Los mensajes se guardan con emojis de marca; en pantalla van sin ellos.
+const withoutEmojis = (text: string) => text.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]+ ?/gu, "");
+
+const WAVE = [10, 18, 30, 44, 26, 52, 34, 40, 24, 48, 30, 38, 20, 42, 28, 14, 24, 10];
 
 const extractEmployeeFromText = (text: string) => {
   let name = "";
@@ -243,8 +250,13 @@ const findEppMatches = (normalized: string, eppList: any[]) => {
   return [];
 };
 
-export function AIAssistantButton() {
-  const [open, setOpen] = useState(false);
+interface AIAssistantProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export function AIAssistant({ open, onOpenChange }: AIAssistantProps) {
+  const setOpen = onOpenChange;
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -259,6 +271,7 @@ export function AIAssistantButton() {
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const tx = useTx();
   const { user, profile, isAdmin } = useAuth();
   const companyId = profile?.company_id;
   const canManageInventory = Boolean(
@@ -1573,58 +1586,29 @@ export function AIAssistantButton() {
     }
   };
 
-  const DeliveryPicker = () => {
-    if (!deliveryDraft || pendingAction) return null;
-    const showEmployees = !deliveryDraft.employee_id;
-    const showItems = Boolean(deliveryDraft.employee_id) && !deliveryDraft.epp_item_id;
-    const showQty = Boolean(deliveryDraft.employee_id && deliveryDraft.epp_item_id);
+  const choice = "min-h-11 rounded-xl border border-landing-edge px-3.5 text-left text-[15px] transition-colors hover:bg-landing-mist focus-visible:outline focus-visible:outline-2 focus-visible:outline-landing-ink";
 
-    return (
-      <div className="mt-1 space-y-2">
-        {showEmployees && (
-          <div className="flex flex-wrap gap-1.5">
-            {employees.slice(0, 12).map((emp) => (
-              <button
-                key={emp.id}
-                type="button"
-                onClick={() => applyDeliveryDraft({ employee_id: emp.id, employee_name: emp.name })}
-                className="text-[11px] px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-200 hover:border-emerald-500/50 hover:text-white"
-              >
-                👷 {emp.name}
-              </button>
-            ))}
-          </div>
-        )}
-        {showItems && (
-          <div className="flex flex-wrap gap-1.5">
-            {eppItems.slice(0, 12).map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => applyDeliveryDraft({ epp_item_id: item.id, epp_name: item.name })}
-                className="text-[11px] px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-200 hover:border-emerald-500/50 hover:text-white"
-              >
-                {item.name} ({item.stock ?? 0})
-              </button>
-            ))}
-          </div>
-        )}
-        {showQty && (
-          <div className="flex flex-wrap gap-1.5">
-            {[1, 2, 3, 5, 10].map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => applyDeliveryDraft({ quantity: n })}
-                className="text-[11px] px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-200 hover:border-emerald-500/50"
-              >
-                {n} un.
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    );
+  const renderDeliveryPicker = () => {
+    if (!deliveryDraft) return null;
+    if (!deliveryDraft.employee_id) {
+      return employees.slice(0, 12).map((emp) => (
+        <button key={emp.id} type="button" className={choice} onClick={() => applyDeliveryDraft({ employee_id: emp.id, employee_name: emp.name })}>
+          {emp.name}
+        </button>
+      ));
+    }
+    if (!deliveryDraft.epp_item_id) {
+      return eppItems.slice(0, 12).map((item) => (
+        <button key={item.id} type="button" className={choice} onClick={() => applyDeliveryDraft({ epp_item_id: item.id, epp_name: item.name })}>
+          {item.name} <span className="text-landing-muted">{item.stock ?? 0}</span>
+        </button>
+      ));
+    }
+    return [1, 2, 3, 5, 10].map((n) => (
+      <button key={n} type="button" className={choice} onClick={() => applyDeliveryDraft({ quantity: n })}>
+        {n}
+      </button>
+    ));
   };
 
   const MarkdownComponents = {
@@ -1632,280 +1616,191 @@ export function AIAssistantButton() {
       if (href?.startsWith("/operarios")) {
         return (
           <button
+            type="button"
             onClick={() => {
               navigate("/operarios");
               setOpen(false);
             }}
-            className="text-emerald-400 hover:text-emerald-300 underline font-bold"
+            className="font-medium underline underline-offset-4"
           >
             {children}
           </button>
         );
       }
       return (
-        <a href={href} target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:text-emerald-300 underline font-bold">
+        <a href={href} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-4">
           {children}
         </a>
       );
     },
   };
 
+  const listeningHint = deliveryDraft
+    ? deliveryDraft.employee_id
+      ? tx("Dictá el elemento", "Say the item")
+      : tx("Dictá el nombre del operario", "Say the worker's name")
+    : pendingAction
+      ? tx("Dictá sí o no", "Say yes or no (sí / no)")
+      : tx("Escuchando", "Listening");
+
   return (
-    <>
-      <Button
-        onClick={() => setOpen(true)}
-        className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg z-50 bg-primary hover:bg-primary/90 text-primary-foreground border border-border hover:scale-105 transition-all group"
-        size="icon"
-        title="Asistente de Operaciones IfsinRem"
-      >
-        <Mic className="w-6 h-6 group-hover:scale-110 transition-transform" />
-      </Button>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="flex h-[min(760px,calc(100dvh-24px))] max-w-[620px] flex-col gap-5 overflow-hidden">
+        <DialogHeader>
+          <DialogTitle>{tx("¿Qué necesitás?", "What do you need?")}</DialogTitle>
+          <DialogDescription>
+            {tx("Dictá el pedido, escribilo o tocá una opción.", "Dictate your request in Spanish, type it or pick an option.")}
+          </DialogDescription>
+        </DialogHeader>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-lg h-[620px] flex flex-col p-0 rounded-3xl overflow-hidden border-slate-800 bg-[#070b14] shadow-2xl text-slate-100">
-          
-          {/* Dialog Header */}
-          <DialogHeader className="px-5 py-4 border-b border-slate-800/80 bg-[#090e1a]/90 backdrop-blur-md flex flex-row items-center justify-between space-y-0">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-emerald-900/20 border border-emerald-700/30 flex items-center justify-center text-emerald-400">
-                <Sparkles className="w-5 h-5 text-emerald-400" />
-              </div>
-              <div className="text-left">
-                <DialogTitle className="text-sm sm:text-base font-bold text-white tracking-tight flex items-center gap-2">
-                  Asistente de Operaciones
-                  <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                </DialogTitle>
-                <p className="text-[11px] text-slate-400 font-medium">
-                  Entregas de EPP, inventario y consultas en obra
-                </p>
-                <DialogDescription className="sr-only">
-                  Asistente inteligente de gestión operativa documental y entregas de EPP.
-                </DialogDescription>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 mr-6">
-              {messages.length > 0 && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setMessages([]);
-                    setPendingAction(null);
-                    setDeliveryDraft(null);
-                  }}
-                  className="text-xs text-slate-400 hover:text-white hover:bg-slate-800/80 rounded-lg px-2.5 h-8 border border-slate-800 font-medium transition-colors"
-                >
-                  Limpiar
-                </Button>
-              )}
-            </div>
-          </DialogHeader>
-
-          {/* Native Smooth Scroll Messages Area */}
-          <div
-            ref={messagesContainerRef}
-            className="flex-1 overflow-y-auto px-4 py-4 space-y-4 scroll-smooth"
-          >
-            {messages.length === 0 ? (
-              <div className="space-y-6 py-4">
-                <div className="text-center space-y-2 max-w-sm mx-auto pt-2">
-                  <div className="h-14 w-14 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-center mx-auto text-emerald-400">
-                    <Boxes className="w-7 h-7 text-emerald-400" />
+        <div ref={messagesContainerRef} aria-live="polite" className="-mx-2 min-h-0 flex-1 overflow-y-auto px-2">
+          {messages.length === 0 ? (
+            <div className="flex flex-col gap-6">
+              {[
+                ["Entregas", tx("Entregas", "Deliveries")],
+                ["Inventario", tx("Inventario", "Inventory")],
+                ["Personas", tx("Personas", "People")],
+                ["Logística", tx("Logística", "Logistics")],
+              ].map(([group, title]) => (
+                <div key={group} className="flex flex-col gap-2.5">
+                  <h3 className="text-sm text-landing-muted">{title}</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {EXECUTABLE_COMMANDS.filter((q) => q.group === group).map((q) => (
+                      <button key={q.label} type="button" className={choice} onClick={() => handleSend(q.message)}>
+                        {q.label}
+                      </button>
+                    ))}
                   </div>
-                  <h3 className="font-bold text-white text-base">¡Hola! ¿Qué necesitás gestionar hoy?</h3>
-                  <p className="text-xs text-slate-400 leading-relaxed">
-                    Dictá o tocá un comando. El paso a paso de entrega también se completa por voz: operario → EPP → “sí”.
-                  </p>
                 </div>
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {messages.map((msg, i) =>
+                msg.role === "user" ? (
+                  <p key={i} className="max-w-[84%] self-end rounded-[18px] rounded-br-[4px] bg-landing-ink px-4 py-3 text-[17px] text-landing-paper">
+                    {msg.content}
+                  </p>
+                ) : (
+                  <div key={i} className="max-w-[92%] self-start text-[17px] leading-relaxed [&_li]:mt-1 [&_p+p]:mt-2.5 [&_ul]:mt-2.5 [&_ul]:list-disc [&_ul]:pl-5">
+                    <ReactMarkdown components={MarkdownComponents}>{withoutEmojis(msg.content)}</ReactMarkdown>
+                  </div>
+                ),
+              )}
 
-                <div className="space-y-3 pt-1">
-                  {["Entregas", "Inventario", "Personas", "Logística"].map((group) => (
-                    <div key={group} className="space-y-1.5">
-                      <p className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider px-0.5">
-                        {group}
-                      </p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                        {EXECUTABLE_COMMANDS.filter((q) => q.group === group).map((q) => (
-                          <button
-                            key={q.label}
-                            className="text-left text-xs bg-slate-900/80 hover:bg-slate-850 border border-slate-800 hover:border-emerald-500/40 text-slate-300 hover:text-white rounded-xl px-3 py-2.5 transition-all flex items-center justify-between group shadow-sm"
-                            onClick={() => handleSend(q.message)}
-                          >
-                            <span className="font-medium">{q.icon} {q.label}</span>
-                            <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-400 group-hover:translate-x-0.5 transition-all shrink-0 ml-1.5" />
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+              {isLoading && <p className="animate-pulse text-[17px] text-landing-muted">{tx("Buscando", "Working on it")}</p>}
+
+              {deliveryDraft && !pendingAction && !isLoading && (
+                <div className="flex flex-col gap-4 rounded-[20px] bg-landing-stage p-5">
+                  <p className="text-xl font-semibold tracking-[-0.03em]">
+                    {!deliveryDraft.employee_id
+                      ? tx("¿Quién recibe?", "Who receives it?")
+                      : !deliveryDraft.epp_item_id
+                        ? tx(`¿Qué se lleva ${deliveryDraft.employee_name}?`, `What does ${deliveryDraft.employee_name} take?`)
+                        : tx("¿Cuántas unidades?", "How many units?")}
+                  </p>
+                  <div className="flex flex-wrap gap-2">{renderDeliveryPicker()}</div>
+                  <Button variant="ghost" size="sm" className="self-start" onClick={() => setDeliveryDraft(null)}>
+                    {tx("Cancelar entrega", "Cancel delivery")}
+                  </Button>
+                </div>
+              )}
+
+              {pendingAction && !isLoading && (
+                <div className="flex flex-col gap-4 rounded-[20px] bg-landing-stage p-5">
+                  <p className="text-[15px] text-landing-soft">
+                    {tx("Decí “sí” para registrar o “no” para cancelar.", "Say “sí” to save or “no” to cancel.")}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button onClick={() => executePendingAction()}>
+                      {pendingAction.type === "quick_epp_delivery" ? tx("Registrar entrega", "Save delivery") : tx("Confirmar", "Confirm")}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setPendingAction(null);
+                        setDeliveryDraft(null);
+                        setMessages((prev) => [
+                          ...prev,
+                          { role: "assistant", content: "Listo, no registré nada. ¿Qué más necesitás?" },
+                        ]);
+                      }}
+                    >
+                      {tx("Cancelar", "Cancel")}
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              <div ref={messagesEndRef} className="h-1" />
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-3 border-t border-landing-line pt-5">
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={handleVoiceToggle}
+              disabled={isLoading}
+              aria-pressed={isRecording}
+              aria-label={isRecording ? tx("Terminar de dictar", "Stop dictating") : tx("Dictar", "Dictate")}
+              className={cn(
+                "grid h-[60px] w-[60px] shrink-0 place-items-center rounded-[20px] transition-transform active:scale-95 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-landing-ink",
+                isRecording ? "bg-landing-ink text-landing-paper" : "border border-landing-edge",
+              )}
+            >
+              <Mic className="h-6 w-6" aria-hidden="true" />
+            </button>
+            {isRecording ? (
+              <>
+                <div aria-hidden="true" className="flex h-[60px] min-w-0 flex-1 items-center gap-1 overflow-hidden">
+                  {WAVE.map((height, i) => (
+                    <motion.span
+                      key={i}
+                      className="w-[5px] shrink-0 rounded-[3px] bg-landing-ink"
+                      style={{ height }}
+                      animate={{ scaleY: [1, 0.35, 1] }}
+                      transition={{ duration: 1.1, repeat: Infinity, delay: i * 0.06, ease: "easeInOut" }}
+                    />
                   ))}
                 </div>
-              </div>
+                <span className="text-sm text-landing-muted">{listeningHint}</span>
+              </>
             ) : (
-              <div className="space-y-3.5 pb-2">
-                {messages.map((msg, i) => (
-                  <div
-                    key={i}
-                    className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-                  >
-                    <div
-                      className={`max-w-[88%] rounded-2xl px-4 py-2.5 text-sm ${
-                        msg.role === "user"
-                          ? "bg-emerald-700 text-white rounded-br-xs shadow-sm font-medium"
-                          : "bg-slate-900/90 border border-slate-800/90 text-slate-100 rounded-bl-xs shadow-sm prose prose-sm dark:prose-invert max-w-none font-normal"
-                      }`}
-                    >
-                      {msg.role === "assistant" ? (
-                        <ReactMarkdown components={MarkdownComponents}>{msg.content}</ReactMarkdown>
-                      ) : (
-                        msg.content
-                      )}
-                    </div>
-                  </div>
-                ))}
-
-                {isLoading && (
-                  <div className="flex justify-start">
-                    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl px-4 py-2.5 flex items-center gap-2.5 shadow-sm">
-                      <Loader2 className="w-4 h-4 text-emerald-400 animate-spin" />
-                      <span className="text-xs text-slate-300 font-medium">Procesando solicitud...</span>
-                    </div>
-                  </div>
-                )}
-
-                {deliveryDraft && !pendingAction && !isLoading && (
-                  <div className="p-3 bg-slate-900 border border-emerald-700/30 rounded-2xl space-y-2">
-                    <p className="text-[11px] font-bold text-emerald-400">
-                      {deliveryDraft.employee_id
-                        ? `Operario: ${deliveryDraft.employee_name} — dictá el EPP o tocá uno`
-                        : "Dictá el nombre del operario o tocá un botón"}
-                    </p>
-                    <p className="text-[10px] text-slate-500">
-                      También sirve: “el primero”, “opción 2”, “dos unidades”.
-                    </p>
-                    <DeliveryPicker />
-                    <button
-                      type="button"
-                      className="text-[11px] text-slate-500 hover:text-slate-300"
-                      onClick={() => setDeliveryDraft(null)}
-                    >
-                      Cancelar entrega
-                    </button>
-                  </div>
-                )}
-
-                {/* Pending Action Card */}
-                {pendingAction && !isLoading && (
-                  <div className="p-4 bg-slate-900 border border-emerald-700/40 rounded-2xl space-y-3 shadow-md">
-                    <div className="flex items-center gap-2 text-xs font-bold text-emerald-400">
-                      <Shield className="w-4 h-4 text-emerald-400 shrink-0" />
-                      <span>Confirmación de Acción en Obra</span>
-                    </div>
-
-                    <p className="text-xs text-slate-300 leading-relaxed font-medium">
-                      Dictá <strong>sí</strong> / <strong>confirmar</strong> para guardar, o <strong>no</strong> para cancelar.
-                    </p>
-
-                    <div className="flex gap-2 pt-1">
-                      <Button
-                        onClick={() => executePendingAction()}
-                        className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2 rounded-xl border-0 h-9 shadow-md shadow-emerald-600/20 flex items-center justify-center gap-1.5 cursor-pointer"
-                      >
-                        <Check className="w-4 h-4" />
-                        <span>{pendingAction.type === "quick_epp_delivery" ? "Registrar entrega" : "Sí, confirmar y registrar"}</span>
-                      </Button>
-                      <Button
-                        onClick={() => {
-                          setPendingAction(null);
-                          setDeliveryDraft(null);
-                          setMessages((prev) => [
-                            ...prev,
-                            { role: "assistant", content: "❌ Operación cancelada. ¿En qué más te puedo ayudar?" }
-                          ]);
-                        }}
-                        variant="outline"
-                        className="flex-1 border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white font-bold text-xs py-2 rounded-xl h-9 flex items-center justify-center gap-1.5"
-                      >
-                        <X className="w-4 h-4" />
-                        <span>Cancelar</span>
-                      </Button>
-                    </div>
-                  </div>
-                )}
-
-                <div ref={messagesEndRef} className="h-1" />
-              </div>
+              <span className="text-[15px] text-landing-soft">{tx("Tocá el micrófono y hablá", "Tap the microphone and speak")}</span>
             )}
-          </div>
-
-          {/* Input Footer Area */}
-          <div className="p-3.5 border-t border-slate-800/80 bg-[#080d18] space-y-2">
-            
-            {/* Real-time Voice Recording Alert Banner */}
-            {isRecording && (
-              <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-medium animate-pulse">
-                <span className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-rose-400 animate-ping" />
-                  <span>
-                    {deliveryDraft
-                      ? (deliveryDraft.employee_id ? "Dictá el EPP… (casco, guantes, opción 1)" : "Dictá el operario… (nombre o el primero)")
-                      : pendingAction
-                        ? "Dictá sí para confirmar o no para cancelar"
-                        : "Escuchando… dictá el comando y esperá un segundo"}
-                  </span>
-                </span>
-                <span className="text-[10px] font-mono text-rose-400">El micrófono envía solo al terminar la frase</span>
-              </div>
-            )}
-
-            <div className="flex items-center gap-2">
+            {messages.length > 0 && !isRecording && (
               <Button
-                onClick={handleVoiceToggle}
                 variant="ghost"
-                size="icon"
-                disabled={isLoading}
-                className={`rounded-xl h-11 w-11 shrink-0 border transition-all ${
-                  isRecording 
-                    ? "bg-rose-600 hover:bg-rose-500 text-white border-rose-500 shadow-lg shadow-rose-600/30 animate-pulse" 
-                    : "bg-slate-900 hover:bg-slate-800 text-emerald-400 border-slate-800 hover:border-emerald-500/30"
-                }`}
-                title={isRecording ? "Finalizar dictado por voz" : "Iniciar dictado por voz"}
+                size="sm"
+                className="ml-auto"
+                onClick={() => {
+                  setMessages([]);
+                  setPendingAction(null);
+                  setDeliveryDraft(null);
+                }}
               >
-                <Mic className="w-5 h-5" />
+                {tx("Empezar de nuevo", "Start over")}
               </Button>
-
-              <Input
-                ref={inputRef}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder={
-                  isRecording
-                    ? (deliveryDraft
-                      ? (deliveryDraft.employee_id ? "Dictá el EPP…" : "Dictá el operario…")
-                      : pendingAction
-                        ? "Dictá sí o no…"
-                        : "Dictando… hablá ahora")
-                    : "Ej: Entregar dos guantes a Juan Pérez"
-                }
-                disabled={isLoading}
-                className="h-11 rounded-xl border-slate-800 bg-[#0b1122] text-white text-sm focus-visible:ring-emerald-500/30 focus-visible:border-emerald-500/50 placeholder:text-slate-500"
-              />
-
-              <Button 
-                onClick={() => handleSend()} 
-                disabled={isLoading || !input.trim()} 
-                size="icon"
-                className="h-11 w-11 shrink-0 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-600 text-white rounded-xl border-0 shadow-md transition-all cursor-pointer"
-                title="Enviar mensaje"
-              >
-                <Send className="w-4 h-4" />
-              </Button>
-            </div>
+            )}
           </div>
-
-        </DialogContent>
-      </Dialog>
-    </>
+          <div className="flex items-center gap-2">
+            <Input
+              ref={inputRef}
+              aria-label={tx("Escribir un pedido", "Type a request")}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={isRecording ? listeningHint : tx("O escribí: entregar dos guantes a Juan Pérez", "Or type: entregar dos guantes a Juan Pérez")}
+              disabled={isLoading}
+            />
+            <Button size="icon" className="h-[46px] w-[46px] shrink-0" onClick={() => handleSend()} disabled={isLoading || !input.trim()} aria-label={tx("Enviar", "Send")}>
+              <Send aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

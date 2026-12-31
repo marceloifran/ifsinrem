@@ -1,15 +1,26 @@
-import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { getDeliveryVerification, generateForm299PDF, type EPPDelivery } from "@/services/eppService";
-import { ShieldCheck, CheckCircle2, Building2, UserCheck, Smartphone, MapPin, Hash, Lock, Download, AlertTriangle, Loader2, PackageCheck } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { Download } from "lucide-react";
+import QRCode from "qrcode";
+import { toast } from "sonner";
+import { EmptyState, LoadingRows, Rise, SectionTitle, Stage, Status, TwoLines, useDocumentTitle, useShortDate, useTx } from "@/components/app/kit";
+import { PublicFrame } from "@/components/app/PublicFrame";
 import { Button } from "@/components/ui/button";
-import { motion } from "framer-motion";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { cn } from "@/lib/utils";
+import { getDeliveryVerification, generateForm299PDF, type EPPDelivery } from "@/services/eppService";
 
 export default function VerifyDelivery() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
+  const tx = useTx();
+  const { language } = useLanguage();
+  const shortDate = useShortDate();
+  useDocumentTitle(tx("Constancia de entrega", "Delivery record"));
+
   const [loading, setLoading] = useState(true);
+  const [qr, setQr] = useState("");
   const [data, setData] = useState<any>(null);
   const [sigUrl, setSigUrl] = useState<string | null>(null);
 
@@ -34,40 +45,36 @@ export default function VerifyDelivery() {
     };
 
     loadVerification();
+    QRCode.toDataURL(window.location.href, { width: 400, margin: 1, color: { dark: "#101312", light: "#ffffff" } })
+      .then(setQr)
+      .catch((error) => console.error("Error al generar el QR:", error));
   }, [id]);
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#04060a] flex items-center justify-center p-4 text-white">
-        <div className="text-center space-y-4">
-          <Loader2 className="w-10 h-10 animate-spin text-emerald-400 mx-auto" />
-          <p className="text-sm font-medium text-slate-400">Verificando firma y trazabilidad...</p>
-        </div>
-      </div>
+      <PublicFrame className="max-w-[1040px]">
+        <h1 className="text-[42px] font-semibold leading-[1.02] tracking-[-0.05em]">{tx("Buscando la constancia", "Looking up the record")}</h1>
+        <LoadingRows />
+      </PublicFrame>
     );
   }
 
   if (!data || !data.delivery) {
     return (
-      <div className="min-h-screen bg-[#04060a] flex items-center justify-center p-4 text-white">
-        <div className="max-w-md w-full rounded-2xl border border-red-500/20 bg-red-500/5 p-8 text-center space-y-4">
-          <AlertTriangle className="w-12 h-12 text-red-400 mx-auto" />
-          <h2 className="text-xl font-bold text-white">Constancia No Encontrada</h2>
-          <p className="text-xs text-slate-400">
-            El código de verificación o identificador de entrega no corresponde a ningún registro del sistema.
-          </p>
-          <Button onClick={() => navigate('/')} variant="outline" className="border-slate-800 text-slate-300">
-            Ir al Inicio
-          </Button>
-        </div>
-      </div>
+      <PublicFrame className="max-w-[1040px]">
+        <EmptyState
+          title={tx("No encontramos esta constancia", "We could not find this record")}
+          description={tx("El código no corresponde a ninguna entrega registrada. Revisá que el enlace esté completo.", "The code does not match any recorded delivery. Check that the link is complete.")}
+          action={<Button onClick={() => navigate("/")}>{tx("Ir al inicio", "Go to home")}</Button>}
+        />
+      </PublicFrame>
     );
   }
 
   const delivery: EPPDelivery = data.delivery;
   const allDeliveries: EPPDelivery[] = data.allDeliveries || [delivery];
-  const company = delivery.company || { name: "Empresa Registrada", cuit: "-" };
-  const employee = delivery.employee || { name: "Trabajador", dni_cuil: "-", job_title: "-" };
+  const company = delivery.company || { name: "-", cuit: null };
+  const employee = delivery.employee || { name: "-", dni_cuil: "-", job_title: null };
   const signedDelivery = allDeliveries.find(d => d.signature_path && d.status === 'firmado') || delivery;
 
   const handleDownloadPDF = async () => {
@@ -91,202 +98,107 @@ export default function VerifyDelivery() {
       );
     } catch (err) {
       console.error("Error downloading PDF:", err);
+      toast.error(tx("No pudimos generar el PDF. Probá de nuevo.", "We could not create the PDF. Please try again."));
     }
   };
 
+  const signed = signedDelivery.status === "firmado";
+  const signedAt = signedDelivery.signed_at
+    ? new Date(signedDelivery.signed_at).toLocaleString(language === "en" ? "en-US" : "es-AR", { dateStyle: "medium", timeStyle: "short" })
+    : shortDate(signedDelivery.delivery_date, true);
+
   return (
-    <div className="min-h-screen bg-[#04060a] text-slate-100 py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-3xl mx-auto space-y-6">
-        
-        {/* Verification Header Badge */}
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="rounded-3xl border border-border bg-card text-card-foreground p-6 text-center shadow-sm relative overflow-hidden"
-        >
-          <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/15 border border-emerald-500/30 mb-4 text-emerald-400">
-            <ShieldCheck size={36} />
+    <PublicFrame className="max-w-[1040px]">
+      <Rise>
+        <header className="flex flex-wrap items-end justify-between gap-8">
+          <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-4">
+            {signed ? (
+              <Status kind="ok" className="text-[17px]">{tx("Entrega firmada", "Signed delivery")}</Status>
+            ) : (
+              <Status kind="wait" className="text-[17px]">{tx("Falta la firma del trabajador", "The worker has not signed yet")}</Status>
+            )}
+            <h1 className="text-balance text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[64px]">{tx("Constancia de entrega de EPP", "PPE delivery record")}</h1>
           </div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold text-emerald-400 uppercase tracking-widest mb-3">
-            <CheckCircle2 size={13} />
-            Constancia Verificable ({allDeliveries.length} {allDeliveries.length === 1 ? 'Elemento' : 'Elementos'})
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white">
-            Verificación de Constancia de Entrega de EPP
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-400 mt-2 max-w-lg mx-auto">
-            Este registro documenta la entrega de elementos de protección al trabajador con firma electrónica y huella de integridad SHA-256. El alcance jurídico depende del caso y la normativa aplicable.
-          </p>
-        </motion.div>
+          {qr && <img src={qr} alt={tx("QR de esta constancia", "QR code of this record")} className="h-[132px] w-[132px] rounded-xl" />}
+        </header>
+      </Rise>
 
-        {/* Certificate Card Details */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          
-          {/* Company Card */}
-          <div className="rounded-2xl border border-slate-800/80 bg-[#080b12] p-5 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-400">
-              <Building2 size={16} />
-              Empresa / Empleador
-            </div>
-            <div>
-              <p className="text-lg font-bold text-white">{company.name}</p>
-              <p className="text-xs text-slate-400 mt-0.5 font-mono">CUIT: {company.cuit || "No registrado"}</p>
-            </div>
-          </div>
-
-          {/* Employee Card */}
-          <div className="rounded-2xl border border-slate-800/80 bg-[#080b12] p-5 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-teal-400">
-              <UserCheck size={16} />
-              Trabajador Receptáculo
-            </div>
-            <div>
-              <p className="text-lg font-bold text-white">{employee.name}</p>
-              <p className="text-xs text-slate-400 mt-0.5 font-mono">DNI/CUIL: {employee.dni_cuil}</p>
-              {employee.job_title && (
-                <p className="text-xs text-slate-500 mt-1">Puesto: {employee.job_title}</p>
-              )}
-            </div>
-          </div>
-
-        </div>
-
-        {/* Delivery Details Table - ALL EPP ITEMS */}
-        <div className="rounded-2xl border border-slate-800/80 bg-[#080b12] p-6 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-900 pb-3 gap-2">
-            <div className="flex items-center gap-2">
-              <PackageCheck size={18} className="text-emerald-400" />
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-200">
-                Detalle Completo de Elementos Entregados
-              </span>
-              <span className="text-[11px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full font-bold">
-                {allDeliveries.length} {allDeliveries.length === 1 ? 'Item' : 'Items'}
-              </span>
-            </div>
-            <span className="text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full self-start sm:self-auto">
-              {signedDelivery.status === 'firmado' ? '✅ Constancia Firmada y Verificada' : '⏳ Pendiente'}
-            </span>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-800 text-slate-400 uppercase text-[10px] tracking-wider">
-                  <th className="py-2.5 px-3">N°</th>
-                  <th className="py-2.5 px-3">Elemento EPP</th>
-                  <th className="py-2.5 px-3">Marca / Modelo</th>
-                  <th className="py-2.5 px-3 text-center">Certificación</th>
-                  <th className="py-2.5 px-3 text-center">Cant.</th>
-                  <th className="py-2.5 px-3 text-right">Fecha Entrega</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-900">
-                {allDeliveries.map((item, index) => {
-                  const epp = item.epp_item || { name: "Elemento EPP", category: "EPP" };
-                  const certText = (epp as any)?.certification_body
-                    ? `Sí (${(epp as any).certification_body})`
-                    : ((epp as any)?.certified || 'Sí');
-                  return (
-                    <tr key={item.id || index} className="hover:bg-slate-900/40">
-                      <td className="py-3 px-3 font-mono font-bold text-slate-500">{index + 1}</td>
-                      <td className="py-3 px-3">
-                        <p className="font-bold text-white">{epp.name}</p>
-                        {epp.category && <p className="text-[10px] text-slate-500 uppercase">{epp.category}</p>}
-                      </td>
-                      <td className="py-3 px-3 text-slate-300">
-                        {(epp as any)?.brand || '-'} / {(epp as any)?.type_model || '-'}
-                      </td>
-                      <td className="py-3 px-3 text-center font-semibold text-emerald-400">
-                        {certText}
-                      </td>
-                      <td className="py-3 px-3 text-center font-bold text-white font-mono">
-                        {item.quantity}
-                      </td>
-                      <td className="py-3 px-3 text-right text-slate-300 font-mono">
-                        {item.delivery_date}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Signature Preview if signed */}
-          {sigUrl && (
-            <div className="pt-5 border-t border-slate-900 flex flex-col items-center justify-center">
-              <p className="text-xs text-slate-400 font-medium mb-2">Firma Manuscrita Electrónica del Trabajador</p>
-              <div className="h-28 w-64 rounded-xl border border-slate-800 bg-white/95 p-2 flex items-center justify-center shadow-inner">
-                <img src={sigUrl} alt="Firma del trabajador" className="max-h-full max-w-full object-contain" />
-              </div>
-              <p className="text-[10px] text-slate-500 mt-1.5 font-mono">
-                Registrado el {signedDelivery.signed_at ? new Date(signedDelivery.signed_at).toLocaleString('es-AR') : signedDelivery.delivery_date}
-              </p>
+      <Stage className="grid gap-7 md:grid-cols-2">
+        <dl className="flex flex-col justify-between gap-6">
+          <Detail label={tx("Trabajador", "Worker")}>{employee.name}, DNI {employee.dni_cuil}</Detail>
+          {employee.job_title && <Detail label={tx("Puesto", "Job title")}>{employee.job_title}</Detail>}
+          <Detail label={tx("Empleador", "Employer")}>{company.name}{company.cuit ? `, CUIT ${company.cuit}` : ""}</Detail>
+          <Detail label={signed ? tx("Firmada el", "Signed on") : tx("Entregada el", "Delivered on")}>{signedAt}</Detail>
+        </dl>
+        <div className="flex flex-col justify-between gap-4 rounded-2xl bg-landing-card p-6">
+          {signed && sigUrl ? (
+            <img src={sigUrl} alt={tx("Firma del trabajador", "Worker's signature")} className="h-44 w-full rounded-xl bg-white object-contain p-3" />
+          ) : (
+            <div className="flex h-44 items-end border-b border-dashed border-landing-edge pb-3 text-[15px] text-landing-muted">
+              {signed ? tx("La imagen de la firma no está disponible.", "The signature image is not available.") : tx("Todavía sin firma", "Not signed yet")}
             </div>
           )}
+          <p className="text-sm text-landing-muted">{tx("Firma del trabajador", "Worker's signature")}</p>
         </div>
+      </Stage>
 
-        {/* Cryptographic Audit Trail Card */}
-        <div className="rounded-2xl border border-slate-800/80 bg-[#080b12] p-6 space-y-4">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-400">
-            <Lock size={16} />
-            Trazabilidad y Resguardo de Inalterabilidad (Audit Trail)
-          </div>
+      <Rise delay={0.16}>
+        <section>
+          <SectionTitle>{tx("Qué recibió", "What they received")}</SectionTitle>
+          <ul className="border-t border-landing-line">
+            {allDeliveries.map((item, index) => {
+              const model = [item.epp_item?.brand, item.epp_item?.type_model].filter(Boolean).join(" ");
+              const certification = item.epp_item?.certification_body || (item.epp_item?.certified ? tx(`Homologado: ${item.epp_item.certified}`, `Certified: ${item.epp_item.certified}`) : "");
+              return (
+                <li key={item.id || index} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-8 gap-y-1 border-b border-landing-line py-5 sm:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_auto_auto]">
+                  <TwoLines className="text-[17px]" title={item.epp_item?.name || "EPP"} sub={model} />
+                  <span className="order-last text-[15px] text-landing-soft sm:order-none">{certification}</span>
+                  <span className="text-[28px] font-semibold leading-none tracking-[-0.04em] tabular-nums">{item.quantity}</span>
+                  <span className="order-last text-right text-[15px] text-landing-soft sm:order-none">{shortDate(item.delivery_date, true)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      </Rise>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-mono">
-            <div className="flex items-center gap-3 rounded-xl border border-slate-900 bg-[#05070c] p-3">
-              <Smartphone className="w-5 h-5 text-emerald-400 shrink-0" />
-              <div className="truncate">
-                <p className="text-[10px] text-slate-500">Dirección IP de Firma</p>
-                <p className="font-bold text-slate-200 truncate">{signedDelivery.ip_address || "Registrada en Obra"}</p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 rounded-xl border border-slate-900 bg-[#05070c] p-3">
-              <MapPin className="w-5 h-5 text-teal-400 shrink-0" />
-              <div className="truncate">
-                <p className="text-[10px] text-slate-500">Geolocalización GPS</p>
-                <p className="font-bold text-slate-200 truncate">{signedDelivery.geolocation || "Obra Registrada"}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* SHA-256 Hash Box */}
-          <div className="rounded-xl border border-slate-900 bg-[#05070c] p-3 space-y-1">
-            <div className="flex items-center gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-              <Hash size={12} className="text-emerald-400" />
-              Huella Criptográfica SHA-256 (Hash de Integridad)
-            </div>
-            <p className="text-[11px] font-mono font-semibold text-emerald-400 break-all">
-              {signedDelivery.hash_sha256 || "9a4f8b2c1e8d7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f21"}
-            </p>
-          </div>
-        </div>
-
-        {/* Action button */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
-          <Button
-            onClick={handleDownloadPDF}
-            className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-white font-bold gap-2 rounded-xl h-12 px-6 shadow-lg shadow-emerald-950/20"
-          >
-            <Download size={18} />
-            Descargar Formulario 299 SRT Completo ({allDeliveries.length} EPPs)
-          </Button>
-
-          <Button
-            onClick={() => navigate('/')}
-            variant="outline"
-            className="w-full sm:w-auto border-slate-800 text-slate-300 rounded-xl h-12 px-6"
-          >
-            Volver al Inicio
-          </Button>
-        </div>
-
-        <p className="text-center text-[11px] text-slate-600 pt-4">
-          IfsinRem — Gestión de entregas de EPP con firma electrónica y verificación por QR. El alcance probatorio depende del marco legal aplicable.
+      <section className="flex flex-col gap-6">
+        <dl className="grid gap-6 sm:grid-cols-2">
+          <Detail label={tx("Huella SHA-256", "SHA-256 fingerprint")} className="sm:col-span-2">
+            {signedDelivery.hash_sha256 ? (
+              <span className="font-mono text-[15px] font-normal">{signedDelivery.hash_sha256}</span>
+            ) : (
+              <span className="font-normal text-landing-soft">
+                {signed ? tx("Esta entrega se firmó sin registrar una huella.", "This delivery was signed without recording a fingerprint.") : tx("Se genera al firmar.", "Created when it is signed.")}
+              </span>
+            )}
+          </Detail>
+          {signedDelivery.ip_address && <Detail label={tx("IP al firmar", "IP at signing")}>{signedDelivery.ip_address}</Detail>}
+          {signedDelivery.geolocation && <Detail label={tx("Ubicación al firmar", "Location at signing")}>{signedDelivery.geolocation}</Detail>}
+        </dl>
+        <p className="max-w-[68ch] text-[15px] text-landing-soft">
+          {tx(
+            "El registro documenta la entrega con firma electrónica. El alcance jurídico depende del caso y de la normativa aplicable.",
+            "This record documents the delivery with an electronic signature. Its legal scope depends on the case and applicable regulations.",
+          )}
         </p>
+        <div className="flex flex-wrap gap-2.5">
+          <Button onClick={handleDownloadPDF}>
+            <Download aria-hidden="true" />
+            {tx("Descargar formulario 299", "Download Form 299")}
+          </Button>
+          <Button variant="outline" onClick={() => navigate("/")}>{tx("Ir al inicio", "Go to home")}</Button>
+        </div>
+      </section>
+    </PublicFrame>
+  );
+}
 
-      </div>
+function Detail({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <div className={cn("flex min-w-0 flex-col gap-1", className)}>
+      <dt className="text-sm text-landing-muted">{label}</dt>
+      <dd className="break-words text-[17px] font-medium">{children}</dd>
     </div>
   );
 }

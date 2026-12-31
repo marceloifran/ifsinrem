@@ -1,47 +1,51 @@
 import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { Check, Minus, SlidersHorizontal } from "lucide-react";
+import { toast } from "sonner";
+import { EmptyState, LoadingRows, Page, PageHeader, Rise, SearchField, SectionTitle, Stage, useRoleLabel, useTx } from "@/components/app/kit";
 import AppLayout from "@/components/AppLayout";
-import UserTable from "@/components/UserTable";
 import InviteUserDialog from "@/components/InviteUserDialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
-import { useAuth } from "@/contexts/AuthContext";
-import { useLanguage } from "@/contexts/LanguageContext";
-import { useUsers, usePendingInvitations, useInvalidateUserCache } from "@/hooks/useUsersData";
-import { deleteInvitation, UserWithRole, AppRole } from "@/services/userService";
-import { Search, ArrowLeft, Loader2, Users, Shield, Eye, Clock, Mail, X, Crown, ShieldCheck } from "lucide-react";
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { RolePermissionsManager } from "@/components/RolePermissionsManager";
-import { checkRolePermission } from "@/services/permissionService";
+import UserTable from "@/components/UserTable";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useAuth } from "@/contexts/AuthContext";
+import { usePermissionLabel } from "@/hooks/usePermissionLabel";
+import { useUsers, usePendingInvitations, useInvalidateUserCache } from "@/hooks/useUsersData";
+import { checkRolePermission, getCompanyPermissions, PERMISSION_DEFINITIONS } from "@/services/permissionService";
+import { deleteInvitation } from "@/services/userService";
 
 const UserManagement = () => {
     const navigate = useNavigate();
-    const { user, profile, isAdmin, isLoading: authLoading, signOut } = useAuth();
-    const { t, language } = useLanguage();
+    const { user, profile, isAdmin, isLoading: authLoading } = useAuth();
+    const tx = useTx();
+    const roleLabel = useRoleLabel();
+    const permissionLabel = usePermissionLabel();
     
     // React Query cached hooks
-    const { data: users = [], isLoading: loadingUsers, refetch: loadUsers } = useUsers();
+    const { data: users = [], isLoading: loadingUsers } = useUsers();
     const { data: pendingInvitations = [], isLoading: loadingInvs } = usePendingInvitations();
     const invalidateUserCache = useInvalidateUserCache();
 
     const [isPermissionsOpen, setIsPermissionsOpen] = useState(false);
+    const [permissionsVersion, setPermissionsVersion] = useState(0);
     const [searchTerm, setSearchTerm] = useState("");
     const [roleFilter, setRoleFilter] = useState<string>("all");
 
@@ -70,11 +74,6 @@ const UserManagement = () => {
         });
     }, [users, searchTerm, roleFilter]);
 
-    const handleLogout = async () => {
-        await signOut();
-        navigate('/');
-    };
-
     const [invToCancel, setInvToCancel] = useState<string | null>(null);
 
     const handleConfirmCancelInv = async () => {
@@ -82,7 +81,7 @@ const UserManagement = () => {
         try {
             await deleteInvitation(invToCancel);
             toast.success("Invitación cancelada con éxito");
-            loadUsers();
+            invalidateUserCache();
         } catch (error) {
             console.error('Error canceling invitation:', error);
             toast.error("Error al cancelar la invitación");
@@ -91,169 +90,138 @@ const UserManagement = () => {
         }
     };
 
-    if (authLoading) {
-        return (
-            <div className="min-h-screen bg-slate-50 dark:bg-[#04060a] flex items-center justify-center">
-                <Loader2 className="w-8 h-8 animate-spin text-primary" />
-            </div>
-        );
-    }
 
-    if (!user || !isAdmin) return null;
+  useEffect(() => {
+    const refresh = () => setPermissionsVersion((version) => version + 1);
+    window.addEventListener("permissions-updated", refresh);
+    return () => window.removeEventListener("permissions-updated", refresh);
+  }, []);
+  const permissions = useMemo(
+    () => getCompanyPermissions(profile?.company_id),
+    // La versión cambia cuando se guardan los permisos.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [profile?.company_id, permissionsVersion],
+  );
 
-    return (
-        <AppLayout>
-            <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                    <div className="flex items-center gap-3">
-                        <Users className="w-8 h-8 text-primary" />
-                        <div>
-                            <h1 className="text-2xl font-bold text-foreground">
-                                {t("users.title")}
-                            </h1>
-                            <p className="text-sm text-muted-foreground">
-                                {filteredUsers.length} {filteredUsers.length === 1 ? (language === 'en' ? 'user' : 'usuario') : (language === 'en' ? 'users' : 'usuarios')}
-                            </p>
-                        </div>
-                    </div>
+  if (!authLoading && (!user || !isAdmin)) return null;
 
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
-                        <Button
-                            variant="outline"
-                            onClick={() => setIsPermissionsOpen(true)}
-                            className="gap-2 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 font-bold w-full sm:w-auto shrink-0"
-                        >
-                            <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
-                            <span className="whitespace-nowrap">{language === 'en' ? "Role Permissions Matrix" : "Matriz de Permisos por Rol"}</span>
-                        </Button>
-                        <InviteUserDialog onUserInvited={loadUsers} />
-                    </div>
-                </div>
+  const roleColumns = [
+    { key: "owner", label: roleLabel("owner") },
+    { key: "admin", label: roleLabel("admin") },
+    { key: "responsable", label: roleLabel("responsable") },
+    { key: "operativo", label: roleLabel("operativo") },
+  ];
 
-                <RolePermissionsManager
-                    companyId={profile?.company_id || ""}
-                    open={isPermissionsOpen}
-                    onOpenChange={setIsPermissionsOpen}
-                />
+  return (
+    <AppLayout>
+      <Page>
+        <PageHeader
+          title={
+            authLoading || isLoading || users.length === 0
+              ? tx("Usuarios y permisos", "Users and permissions")
+              : users.length === 1
+                ? tx("1 persona con acceso", "1 person with access")
+                : tx(`${users.length} personas con acceso`, `${users.length} people with access`)
+          }
+          description={tx("Quién entra al sistema y qué puede hacer cada rol.", "Who gets into the system and what each role can do.")}
+          actions={
+            <>
+              <Button variant="outline" onClick={() => setIsPermissionsOpen(true)}>
+                <SlidersHorizontal aria-hidden="true" />
+                {tx("Editar permisos", "Edit permissions")}
+              </Button>
+              <InviteUserDialog onUserInvited={invalidateUserCache} />
+            </>
+          }
+        />
 
-                {/* Filters */}
-                <div className="card-elevated p-4 mb-6 animate-fade-in">
-                    <div className="flex flex-col sm:flex-row gap-4">
-                        <div className="relative flex-1">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                            <Input
-                                placeholder={language === 'en' ? "Search by name or email..." : "Buscar por nombre o email..."}
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                className="pl-10"
-                            />
-                        </div>
+        <Rise delay={0.08} className="flex flex-col gap-7">
+          <div className="flex flex-wrap gap-3">
+            <SearchField value={searchTerm} onChange={setSearchTerm} placeholder={tx("Buscar por nombre o email", "Search by name or email")} />
+            <Select value={roleFilter} onValueChange={setRoleFilter}>
+              <SelectTrigger aria-label={tx("Filtrar por rol", "Filter by role")} className="w-full sm:w-[220px]"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{tx("Todos los roles", "All roles")}</SelectItem>
+                {roleColumns.map(({ key, label }) => <SelectItem key={key} value={key}>{label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          {authLoading || isLoading ? (
+            <LoadingRows />
+          ) : filteredUsers.length === 0 ? (
+            <EmptyState
+              title={tx("Nadie coincide con la búsqueda", "No one matches the search")}
+              action={<Button variant="outline" onClick={() => { setSearchTerm(""); setRoleFilter("all"); }}>{tx("Ver todos", "Show everyone")}</Button>}
+            />
+          ) : (
+            <UserTable users={filteredUsers} onRoleChanged={invalidateUserCache} />
+          )}
+        </Rise>
 
-                        <Select value={roleFilter} onValueChange={setRoleFilter}>
-                            <SelectTrigger className="w-full sm:w-[200px]">
-                                <SelectValue placeholder={language === 'en' ? "Filter by role" : "Filtrar por rol"} />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">{language === 'en' ? "All roles" : "Todos los roles"}</SelectItem>
-                                <SelectItem value="owner">
-                                    <div className="flex items-center gap-2">
-                                        <Crown className="w-4 h-4 text-amber-500" />
-                                        {language === 'en' ? "Owner" : "Dueño (Owner)"}
-                                    </div>
-                                </SelectItem>
-                                <SelectItem value="admin">
-                                    <div className="flex items-center gap-2">
-                                        <Shield className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                                        {language === 'en' ? "Administrators" : "Administradores"}
-                                    </div>
-                                </SelectItem>
-                                <SelectItem value="responsable">
-                                    <div className="flex items-center gap-2">
-                                        <ShieldCheck className="w-4 h-4 text-emerald-500" />
-                                        {language === 'en' ? "Supervisors" : "Supervisores"}
-                                    </div>
-                                </SelectItem>
-                                <SelectItem value="operativo">
-                                    <div className="flex items-center gap-2">
-                                        <Eye className="w-4 h-4 text-emerald-600" />
-                                        {language === 'en' ? "Operators" : "Operarios"}
-                                    </div>
-                                </SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                </div>
+        {pendingInvitations.length > 0 && (
+          <section>
+            <SectionTitle>{tx("Invitaciones pendientes", "Pending invitations")}</SectionTitle>
+            <ul className="border-t border-landing-line">
+              {pendingInvitations.map((inv) => (
+                <li key={inv.email} className="flex items-center justify-between gap-4 border-b border-landing-line py-3">
+                  <span className="min-w-0 break-words">{inv.email}</span>
+                  <Button size="sm" variant="outline" onClick={() => setInvToCancel(inv.email)}>{tx("Cancelar invitación", "Cancel invitation")}</Button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
-                {/* Pending Invitations */}
-                {pendingInvitations.length > 0 && (
-                    <div className="card-elevated p-4 mb-6 animate-fade-in">
-                        <div className="flex items-center gap-2 mb-3">
-                            <Clock className="w-4 h-4 text-muted-foreground" />
-                            <h3 className="text-sm font-medium text-foreground">{language === 'en' ? "Pending Invitations" : "Invitaciones pendientes"}</h3>
-                            <Badge variant="secondary">{pendingInvitations.length}</Badge>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                            {pendingInvitations.map((inv, i) => (
-                                <div key={i} className="flex items-center gap-2 px-3 py-1.5 bg-muted rounded-full text-sm group">
-                                    <Mail className="w-3 h-3 text-muted-foreground" />
-                                    <span className="text-muted-foreground">{inv.email}</span>
-                                    <button
-                                        onClick={() => setInvToCancel(inv.email)}
-                                        className="hover:text-destructive text-muted-foreground transition-colors p-0.5"
-                                        title="Cancelar invitación"
-                                    >
-                                        <X className="w-3 h-3" />
-                                    </button>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
+        <Stage>
+          <SectionTitle>{tx("Qué puede hacer cada rol", "What each role can do")}</SectionTitle>
+          <Table className="min-w-[640px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead><span className="sr-only">{tx("Permiso", "Permission")}</span></TableHead>
+                {roleColumns.map(({ key, label }) => <TableHead key={key} className="text-center">{label}</TableHead>)}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {PERMISSION_DEFINITIONS.map(({ key: permission }) => (
+                <TableRow key={permission}>
+                  <TableCell className="py-3">{permissionLabel(permission)}</TableCell>
+                  {roleColumns.map(({ key: role }) => {
+                    const allowed = role === "owner" || role === "admin" || Boolean(permissions[role]?.[permission]);
+                    return (
+                      <TableCell key={role} className="py-3">
+                        {allowed ? (
+                          <Check className="mx-auto h-[18px] w-[18px]" strokeWidth={2.25} role="img" aria-label={tx("Sí", "Yes")} />
+                        ) : (
+                          <Minus className="mx-auto h-[18px] w-[18px] text-landing-muted" role="img" aria-label="No" />
+                        )}
+                      </TableCell>
+                    );
+                  })}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Stage>
+      </Page>
 
-                {/* Users table */}
-                {isLoading ? (
-                    <div className="flex items-center justify-center py-16">
-                        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-                    </div>
-                ) : users.length === 0 ? (
-                    <div className="card-elevated p-8 text-center animate-fade-in">
-                        <Users className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                        <h3 className="text-lg font-semibold text-foreground mb-2">No hay usuarios aún</h3>
-                        <p className="text-muted-foreground mb-4">
-                            Invita usuarios para que se unan a tu equipo
-                        </p>
-                    </div>
-                ) : (
-                    <UserTable users={filteredUsers} onRoleChanged={loadUsers} />
-                )}
+      <RolePermissionsManager companyId={profile?.company_id || ""} open={isPermissionsOpen} onOpenChange={setIsPermissionsOpen} />
 
-            {/* Invitation Cancellation Alert Dialog */}
-            <AlertDialog open={!!invToCancel} onOpenChange={(open) => !open && setInvToCancel(null)}>
-                <AlertDialogContent className="rounded-2xl border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0c101d] text-slate-900 dark:text-white">
-                    <AlertDialogHeader>
-                        <AlertDialogTitle className="text-slate-900 dark:text-white">
-                            ¿Cancelar invitación de usuario?
-                        </AlertDialogTitle>
-                        <AlertDialogDescription className="text-slate-500 dark:text-slate-400">
-                            ¿Está seguro que desea cancelar la invitación para <strong className="text-slate-900 dark:text-white">{invToCancel}</strong>?
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter className="gap-2">
-                        <AlertDialogCancel className="rounded-xl font-bold">
-                            Cancelar
-                        </AlertDialogCancel>
-                        <AlertDialogAction
-                            onClick={handleConfirmCancelInv}
-                            className="bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl border-0"
-                        >
-                            Confirmar Cancelación
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
-            </div>
-        </AppLayout>
-    );
+      <AlertDialog open={!!invToCancel} onOpenChange={(open) => !open && setInvToCancel(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{tx("¿Cancelar esta invitación?", "Cancel this invitation?")}</AlertDialogTitle>
+            <AlertDialogDescription className="break-words">
+              {tx(`${invToCancel} ya no va a poder crear su cuenta con ella.`, `${invToCancel} will no longer be able to create an account with it.`)}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{tx("Volver", "Go back")}</AlertDialogCancel>
+            <AlertDialogAction className="bg-landing-warn text-landing-paper hover:bg-landing-warn/85" onClick={handleConfirmCancelInv}>{tx("Cancelar invitación", "Cancel invitation")}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </AppLayout>
+  );
 };
 
 export default UserManagement;

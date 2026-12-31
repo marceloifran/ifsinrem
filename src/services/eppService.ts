@@ -119,15 +119,6 @@ export async function updateEmployee(
   return data as Employee;
 }
 
-export async function deleteEmployee(employeeId: string): Promise<void> {
-  const { error } = await (supabase as any)
-    .from('employees')
-    .delete()
-    .eq('id', employeeId);
-
-  if (error) throw error;
-}
-
 // ─── EPP ITEMS CRUD ──────────────────────────────────────────────────────────
 // Canonical catalog: inventory_items (type='epp'). EPP-specific attributes
 // (type_model, brand, certifications) live in the metadata JSONB column and
@@ -871,8 +862,8 @@ export async function buildForm299PDF(
 
   const tableRows = deliveries.map((d, idx) => {
     const certText = (d.epp_item as any)?.certification_body
-      ? `${(d.epp_item as any)?.certified || 'Si'} (${(d.epp_item as any).certification_body})`
-      : ((d.epp_item as any)?.certified || 'Si');
+      ? `${(d.epp_item as any)?.certified || '-'} (${(d.epp_item as any).certification_body})`
+      : ((d.epp_item as any)?.certified || '-');
 
     return [
       (idx + 1).toString(),
@@ -963,7 +954,7 @@ export async function buildForm299PDF(
     doc.setTextColor(60, 60, 60);
     doc.text(`Registro de entrega de EPP con firma electrónica y huella de integridad SHA-256.`, 13, qrY + 11);
     
-    const hashDisplay = firstSignedDelivery?.hash_sha256 || '9a4f8b... (Pendiente Sello Criptográfico)';
+    const hashDisplay = firstSignedDelivery?.hash_sha256 || 'sin huella registrada';
     doc.text(`Hash SHA-256: ${hashDisplay}`, 13, qrY + 16);
     doc.text(`Escanear el código QR para verificar trazabilidad pública e integridad en tiempo real.`, 13, qrY + 21);
   } catch (err) {

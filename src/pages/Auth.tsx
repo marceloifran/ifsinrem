@@ -1,46 +1,49 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useReducedMotion } from "framer-motion";
+import { Check, Eye, EyeOff, Mail } from "lucide-react";
+import { toast } from "sonner";
+import { AppThemeToggle, Blocks, Brand, Field, IconButton, InkCard, InkRow, Rise, Status, useDocumentTitle, useTx } from "@/components/app/kit";
+import { Signature } from "@/components/landing/shared";
+import LanguageSelector from "@/components/LanguageSelector";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { toast } from "sonner";
-import { Mail, Lock, ArrowRight, User, Eye, EyeOff, Phone, Shield, CheckCircle2, Mic, Sparkles, FileSignature, Boxes, ShieldAlert } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
-import LanguageSelector from "@/components/LanguageSelector";
 import { supabase } from "@/integrations/supabase/client";
+
+const isRecoveryLink = () =>
+  window.location.hash.includes("type=recovery") || new URLSearchParams(window.location.search).get("type") === "recovery";
 
 const Auth = () => {
   const navigate = useNavigate();
   const { signIn, signUp, signOut, user } = useAuth();
   const { t } = useLanguage();
-  const [isLogin, setIsLogin] = useState(true);
+  const tx = useTx();
+  const reduceMotion = useReducedMotion();
+  useDocumentTitle(tx("Ingresar", "Sign in"));
+  const [resetSent, setResetSent] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [plan, setPlan] = useState<'starter' | 'professional' | 'enterprise'>('starter');
   const [isInvitedSignup, setIsInvitedSignup] = useState(false);
   const [viewMode, setViewMode] = useState<'login' | 'signup' | 'forgot' | 'reset'>('login');
-  const [companyName, setCompanyName] = useState("");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const hasInvite = params.get('invited_email');
-    if (user && !hasInvite) {
+    // El enlace de recuperación ya trae la sesión iniciada: primero se cambia la contraseña.
+    if (user && !hasInvite && !isRecoveryLink()) {
       navigate('/dashboard');
     }
   }, [user, navigate]);
 
   useEffect(() => {
-    const hasRecoveryHash = window.location.hash.includes('type=recovery');
-    const hasRecoverySearch = window.location.search.includes('type=recovery') || new URLSearchParams(window.location.search).get('type') === 'recovery';
-    
-    if (hasRecoveryHash || hasRecoverySearch) {
+    if (isRecoveryLink()) {
       setViewMode('reset');
-      setIsLogin(false);
       return;
     }
 
@@ -50,13 +53,11 @@ const Auth = () => {
     const mode = params.get('mode');
 
     if (invitedEmail) {
-      setIsLogin(false);
       setViewMode('signup');
       setIsInvitedSignup(true);
       setEmail(invitedEmail);
     } else if (selectedPlan || mode === 'signup') {
       // Direct self-registration is disabled. Set viewMode to signup to show the restriction notice.
-      setIsLogin(false);
       setViewMode('signup');
       setIsInvitedSignup(false);
     }
@@ -81,9 +82,7 @@ const Auth = () => {
           redirectTo: `${window.location.origin}/auth?type=recovery`,
         });
         if (error) throw error;
-        toast.success(t('auth.toastResetSent'));
-        setViewMode('login');
-        setIsLogin(true);
+        setResetSent(true);
       } catch (err: any) {
         toast.error(`Error: ${err.message || err}`);
       } finally {
@@ -120,28 +119,13 @@ const Auth = () => {
       return;
     }
 
-    if (viewMode === 'signup') {
-      if (isInvitedSignup) {
-        if (!name) {
-          toast.error(t('auth.toastFillName'));
-          return;
-        }
-      } else {
-        if (!name || !companyName) {
-          toast.error(t('auth.toastFillRequired'));
-          return;
-        }
-      }
+    if (viewMode === 'signup' && !name) {
+      toast.error(t('auth.toastFillName'));
+      return;
     }
 
     if (password.length < 6) {
       toast.error(t('auth.toastPassLength'));
-      return;
-    }
-
-    const phoneRegex = /^[\d\s\-\+\(\)]{8,20}$/;
-    if (viewMode === 'signup' && !isInvitedSignup && phone.trim() !== '' && !phoneRegex.test(phone)) {
-      toast.error(t('auth.toastInvalidPhone'));
       return;
     }
 
@@ -161,7 +145,7 @@ const Auth = () => {
         toast.success(t('auth.toastWelcomeBack'));
         navigate('/dashboard');
       } else {
-        const { data, error } = await signUp(email, password, name, phone, plan, companyName || undefined);
+        const { data, error } = await signUp(email, password, name, "", plan, undefined);
         if (error) {
           console.error("Signup error returned:", error);
           if (error.message.includes('already registered')) {
@@ -180,7 +164,6 @@ const Auth = () => {
         if (!data.session) {
           toast.success(t('auth.toastConfirmEmail'));
           setViewMode('login');
-          setIsLogin(true);
           return;
         }
         toast.success(t('auth.toastAccountCreated'));
@@ -195,303 +178,197 @@ const Auth = () => {
   };
 
   const hasInviteUrlParam = new URLSearchParams(window.location.search).get('invited_email');
-  if (user && !hasInviteUrlParam) return null;
+  if (user && !hasInviteUrlParam && !isRecoveryLink()) return null;
+
+  const goToLogin = () => {
+    setResetSent(false);
+    setViewMode("login");
+  };
+
+  const restricted = viewMode === "signup" && !isInvitedSignup;
+  const copy = {
+    login: [tx("Hola de nuevo", "Welcome back"), tx("Ingresá con la cuenta de tu empresa.", "Sign in with your company account."), tx("Ingresar", "Sign in")],
+    signup: restricted
+      ? [tx("Tu cuenta la crea tu empresa", "Your company creates your account"), tx("El registro no es público. Pedile una invitación al administrador de tu empresa.", "Sign-up is not public. Ask your company administrator for an invitation."), ""]
+      : [tx("Completá tu cuenta", "Complete your account"), tx("Te invitaron a ifsinrem. Faltan estos datos para entrar.", "You were invited to ifsinrem. Fill in these details to get in."), tx("Crear mi cuenta", "Create my account")],
+    forgot: [tx("Recuperá tu contraseña", "Recover your password"), tx("Te mandamos un email con un enlace para elegir una nueva.", "We will email you a link to choose a new one."), tx("Enviar enlace", "Send link")],
+    reset: [tx("Elegí una contraseña nueva", "Choose a new password"), tx("Usá al menos 6 caracteres.", "Use at least 6 characters."), tx("Guardar e ingresar", "Save and sign in")],
+  }[viewMode];
+  const missing = 6 - password.length;
+  const linkClass = "self-start rounded text-[15px] underline underline-offset-4 hover:text-landing-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-landing-ink";
 
   return (
-    <div className="min-h-screen bg-[#07100c] text-slate-100 flex relative overflow-hidden">
-      
-      {/* Top right language selector */}
-      <div className="absolute top-4 right-4 z-50">
-        <LanguageSelector />
-      </div>
-
-      <div className="hidden lg:flex lg:w-1/2 bg-black p-12 flex-col justify-between relative overflow-hidden border-r border-white/10">
-        {/* Subtle green glow */}
-        <div className="pointer-events-none absolute -top-40 -left-40 h-[450px] w-[450px] rounded-full bg-[#1f5c46]/10 blur-[120px]" />
-
-        <div className="relative z-10">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl overflow-hidden shadow-sm border border-white/10 flex items-center justify-center bg-black">
-              <img src="/logo.png" alt="Logo" className="h-full w-full object-cover rounded-xl" />
-            </div>
-            <span className="text-xl font-bold text-white tracking-tight">ifsin<span className="text-[#7cc7a1] font-extrabold">rem</span></span>
+    <div className="flex min-h-[100dvh] flex-wrap">
+      <div className="flex min-w-0 flex-[1_1_420px] flex-col justify-between gap-12 px-4 py-7 sm:px-12">
+        <header className="flex items-center justify-between">
+          <Link to="/" aria-label={tx("ifsinrem, ir al inicio", "ifsinrem, go to home")} className="rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-landing-ink">
+            <Brand />
+          </Link>
+          <div className="flex">
+            <LanguageSelector />
+            <AppThemeToggle />
           </div>
-        </div>
+        </header>
 
-        <div className="relative z-10 space-y-6 max-w-lg">
-          <h1 className="text-5xl font-bold text-white leading-[1.1] tracking-tight">
-            {t('auth.heroTitle')}
-          </h1>
-          <p className="text-slate-400 text-lg leading-relaxed">
-            {t('auth.heroDesc')}
-          </p>
-        </div>
-
-        {/* Simple feature list without widgets */}
-        <div className="relative z-10 space-y-2 max-w-md">
-          {[
-            t('auth.feat1Title'),
-            t('auth.feat2Title'),
-            t('auth.feat3Title'),
-          ].map((item) => (
-            <div key={item} className="flex items-center gap-3 text-sm text-slate-300">
-              <div className="h-1.5 w-1.5 rounded-full bg-[#2e7d4f]" />
-              {item}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Right side - Form */}
-      <div className="flex-1 flex items-center justify-center p-6 sm:p-12 relative z-10">
-        <div className="w-full max-w-md bg-black border border-white/10 rounded-2xl p-8 shadow-2xl relative overflow-hidden">
-
-          <div className="lg:hidden flex items-center gap-2 mb-8 justify-center">
-            <div className="h-8 w-8 rounded-lg overflow-hidden shadow-md border border-emerald-500/30 flex items-center justify-center bg-slate-950/80">
-              <img src="/logo.png" alt="Logo" className="h-full w-full object-cover rounded-lg" />
-            </div>
-            <span className="text-lg font-bold text-white tracking-tight">ifsin<span className="text-emerald-400">rem</span></span>
-          </div>
-
-          <div className="text-center mb-6">
-            <h2 className="text-2xl font-bold text-white">
-              {viewMode === 'login'
-                ? t('auth.welcomeBack')
-                : viewMode === 'signup'
-                  ? (isInvitedSignup ? t('auth.registerCompany') : t('auth.restrictedTitle'))
-                  : viewMode === 'forgot'
-                    ? t('auth.recoverPassword')
-                    : t('auth.newPassword')
-              }
-            </h2>
-            <p className="text-slate-400 text-xs mt-1 leading-relaxed">
-              {viewMode === 'login'
-                ? t('auth.subLogin')
-                : viewMode === 'signup'
-                  ? (isInvitedSignup ? t('auth.subSignup') : t('auth.restrictedDesc'))
-                  : viewMode === 'forgot'
-                    ? t('auth.subForgot')
-                    : t('auth.subReset')
-              }
-            </p>
-          </div>
-
-          {user && (isInvitedSignup || hasInviteUrlParam) && (
-            <div className="mb-4 p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-amber-300 text-xs space-y-2">
-              <div className="flex items-center gap-2 font-bold text-amber-400">
-                <ShieldAlert className="w-4 h-4 shrink-0" />
-                <span>{t('auth.activeSession')} ({user.email})</span>
-              </div>
-              <p className="text-slate-300 text-[11px] leading-relaxed">
-                {t('auth.inviteNotice').replace('{email}', email)}
-              </p>
-              <Button
-                type="button"
-                size="sm"
-                onClick={async () => {
-                  await signOut();
-                  toast.success(t('auth.toastLoggedOut'));
-                }}
-                className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold h-8 text-xs rounded-xl w-full"
-              >
-                {t('auth.logoutToRegister')}
-              </Button>
-            </div>
-          )}
-
-          {/* Self-registration restriction banner */}
-          {viewMode === 'signup' && !isInvitedSignup ? (
-            <div className="space-y-4">
-              <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-amber-300 text-xs space-y-2">
-                <div className="flex items-center gap-2 font-bold text-amber-400 text-sm">
-                  <ShieldAlert className="w-4 h-4 shrink-0" />
-                  <span>{t('auth.restrictedTitle')}</span>
+        <main className="mx-auto w-full max-w-[400px]">
+          <Rise key={`${viewMode}-${resetSent}`} className="flex flex-col gap-6">
+            {resetSent ? (
+              <>
+                <Mail className="h-[34px] w-[34px]" aria-hidden="true" />
+                <div role="status" className="flex flex-col gap-3">
+                  <h1 className="text-balance text-[44px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[52px]">{tx("Revisá tu correo", "Check your email")}</h1>
+                  <p className="break-words text-[17px] text-landing-soft">
+                    {tx(`Si ${email} tiene una cuenta, el enlace llega en unos minutos.`, `If ${email} has an account, the link arrives in a few minutes.`)}
+                  </p>
                 </div>
-                <p className="text-slate-300 text-xs leading-relaxed">
-                  {t('auth.restrictedDesc')}
-                </p>
-              </div>
-              <Button
-                type="button"
-                onClick={() => {
-                  setViewMode('login');
-                  setIsLogin(true);
-                }}
-                className="w-full h-11 text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl"
-              >
-                {t('auth.backToLogin')}
-              </Button>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4 font-sans">
-              {viewMode === 'signup' && (
-                <>
-                  <div className="space-y-1">
-                    <Label htmlFor="name" className="text-xs font-bold text-slate-400 uppercase">{t('auth.managerName')}</Label>
-                    <div className="relative">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-                      <Input
-                        id="name"
-                        type="text"
-                        placeholder={t('auth.managerNamePlaceholder')}
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        className="h-11 pl-9 bg-slate-950/80 border-slate-900 text-white placeholder-slate-600 rounded-xl focus:border-emerald-500 focus:ring-0 text-sm"
-                      />
-                    </div>
-                  </div>
-
-                  {!isInvitedSignup && (
-                    <>
-                      <div className="space-y-1">
-                        <Label htmlFor="companyName" className="text-xs font-bold text-slate-400 uppercase">{t('auth.companyName')}</Label>
-                        <div className="relative">
-                          <Boxes className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-                          <Input
-                            id="companyName"
-                            type="text"
-                            placeholder={t('auth.companyNamePlaceholder')}
-                            value={companyName}
-                            onChange={(e) => setCompanyName(e.target.value)}
-                            className="h-11 pl-9 bg-slate-950/80 border-slate-900 text-white placeholder-slate-600 rounded-xl focus:border-emerald-500 focus:ring-0 text-sm"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="space-y-1">
-                        <Label htmlFor="phone" className="text-xs font-bold text-slate-400 uppercase">{t('auth.phone')}</Label>
-                        <div className="relative">
-                          <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-                          <Input
-                            id="phone"
-                            type="tel"
-                            placeholder={t('auth.phonePlaceholder')}
-                            value={phone}
-                            onChange={(e) => setPhone(e.target.value)}
-                            className="h-11 pl-9 bg-slate-950/80 border-slate-900 text-white placeholder-slate-600 rounded-xl focus:border-emerald-500 focus:ring-0 text-sm"
-                          />
-                        </div>
-                      </div>
-                    </>
-                  )}
-                </>
-              )}
-
-              {viewMode !== 'reset' && (
-                <div className="space-y-1">
-                  <Label htmlFor="email" className="text-xs font-bold text-slate-400 uppercase">{t('auth.corporateEmail')}</Label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-                    <Input
-                      id="email"
-                      type="email"
-                      placeholder={t('auth.corporateEmailPlaceholder')}
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="h-11 pl-9 bg-slate-950/80 border-slate-900 text-white placeholder-slate-600 rounded-xl focus:border-emerald-500 focus:ring-0 text-sm"
-                      readOnly={isInvitedSignup}
-                    />
-                  </div>
+                <Button size="lg" variant="outline" onClick={() => setResetSent(false)}>{tx("Usar otro email", "Use another email")}</Button>
+                <button type="button" onClick={goToLogin} className={linkClass}>{tx("Volver a ingresar", "Back to sign in")}</button>
+              </>
+            ) : (
+              <>
+                <div className="mb-2 flex flex-col gap-3">
+                  <h1 className="text-balance text-[44px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[56px]">{copy[0]}</h1>
+                  <p className="text-[17px] text-landing-soft">{copy[1]}</p>
                 </div>
-              )}
 
-              {viewMode !== 'forgot' && (
-                <div className="space-y-1">
-                  <Label htmlFor="password" className="text-xs font-bold text-slate-400 uppercase">
-                    {viewMode === 'reset' ? t('auth.passwordResetLabel') : t('auth.password')}
-                  </Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-                    <Input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      placeholder={t('auth.passwordPlaceholder')}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="h-11 pl-9 pr-10 bg-slate-950/80 border-slate-900 text-white placeholder-slate-600 rounded-xl focus:border-emerald-500 focus:ring-0 text-sm"
-                    />
-                    <button
+                {user && (isInvitedSignup || hasInviteUrlParam) && (
+                  <div className="flex flex-col gap-3 rounded-2xl bg-landing-stage p-5">
+                    <Status kind="warn" className="whitespace-normal">{tx("Ya hay una sesión abierta", "There is already an open session")}</Status>
+                    <p className="break-words text-[15px] text-landing-soft">
+                      {tx(`Entraste como ${user.email}. Para usar la invitación de ${email}, cerrá esa sesión.`, `You are signed in as ${user.email}. To use the invitation for ${email}, sign out first.`)}
+                    </p>
+                    <Button
                       type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
+                      size="sm"
+                      variant="outline"
+                      className="self-start"
+                      onClick={async () => {
+                        await signOut();
+                        toast.success(t('auth.toastLoggedOut'));
+                      }}
                     >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
+                      {tx("Cerrar sesión", "Sign out")}
+                    </Button>
                   </div>
-                </div>
-              )}
+                )}
 
-              <Button
-                type="submit"
-                className="w-full h-11 text-sm font-bold bg-[#1f5c46] hover:bg-[#2e7d4f] text-white gap-2 mt-6 rounded-xl border-0 shadow-lg shadow-emerald-500/25 transition-all"
-                disabled={isLoading}
-              >
-                {isLoading 
-                  ? t('auth.btnProcessing') 
-                  : viewMode === 'login' 
-                    ? t('auth.btnDashboard') 
-                    : viewMode === 'signup' 
-                      ? t('auth.btnRegister') 
-                      : viewMode === 'forgot'
-                        ? t('auth.btnSendReset')
-                        : t('auth.btnUpdatePassword')
-                }
-                {!isLoading && <ArrowRight className="w-4 h-4" />}
-              </Button>
-            </form>
-          )}
+                {restricted ? (
+                  <Button size="lg" onClick={goToLogin}>{tx("Ya tengo cuenta", "I already have an account")}</Button>
+                ) : (
+                  <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+                    {viewMode === "signup" && (
+                      <Field label={tx("Nombre completo", "Full name")} htmlFor="name">
+                        <Input id="name" autoComplete="name" placeholder={tx("Ej: Julia Sosa", "e.g. Jane Doe")} value={name} onChange={(e) => setName(e.target.value)} />
+                      </Field>
+                    )}
+                    {viewMode !== "reset" && (
+                      <Field label={viewMode === "signup" ? tx("Email de la invitación", "Invitation email") : tx("Email corporativo", "Work email")} htmlFor="email">
+                        <Input
+                          id="email"
+                          type="email"
+                          autoComplete="email"
+                          placeholder={tx("ejemplo@constructora.com", "example@company.com")}
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          readOnly={isInvitedSignup}
+                          className={isInvitedSignup ? "bg-landing-stage" : undefined}
+                        />
+                      </Field>
+                    )}
+                    {viewMode !== "forgot" && (
+                      <Field label={viewMode === "reset" ? tx("Contraseña nueva", "New password") : tx("Contraseña", "Password")} htmlFor="password">
+                        <div className="relative">
+                          <Input
+                            id="password"
+                            type={showPassword ? "text" : "password"}
+                            autoComplete={viewMode === "login" ? "current-password" : "new-password"}
+                            placeholder={tx("Mínimo 6 caracteres", "At least 6 characters")}
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            className="pr-12"
+                          />
+                          <IconButton
+                            className="absolute right-0.5 top-1/2 -translate-y-1/2"
+                            label={showPassword ? tx("Ocultar contraseña", "Hide password") : tx("Mostrar contraseña", "Show password")}
+                            icon={showPassword ? EyeOff : Eye}
+                            onClick={() => setShowPassword(!showPassword)}
+                          />
+                        </div>
+                      </Field>
+                    )}
+                    {viewMode === "reset" && (
+                      <div aria-live="polite" className="flex flex-col gap-2.5">
+                        <Blocks total={6} on={Math.min(6, password.length)} columns={6} className="h-2" />
+                        <p className="text-sm text-landing-muted">
+                          {missing <= 0
+                            ? tx("Ya alcanza el mínimo", "That is long enough")
+                            : missing === 1
+                              ? tx("Falta 1 carácter", "1 character to go")
+                              : tx(`Faltan ${missing} caracteres`, `${missing} characters to go`)}
+                        </p>
+                      </div>
+                    )}
+                    <Button type="submit" size="lg" className="mt-1 w-full" disabled={isLoading}>
+                      {isLoading ? tx("Un momento...", "One moment...") : copy[2]}
+                    </Button>
+                    {viewMode === "signup" && (
+                      <p className="text-sm text-landing-muted">{tx("Al registrarte aceptás los términos de servicio.", "By signing up you accept the terms of service.")}</p>
+                    )}
+                  </form>
+                )}
 
-          <div className="mt-5 text-center flex flex-col gap-2.5 font-sans">
-            {viewMode === 'signup' && isInvitedSignup && (
-              <button
-                type="button"
-                onClick={() => {
-                  setViewMode('login');
-                  setIsLogin(true);
-                  setName("");
-                  setPhone("");
-                  setCompanyName("");
-                  setIsInvitedSignup(false);
-                }}
-                className="text-xs text-emerald-400 hover:text-emerald-300 font-bold transition-colors"
-              >
-                {t('auth.hasAccount')}
-              </button>
+                {viewMode === "login" && (
+                  <button type="button" onClick={() => setViewMode("forgot")} className={linkClass}>{tx("Olvidé mi contraseña", "I forgot my password")}</button>
+                )}
+                {(viewMode === "forgot" || viewMode === "reset") && (
+                  <button type="button" onClick={goToLogin} className={linkClass}>{tx("Volver a ingresar", "Back to sign in")}</button>
+                )}
+                {viewMode === "signup" && isInvitedSignup && (
+                  <button
+                    type="button"
+                    className={linkClass}
+                    onClick={() => {
+                      goToLogin();
+                      setName("");
+                      setIsInvitedSignup(false);
+                    }}
+                  >
+                    {tx("Ya tengo cuenta", "I already have an account")}
+                  </button>
+                )}
+              </>
             )}
+          </Rise>
+        </main>
 
-            {viewMode === 'login' && (
-              <button
-                type="button"
-                onClick={() => {
-                  setViewMode('forgot');
-                  setIsLogin(false);
-                }}
-                className="text-xs text-slate-500 hover:text-slate-400 font-semibold transition-colors"
-              >
-                {t('auth.forgotPassword')}
-              </button>
-            )}
+        <p className="text-sm text-landing-muted">{tx("Las cuentas las crea el administrador de tu empresa.", "Accounts are created by your company administrator.")}</p>
+      </div>
 
-            {(viewMode === 'forgot' || viewMode === 'reset') && (
-              <button
-                type="button"
-                onClick={() => {
-                  setViewMode('login');
-                  setIsLogin(true);
-                }}
-                className="text-xs text-emerald-400 hover:text-emerald-300 font-bold transition-colors animate-fade-in"
-              >
-                {t('auth.backToLogin')}
-              </button>
-            )}
-          </div>
-
-          {viewMode === 'signup' && isInvitedSignup && (
-            <p className="mt-5 text-center text-[10px] text-slate-500 leading-relaxed">
-              {t('auth.terms')}
+      <div className="hidden min-w-0 flex-[1_1_520px] p-4 lg:block">
+        <Rise delay={0.1} className="flex h-full flex-col items-center justify-between gap-12 rounded-[28px] bg-landing-stage px-12 py-14">
+          <p className="max-w-[11em] self-start text-balance text-[44px] font-semibold leading-[1.04] tracking-[-0.05em]">
+            {tx("Cada entrega, firmada y verificable.", "Every delivery, signed and verifiable.")}
+          </p>
+          <InkCard className="w-full max-w-[340px]">
+            <div className="flex flex-col gap-1">
+              <span className="text-sm text-[#B4BAB7]">{tx("Entrega de EPP", "PPE delivery")}</span>
+              <span className="text-[23px] font-semibold tracking-[-0.03em]">Lucía Fernández</span>
+            </div>
+            <InkRow value={1}>{tx("Casco de seguridad", "Safety helmet")}</InkRow>
+            <InkRow value={1}>{tx("Protector auditivo", "Hearing protection")}</InkRow>
+            <div className="rounded-2xl bg-landing-card px-[18px] pb-3 pt-[18px]">
+              <div className="border-b border-dashed border-landing-edge">
+                <Signature drawn instant={!!reduceMotion} label={tx("Firma de ejemplo", "Sample signature")} className="text-landing-green" duration={2} />
+              </div>
+              <p className="pt-2 text-sm text-landing-muted">{tx("Firma del trabajador", "Worker's signature")}</p>
+            </div>
+            <p className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#62C999] font-medium text-[#09140F]">
+              <Check className="h-[17px] w-[17px]" aria-hidden="true" />
+              {tx("Entrega registrada", "Delivery recorded")}
             </p>
-          )}
-        </div>
+          </InkCard>
+          <p className="self-start text-sm text-landing-muted">{tx("Datos de ejemplo.", "Sample data.")}</p>
+        </Rise>
       </div>
     </div>
   );

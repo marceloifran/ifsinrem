@@ -1,359 +1,254 @@
-import { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
-import { useLanguage } from "@/contexts/LanguageContext";
-import { checkRolePermission } from "@/services/permissionService";
-import LanguageSelector from "@/components/LanguageSelector";
-import { Button } from "@/components/ui/button";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import {
-  LayoutDashboard,
-  Building2,
-  Boxes,
-  Truck,
-  QrCode,
-  Users,
   BarChart3,
-  Shield,
-  Settings,
-  ShieldAlert,
-  ChevronLeft,
-  ChevronRight,
+  Boxes,
+  Building2,
+  LayoutDashboard,
   LogOut,
-  Sun,
-  Moon,
-  Menu,
+  Mic,
+  PanelLeftClose,
+  PanelLeftOpen,
+  QrCode,
+  Settings,
+  Shield,
+  Truck,
+  Users,
   X,
-  PlusCircle,
-  ExternalLink
+  type LucideIcon,
 } from "lucide-react";
+import LanguageSelector from "@/components/LanguageSelector";
+import { AppThemeToggle, Brand, useRoleLabel, useTx } from "@/components/app/kit";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useAuth } from "@/contexts/AuthContext";
+import { checkRolePermission } from "@/services/permissionService";
+import { cn } from "@/lib/utils";
 
-interface SidebarProps {
-  mobileOpen?: boolean;
-  onMobileClose?: () => void;
+interface NavItem {
+  path: string;
+  label: string;
+  icon: LucideIcon;
 }
 
-export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { user, profile, isAdmin, signOut, isLoading: authLoading } = useAuth();
-  const { t, language } = useLanguage();
+function useNavigation() {
+  const { user, profile, isAdmin, isLoading } = useAuth();
+  const tx = useTx();
+  const role = profile?.role || user?.user_metadata?.role || (isAdmin ? "admin" : "owner");
+  const can = (permission: Parameters<typeof checkRolePermission>[1]) => checkRolePermission(role, permission, profile?.company_id);
+  const managesUsers = profile?.role === "owner" || profile?.role === "admin" || (!profile && isLoading) || can("manage_users_roles");
 
-  const [isCollapsed, setIsCollapsed] = useState(() => {
-    if (typeof window !== "undefined") {
-      return localStorage.getItem("ifsinrem_sidebar_collapsed") === "true";
-    }
-    return false;
-  });
-
-  const [theme, setTheme] = useState(() => {
-    if (typeof window !== "undefined") {
-      return localStorage.getItem("theme") || "light";
-    }
-    return "light";
-  });
-
-  const toggleCollapse = () => {
-    const next = !isCollapsed;
-    setIsCollapsed(next);
-    localStorage.setItem("ifsinrem_sidebar_collapsed", String(next));
-  };
-
-  const toggleTheme = () => {
-    const next = theme === "light" ? "dark" : "light";
-    setTheme(next);
-    if (next === "dark") {
-      document.documentElement.classList.add("dark");
-      localStorage.setItem("theme", "dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-      localStorage.setItem("theme", "light");
-    }
-    window.dispatchEvent(new CustomEvent("theme-changed", { detail: next }));
-  };
-
-  const handleLogout = async () => {
-    try {
-      await signOut();
-    } finally {
-      navigate("/auth");
-    }
-  };
-
-  const effectiveRole = profile?.role || user?.user_metadata?.role || (isAdmin ? "admin" : "owner");
-  const companyId = profile?.company_id;
-  const isSuperAdminPage = location.pathname === "/superadmin";
-  const isUserAdminOrOwner = profile?.role === "owner" || profile?.role === "admin" || (!profile && authLoading) || checkRolePermission(effectiveRole, "manage_users_roles", companyId);
-
-  // Grouped Navigation Items
-  const navGroups = [
+  const when = (allowed: boolean, item: NavItem) => (allowed ? [item] : []);
+  const groups: { title: string; items: NavItem[] }[] = [
     {
-      title: t("nav.groupOperations") || "Operaciones",
+      title: tx("Operaciones", "Operations"),
       items: [
-        ...(checkRolePermission(effectiveRole, "view_dashboard", companyId) ? [{
-          path: "/dashboard",
-          label: t("nav.dashboard") || "Dashboard",
-          icon: LayoutDashboard,
-        }] : []),
-        ...(checkRolePermission(effectiveRole, "view_locations", companyId) ? [{
-          path: "/ubicaciones",
-          label: t("nav.locations") || "Ubicaciones",
-          icon: Building2,
-        }] : []),
-        ...(checkRolePermission(effectiveRole, "view_inventario", companyId) ? [{
-          path: "/inventario",
-          label: t("nav.inventory") || "Inventario & Stock",
-          icon: Boxes,
-        }] : []),
-        ...(checkRolePermission(effectiveRole, "view_transfers", companyId) ? [{
-          path: "/transferencias",
-          label: t("nav.transfers") || "Transferencias",
-          icon: Truck,
-        }] : []),
-        {
-          path: "/recepcion",
-          label: t("nav.reception") || "Recepción QR",
-          icon: QrCode,
-          badge: "Mobile",
-        },
+        ...when(can("view_dashboard"), { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard }),
+        ...when(can("view_locations"), { path: "/ubicaciones", label: tx("Ubicaciones", "Locations"), icon: Building2 }),
+        ...when(can("view_inventario"), { path: "/inventario", label: tx("Inventario", "Inventory"), icon: Boxes }),
+        ...when(can("view_transfers"), { path: "/transferencias", label: tx("Transferencias", "Transfers"), icon: Truck }),
+        { path: "/recepcion", label: tx("Recepción QR", "QR reception"), icon: QrCode },
       ],
     },
     {
-      title: t("nav.groupStaff") || "Personal & Seguridad",
+      title: tx("Personal", "People"),
       items: [
-        ...(checkRolePermission(effectiveRole, "view_operarios", companyId) ? [{
-          path: "/operarios",
-          label: t("nav.employees") || "Operarios",
-          icon: Users,
-        }] : []),
-        ...(checkRolePermission(effectiveRole, "view_reportes", companyId) ? [{
-          path: "/reportes",
-          label: t("nav.reports") || "Reportes SRT 299",
-          icon: BarChart3,
-        }] : []),
+        ...when(can("view_operarios"), { path: "/operarios", label: tx("Operarios", "Workers"), icon: Users }),
+        ...when(can("view_reportes"), { path: "/reportes", label: tx("Reportes", "Reports"), icon: BarChart3 }),
       ],
     },
     {
-      title: t("nav.groupAdmin") || "Administración",
+      title: tx("Administración", "Administration"),
       items: [
-        ...(isUserAdminOrOwner ? [{
-          path: "/usuarios",
-          label: t("nav.users") || "Usuarios & Roles",
-          icon: Shield,
-        }] : []),
-        ...(checkRolePermission(effectiveRole, "view_configuracion", companyId) ? [{
-          path: "/configuracion",
-          label: t("nav.settings") || "Configuración",
-          icon: Settings,
-        }] : []),
+        ...when(managesUsers, { path: "/usuarios", label: tx("Usuarios", "Users"), icon: Shield }),
+        ...when(can("view_configuracion"), { path: "/configuracion", label: tx("Configuración", "Settings"), icon: Settings }),
       ],
     },
   ];
+  return groups.filter((group) => group.items.length > 0);
+}
 
-  const renderNavContent = () => (
-    <div className="flex flex-col h-full justify-between select-none">
-      {/* Top Header: Logo + Toggle */}
-      <div>
-        <div className="flex items-center justify-between p-4 border-b border-border/80 h-16">
-          <div
-            onClick={() => {
-              if (onMobileClose) onMobileClose();
-              navigate(isSuperAdminPage ? "/superadmin" : "/dashboard");
-            }}
-            className="flex items-center gap-3 cursor-pointer overflow-hidden"
-          >
-            <div className="h-9 w-9 min-w-[36px] rounded-xl overflow-hidden shadow-md border border-emerald-500/30 flex items-center justify-center bg-slate-950">
-              <img src="/logo.png" alt="Logo" className="h-full w-full object-cover" />
-            </div>
-            {!isCollapsed && (
-              <div className="flex flex-col">
-                <span className="text-lg font-bold tracking-tight text-foreground flex items-center gap-1">
-                  ifsin<span className="text-emerald-500 font-extrabold">rem</span>
-                </span>
-                <span className="text-[10px] text-muted-foreground tracking-wider uppercase font-semibold">
-                  {t("nav.physicalOperations") || "Operaciones Físicas"}
-                </span>
-              </div>
-            )}
-          </div>
+function useAccount() {
+  const { user, profile, signOut } = useAuth();
+  const navigate = useNavigate();
+  const roleLabel = useRoleLabel();
+  const plan = profile?.plan ? `, plan ${profile.plan.charAt(0).toUpperCase()}${profile.plan.slice(1)}` : "";
+  return {
+    name: profile?.name || user?.email?.split("@")[0] || "",
+    detail: profile ? `${roleLabel(profile.role)}${plan}` : "",
+    company: profile?.company_name || "",
+    logout: async () => {
+      try {
+        await signOut();
+      } finally {
+        navigate("/auth");
+      }
+    },
+  };
+}
 
-          {/* Desktop Collapse Toggle */}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggleCollapse}
-            className="hidden md:flex h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-accent rounded-lg"
-            title={isCollapsed ? "Expandir Menú Lateral" : "Colapsar Menú Lateral"}
-          >
-            {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-          </Button>
-
-          {/* Mobile Close Button */}
-          {onMobileClose && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onMobileClose}
-              className="md:hidden h-8 w-8 text-muted-foreground hover:text-foreground"
-            >
-              <X className="w-5 h-5" />
-            </Button>
-          )}
-        </div>
-
-        {/* Navigation Links */}
-        <nav className="p-3 space-y-6 overflow-y-auto max-h-[calc(100vh-14rem)] custom-scrollbar">
-          {navGroups.map((group, gIdx) => {
-            if (group.items.length === 0) return null;
-            return (
-              <div key={gIdx} className="space-y-1">
-                {!isCollapsed && (
-                  <span className="px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 block mb-1.5">
-                    {group.title}
-                  </span>
-                )}
-                {group.items.map((item) => {
-                  const isActive = location.pathname === item.path;
-                  const Icon = item.icon;
-
-                  const buttonContent = (
-                    <button
-                      key={item.path}
-                      onClick={() => {
-                        if (onMobileClose) onMobileClose();
-                        navigate(item.path);
-                      }}
-                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 group relative ${
-                        isActive
-                          ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 shadow-sm"
-                          : "text-muted-foreground hover:text-foreground hover:bg-accent/60"
-                      } ${isCollapsed ? "justify-center px-0" : ""}`}
-                    >
-                      <Icon
-                        className={`w-4.5 h-4.5 flex-shrink-0 transition-transform duration-200 group-hover:scale-110 ${
-                          isActive ? "text-emerald-500" : "text-muted-foreground"
-                        }`}
-                      />
-
-                      {!isCollapsed && (
-                        <span className="truncate flex-1 text-left">{item.label}</span>
-                      )}
-
-                      {!isCollapsed && item.badge && (
-                        <span className="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 rounded font-mono font-bold">
-                          {item.badge}
-                        </span>
-                      )}
-
-                      {/* Active Indicator Strip */}
-                      {isActive && isCollapsed && (
-                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-emerald-500 rounded-r-full" />
-                      )}
-                    </button>
-                  );
-
-                  if (isCollapsed) {
-                    return (
-                      <Tooltip key={item.path} delayDuration={100}>
-                        <TooltipTrigger asChild>{buttonContent}</TooltipTrigger>
-                        <TooltipContent side="right" className="font-semibold text-xs bg-slate-900 text-white border-slate-800">
-                          {item.label}
-                        </TooltipContent>
-                      </Tooltip>
-                    );
-                  }
-
-                  return buttonContent;
-                })}
-              </div>
-            );
-          })}
-        </nav>
-      </div>
-
-      {/* Bottom Footer: User Profile & Preferences */}
-      <div className="p-3 border-t border-border/80 bg-background/50 space-y-2">
-        {/* User Card */}
-        <div
-          onClick={() => navigate("/configuracion")}
-          className={`flex items-center gap-2.5 p-2 rounded-xl hover:bg-accent/60 cursor-pointer transition-colors ${
-            isCollapsed ? "justify-center p-1" : ""
-          }`}
-          title="Ver Perfil y Configuración"
-        >
-          <div className="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center font-bold text-xs flex-shrink-0 shadow-sm">
-            {(profile?.name || user?.email || "U").slice(0, 2).toUpperCase()}
-          </div>
-
-          {!isCollapsed && (
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold text-foreground truncate">
-                {profile?.name || user?.email?.split("@")[0] || "Usuario"}
-              </p>
-              <span className="text-[10px] text-muted-foreground uppercase font-mono block truncate">
-                {profile?.role || "Operador"} {profile?.plan ? `· ${profile.plan}` : ""}
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Quick Controls: Theme, Language, Logout */}
-        <div className={`flex items-center gap-1 pt-1 ${isCollapsed ? "flex-col" : "justify-between"}`}>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggleTheme}
-            className="h-8 w-8 text-muted-foreground hover:text-foreground rounded-lg"
-            title={theme === "light" ? "Modo Oscuro" : "Modo Claro"}
-          >
-            {theme === "light" ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-          </Button>
-
-          {!isCollapsed && <LanguageSelector />}
-
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleLogout}
-            className="h-8 w-8 text-muted-foreground hover:text-red-400 rounded-lg"
-            title="Cerrar Sesión"
-          >
-            <LogOut className="w-4 h-4" />
-          </Button>
-        </div>
-      </div>
-    </div>
+function CollapsedTip({ show, label, children }: { show: boolean; label: string; children: JSX.Element }) {
+  if (!show) return children;
+  return (
+    <Tooltip delayDuration={100}>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent side="right">{label}</TooltipContent>
+    </Tooltip>
   );
+}
+
+export function Sidebar({ collapsed, onToggleCollapsed, onOpenAssistant }: {
+  collapsed: boolean;
+  onToggleCollapsed: () => void;
+  onOpenAssistant?: () => void;
+}) {
+  const { pathname } = useLocation();
+  const groups = useNavigation();
+  const account = useAccount();
+  const tx = useTx();
+  const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
+  const toggleLabel = collapsed ? tx("Agrandar el menú", "Expand menu") : tx("Achicar el menú", "Collapse menu");
+  const assistantLabel = tx("Asistente por voz", "Voice assistant");
+  const logoutLabel = tx("Cerrar sesión", "Sign out");
 
   return (
-    <>
-      {/* Desktop Persistent Sidebar */}
-      <aside
-        className={`hidden md:block fixed left-0 top-0 h-screen bg-card border-r border-border z-40 transition-all duration-300 ease-in-out ${
-          isCollapsed ? "w-20" : "w-64"
-        }`}
-      >
-        {renderNavContent()}
-      </aside>
-
-      {/* Mobile Drawer (Slide-over overlay) */}
-      {mobileOpen && (
-        <div className="md:hidden fixed inset-0 z-50 flex">
-          {/* Backdrop */}
-          <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm animate-fade-in"
-            onClick={onMobileClose}
-          />
-          {/* Drawer Content */}
-          <div className="relative w-72 max-w-[80vw] h-full bg-card border-r border-border shadow-2xl z-50 animate-in slide-in-from-left duration-300">
-            {renderNavContent()}
-          </div>
-        </div>
+    <aside
+      className={cn(
+        "fixed inset-y-0 left-0 z-40 hidden flex-col gap-6 border-r border-landing-line bg-landing-paper py-5 transition-[width] duration-300 md:flex",
+        collapsed ? "w-[76px] items-center px-3" : "w-[252px] px-4",
       )}
-    </>
+    >
+      <div className={cn("flex items-center", collapsed ? "flex-col gap-3" : "justify-between pl-3")}>
+        <Link to={pathname === "/superadmin" ? "/superadmin" : "/dashboard"} className="rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-landing-ink">
+          <Brand compact={collapsed} />
+        </Link>
+        <Button variant="ghost" size="icon" aria-label={toggleLabel} title={toggleLabel} onClick={onToggleCollapsed} className="text-landing-muted">
+          <ToggleIcon aria-hidden="true" />
+        </Button>
+      </div>
+
+      <nav aria-label={tx("Módulos", "Modules")} className="-mx-1 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-1">
+        {groups.map((group) => (
+          <div key={group.title} className="flex flex-col gap-0.5">
+            {!collapsed && <span className="px-3 pb-1.5 text-[13px] text-landing-muted">{group.title}</span>}
+            {group.items.map(({ path, label, icon: Icon }) => {
+              const active = pathname === path;
+              return (
+                <CollapsedTip key={path} show={collapsed} label={label}>
+                  <Link
+                    to={path}
+                    aria-current={active ? "page" : undefined}
+                    aria-label={collapsed ? label : undefined}
+                    className={cn(
+                      "flex min-h-11 items-center gap-3 whitespace-nowrap rounded-xl text-[15px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-landing-ink",
+                      collapsed ? "w-11 justify-center" : "px-3",
+                      active ? "bg-landing-stage font-semibold text-landing-ink" : "text-landing-soft hover:bg-landing-mist hover:text-landing-ink",
+                    )}
+                  >
+                    <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                    {!collapsed && label}
+                  </Link>
+                </CollapsedTip>
+              );
+            })}
+          </div>
+        ))}
+      </nav>
+
+      <div className={cn("flex flex-col gap-3.5", collapsed && "items-center")}>
+        {onOpenAssistant && (
+          <CollapsedTip show={collapsed} label={assistantLabel}>
+            <Button variant="outline" size={collapsed ? "icon" : "default"} aria-label={collapsed ? assistantLabel : undefined} onClick={onOpenAssistant} className={collapsed ? "h-11 w-11" : "w-full"}>
+              <Mic aria-hidden="true" />
+              {!collapsed && assistantLabel}
+            </Button>
+          </CollapsedTip>
+        )}
+        {!collapsed && (
+          <Link to="/configuracion" className="flex min-w-0 flex-col gap-0.5 border-t border-landing-line px-3 pt-3.5 text-[15px]">
+            <span className="truncate font-medium">{account.name}</span>
+            <span className="truncate text-[13px] text-landing-muted">{account.detail}</span>
+          </Link>
+        )}
+        <div className={cn("flex items-center", collapsed ? "flex-col" : "justify-between")}>
+          <AppThemeToggle />
+          {!collapsed && <LanguageSelector />}
+          <Button variant="ghost" size="icon" aria-label={logoutLabel} title={logoutLabel} onClick={account.logout} className="h-11 w-11">
+            <LogOut aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+/** Menú del celular: ocupa toda la pantalla, con las secciones en grande. */
+export function MobileMenu({ open, onOpenChange, onOpenAssistant }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onOpenAssistant?: () => void;
+}) {
+  const { pathname } = useLocation();
+  const groups = useNavigation();
+  const account = useAccount();
+  const tx = useTx();
+
+  return (
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Content
+          aria-describedby={undefined}
+          className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-landing-paper text-landing-ink data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-4 motion-reduce:animate-none md:hidden"
+        >
+          <DialogPrimitive.Title className="sr-only">{tx("Menú", "Menu")}</DialogPrimitive.Title>
+          <div className="flex items-center justify-between py-2 pl-4 pr-2">
+            <Brand />
+            <div className="flex">
+              <LanguageSelector />
+              <AppThemeToggle />
+              <DialogPrimitive.Close aria-label={tx("Cerrar menú", "Close menu")} className="grid h-11 w-11 place-items-center rounded-xl">
+                <X className="h-5 w-5" aria-hidden="true" />
+              </DialogPrimitive.Close>
+            </div>
+          </div>
+          <nav aria-label={tx("Módulos", "Modules")} className="flex flex-col gap-5 px-5 py-4">
+            {groups.map((group) => (
+              <div key={group.title} className="flex flex-col">
+                <span className="pb-0.5 text-[13px] text-landing-muted">{group.title}</span>
+                {group.items.map(({ path, label }) => (
+                  <Link
+                    key={path}
+                    to={path}
+                    onClick={() => onOpenChange(false)}
+                    aria-current={pathname === path ? "page" : undefined}
+                    className={cn("flex min-h-[46px] items-center text-[27px] font-semibold leading-[1.1] tracking-[-0.04em]", pathname === path && "underline decoration-2 underline-offset-[6px]")}
+                  >
+                    {label}
+                  </Link>
+                ))}
+              </div>
+            ))}
+          </nav>
+          <div className="mt-auto flex flex-col gap-3.5 px-5 pb-6 pt-4">
+            {onOpenAssistant && (
+              <Button variant="outline" className="w-full" onClick={onOpenAssistant}>
+                <Mic aria-hidden="true" />
+                {tx("Asistente por voz", "Voice assistant")}
+              </Button>
+            )}
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 flex-col">
+                <span className="truncate font-medium">{account.name}</span>
+                <span className="truncate text-[13px] text-landing-muted">{account.company}</span>
+              </div>
+              <Button variant="ghost" onClick={account.logout}>
+                <LogOut aria-hidden="true" />
+                {tx("Salir", "Sign out")}
+              </Button>
+            </div>
+          </div>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

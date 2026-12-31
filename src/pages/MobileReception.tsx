@@ -1,5 +1,10 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
+import { ArrowLeft, ArrowRight, Camera, ImagePlus, Truck } from "lucide-react";
+import { toast } from "sonner";
+import { AppThemeToggle, Field, Rise, Status, Stepper, TwoLines, useTx } from "@/components/app/kit";
+import { EASE_OUT } from "@/components/landing/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,16 +25,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAuth } from "@/contexts/AuthContext";
-import { useLanguage } from "@/contexts/LanguageContext";
-import { 
-  Transfer, 
-  TransferItem, 
-  ExceptionType
-} from "@/types/inventory";
-import { 
-  getTransferByTrackingCode, 
-  processTransferReception, 
-} from "@/services/transferService";
+import type { Transfer, TransferItem, ExceptionType } from "@/types/inventory";
+import { getTransferByTrackingCode, processTransferReception } from "@/services/transferService";
 import {
   buildReceivedItemsPayload,
   detectReceptionExceptions,
@@ -37,36 +34,15 @@ import {
   inferExceptionType,
   type ReceptionExceptionPayload,
 } from "@/lib/reception";
-import {
-  useOperationalTransfers,
-  useInvalidateOperationalData,
-} from "@/hooks/useOperationalData";
+import { useOperationalTransfers, useInvalidateOperationalData } from "@/hooks/useOperationalData";
+import { cn } from "@/lib/utils";
 import { QRCameraScanner } from "@/components/QRCameraScanner";
-import { 
-  Truck, 
-  QrCode, 
-  CheckCircle2, 
-  AlertTriangle, 
-  ArrowLeft, 
-  MapPin, 
-  Boxes, 
-  Camera, 
-  Check, 
-  Minus, 
-  Plus, 
-  Search, 
-  ShieldCheck,
-  AlertCircle,
-  ImagePlus,
-  X,
-} from "lucide-react";
-import { toast } from "sonner";
 
 export default function MobileReception() {
   const { trackingCode: paramCode } = useParams<{ trackingCode?: string }>();
   const navigate = useNavigate();
   const { profile, user } = useAuth();
-  const { t, language } = useLanguage();
+  const tx = useTx();
   const companyId = profile?.company_id;
 
   const [inputCode, setInputCode] = useState(paramCode || "");
@@ -143,14 +119,6 @@ export default function MobileReception() {
     }
   }, [paramCode]);
 
-  const handleQtyChange = (itemId: string, delta: number, maxQty: number) => {
-    setReceivedQuantities((prev) => {
-      const current = prev[itemId] ?? maxQty;
-      const next = Math.max(0, current + delta);
-      return { ...prev, [itemId]: next };
-    });
-  };
-
   const handleSetAllConform = () => {
     if (!transfer?.items) return;
     const allOk: Record<string, number> = {};
@@ -225,7 +193,7 @@ export default function MobileReception() {
       setReceptionHasDifferences(result.hasExceptions);
       await refreshOperationalData();
       if (result.hasExceptions) {
-        toast.warning("Transferencia recibida CON DIFERENCIAS. Se notificó al supervisor.");
+        toast.warning(tx("Recibida con diferencias. Quedó anotada para revisar.", "Received with differences. Saved for review."));
       } else {
         toast.success("¡Recepción confirmada al 100%! El stock físico ha sido acreditado.");
       }
@@ -237,494 +205,257 @@ export default function MobileReception() {
     }
   };
 
-  return (
-    <div className="min-h-screen bg-background text-foreground pb-24">
-      {/* Mobile Top App Bar */}
-      <header className="sticky top-0 z-40 bg-background/90 backdrop-blur-md border-b border-border px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => navigate("/transferencias")}
-            className="h-9 w-9 text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <div className="flex items-center gap-1.5">
-            <div className="w-6 h-6 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center">
-              <QrCode className="w-3.5 h-3.5 text-emerald-400" />
-            </div>
-            <span className="font-bold text-sm tracking-tight">
-              {language === 'en' ? "Mobile Reception" : "Recepción Mobile"}
-            </span>
-          </div>
-        </div>
+  const startOver = () => {
+    setTransfer(null);
+    setInputCode("");
+    setReceptionComplete(false);
+    setReceptionHasDifferences(false);
+  };
 
-        <span className="text-[11px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full font-medium">
-          {language === 'en' ? "Field & Toolroom" : "Campo & Pañol"}
-        </span>
+  const withDifferences = Boolean(transfer) && (exceptions.length > 0 || hasQuantityDifferences(transfer.items, receivedQuantities));
+  const receivedUnits = transfer?.items?.reduce(
+    (sum, it) => sum + (transfer.status === "recibida" || transfer.status === "recibida_con_diferencias" ? it.received_qty ?? it.dispatched_qty : receivedQuantities[it.item_id] ?? it.dispatched_qty),
+    0,
+  ) ?? 0;
+  const missing = (declared: number, actual: number) => {
+    const gap = actual - declared;
+    if (gap === 0) return tx("Coincide", "Matches");
+    if (gap < 0) return gap === -1 ? tx("Falta 1", "1 missing") : tx(`Faltan ${-gap}`, `${-gap} missing`);
+    return gap === 1 ? tx("Sobra 1", "1 extra") : tx(`Sobran ${gap}`, `${gap} extra`);
+  };
+
+  return (
+    <div className="min-h-screen bg-landing-paper text-landing-ink">
+      <header className="sticky top-0 z-30 mx-auto flex max-w-xl items-center justify-between bg-landing-paper px-2 py-2">
+        <Button variant="ghost" size="icon" className="h-11 w-11" aria-label={tx("Volver a transferencias", "Back to transfers")} onClick={() => navigate("/transferencias")}>
+          <ArrowLeft className="!h-5 !w-5" aria-hidden="true" />
+        </Button>
+        <span className="font-semibold">{tx("Recepción", "Reception")}</span>
+        <AppThemeToggle />
       </header>
 
-      <main className="container max-w-xl mx-auto px-4 pt-4 space-y-4">
-        {/* Search / Scan Box */}
-        <div className="bg-card border border-border p-4 rounded-2xl shadow-sm space-y-3">
-          <Button
-            type="button"
-            onClick={() => setIsScannerOpen(true)}
-            className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm rounded-xl shadow-sm flex items-center justify-center gap-2.5 transition-colors"
-          >
-            <Camera className="w-5 h-5 animate-pulse" />
-            {t('recv.readyToScan')}
-          </Button>
-
-          <div className="relative flex items-center justify-center pt-1">
-            <div className="w-full border-t border-border" />
-            <span className="absolute bg-card px-2.5 text-[10px] uppercase tracking-wider font-bold text-muted-foreground">
-              {t('recv.orManual')}
-            </span>
-          </div>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              searchTransfer(inputCode);
-            }}
-            className="flex items-center gap-2 pt-1"
-          >
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Ej: TRF-20260921-1234..."
-                value={inputCode}
-                onChange={(e) => setInputCode(e.target.value)}
-                className="pl-9 font-mono uppercase bg-background text-xs sm:text-sm h-10 rounded-xl"
-              />
+      <main className="mx-auto flex min-h-[calc(100dvh-60px)] max-w-xl flex-col gap-6 px-5 pb-6 pt-3">
+        {!transfer ? (
+          <Rise className="flex flex-1 flex-col gap-7">
+            <div className="flex flex-col gap-3">
+              <h1 className="text-balance text-[42px] font-semibold leading-[1.02] tracking-[-0.05em]">{tx("Escaneá el remito", "Scan the waybill")}</h1>
+              <p className="text-[17px] text-landing-soft">{tx("Apuntá al QR o escribí el código del envío.", "Point at the QR code or type the shipment code.")}</p>
             </div>
-            <Button
-              type="submit"
-              disabled={isSearching}
-              className="bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold px-4 h-10 rounded-xl"
-            >
-              {isSearching ? t('ui.loading') : t('recv.search')}
+            <Button size="lg" onClick={() => setIsScannerOpen(true)}>
+              <Camera className="!h-5 !w-5" aria-hidden="true" />
+              {tx("Abrir la cámara", "Open the camera")}
             </Button>
-          </form>
-        </div>
-
-        {/* Transfer Header Card (If Loaded) */}
-        {transfer ? (
-          <div className="space-y-4">
-            {/* Route & Status Banner */}
-            <div className="bg-card border border-border rounded-2xl p-4 shadow-sm space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] uppercase font-mono text-muted-foreground">{t('nav.transfers')}</span>
-                  <h2 className="text-base font-bold font-mono text-foreground flex items-center gap-1.5">
-                    <Truck className="w-4 h-4 text-emerald-500 dark:text-emerald-400" /> {transfer.tracking_code}
-                  </h2>
-                </div>
-
-                <span
-                  className={`text-xs px-2.5 py-0.5 rounded-full font-semibold border ${
-                    receptionHasDifferences
-                      ? "bg-rose-500/10 text-rose-400 border-rose-500/20"
-                      : receptionComplete
-                      ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                      : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                  }`}
-                >
-                  {receptionHasDifferences
-                    ? t('trans.withDiffBadge')
-                    : receptionComplete
-                    ? t('trans.receivedBadge')
-                    : t('trans.inTransitBadge')}
-                </span>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                searchTransfer(inputCode);
+              }}
+              className="flex flex-col gap-2"
+            >
+              <Label htmlFor="codigo">{tx("Código del envío", "Shipment code")}</Label>
+              <div className="flex gap-2">
+                <Input id="codigo" placeholder="TRF-20261229-4821" value={inputCode} onChange={(e) => setInputCode(e.target.value)} autoCapitalize="characters" autoComplete="off" spellCheck={false} />
+                <Button type="submit" variant="outline" className="h-[46px]" disabled={isSearching}>
+                  {isSearching ? tx("Buscando", "Searching") : tx("Abrir", "Open")}
+                </Button>
               </div>
+            </form>
 
-              {/* Route */}
-              <div className="bg-background/60 p-3 rounded-xl border border-border/80 flex items-center justify-between text-xs">
-                <div>
-                  <span className="text-[10px] text-muted-foreground uppercase block">{t('recv.origin')}</span>
-                  <div className="font-semibold text-foreground flex items-center gap-1 mt-0.5">
-                    <MapPin className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> {transfer.origin_location_name}
-                  </div>
-                </div>
-                <div className="h-6 w-px bg-border mx-2" />
-                <div className="text-right">
-                  <span className="text-[10px] text-muted-foreground uppercase block">{t('recv.destination')}</span>
-                  <div className="font-semibold text-emerald-400 flex items-center justify-end gap-1 mt-0.5">
-                    <MapPin className="w-3.5 h-3.5 text-emerald-400" /> {transfer.destination_location_name}
-                  </div>
-                </div>
-              </div>
-
-              {transfer.transport_carrier && (
-                <div className="text-xs text-muted-foreground flex items-center justify-between">
-                  <span>{t('recv.carrier')} <strong>{transfer.transport_carrier}</strong></span>
-                  {transfer.transport_vehicle_plate && <span>{language === 'en' ? "Plate:" : "Patente:"} <strong>{transfer.transport_vehicle_plate}</strong></span>}
-                </div>
-              )}
-            </div>
-
-            {/* Completion Success View */}
-            {receptionComplete ? (
-              <div className={`${receptionHasDifferences ? "bg-rose-500/10 border-rose-500/30" : "bg-emerald-500/10 border-emerald-500/30"} border rounded-2xl p-6 text-center space-y-3`}>
-                <div className={`w-12 h-12 ${receptionHasDifferences ? "bg-rose-500/20 text-rose-400" : "bg-emerald-500/20 text-emerald-400"} rounded-full flex items-center justify-center mx-auto shadow-inner`}>
-                  {receptionHasDifferences
-                    ? <AlertTriangle className="w-7 h-7" />
-                    : <CheckCircle2 className="w-7 h-7" />}
-                </div>
-                <h3 className="text-lg font-bold text-foreground">
-                  {receptionHasDifferences
-                    ? t('recv.receptionSuccessWithDifferences')
-                    : t('recv.receptionSuccess')}
-                </h3>
-                <p className="text-xs text-muted-foreground max-w-xs mx-auto">
-                  {receptionHasDifferences
-                    ? t('recv.receptionDifferenceDescription')
-                    : language === 'en' ? "Physical stock has been credited to" : "El stock físico ha sido acreditado en"}{" "}
-                  <strong>{transfer.destination_location_name}</strong>
-                  {!receptionHasDifferences && (language === 'en' ? " and immutable audit trail was updated." : " y se actualizó la trazabilidad inmutable.")}
-                </p>
-                <div className="pt-2 flex flex-col sm:flex-row gap-2 justify-center">
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setTransfer(null);
-                      setInputCode("");
-                      setReceptionComplete(false);
-                      setReceptionHasDifferences(false);
-                    }}
-                    className="text-xs border-border"
-                  >
-                    {language === 'en' ? "Receive Another Transfer" : "Recibir Otra Transferencia"}
-                  </Button>
-                  <Button
-                    onClick={() => navigate("/transferencias")}
-                    className="text-xs bg-emerald-600 hover:bg-emerald-500 text-white"
-                  >
-                    {t('recv.backToTransfers')}
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              /* Active Reception Checklist */
-              <div className="space-y-3">
-                <div className="flex items-center justify-between px-1">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                    <Boxes className="w-4 h-4 text-emerald-400" /> {language === 'en' ? "Physical Count" : "Conteo Físico"} ({transfer.items?.length || 0} {language === 'en' ? "items" : "ítems"})
-                  </span>
-
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleSetAllConform}
-                    className="h-7 text-xs text-emerald-400 hover:text-emerald-300 gap-1 px-2"
-                  >
-                    <Check className="w-3.5 h-3.5" /> {language === 'en' ? "Receive All OK" : "Recibir Todo OK"}
-                  </Button>
-                </div>
-
-                {/* Items List for Mobile Counting */}
-                <div className="space-y-2.5">
-                  {transfer.items?.map((item) => {
-                    const currentReceived = receivedQuantities[item.item_id] ?? item.dispatched_qty;
-                    const isMismatch = currentReceived !== item.dispatched_qty;
-                    const hasExceptionLogged = exceptions.some((e) => e.itemId === item.item_id);
-
-                    return (
-                      <div
-                        key={item.id}
-                        className={`bg-card border rounded-2xl p-4 shadow-sm transition-all ${
-                          isMismatch ? "border-rose-500/40 bg-rose-500/5" : "border-border"
-                        }`}
+            {pendingTransfers.length > 0 && (
+              <section>
+                <h2 className="pb-3 text-[22px] font-semibold tracking-[-0.035em]">{tx("En camino", "On the way")}</h2>
+                <ul className="border-t border-landing-line">
+                  {pendingTransfers.map((pending) => (
+                    <li key={pending.id} className="border-b border-landing-line last:border-b-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setInputCode(pending.tracking_code);
+                          searchTransfer(pending.tracking_code);
+                        }}
+                        className="flex w-full items-center justify-between gap-3 py-4 text-left"
                       >
-                        <div className="flex items-start justify-between gap-2 mb-3">
-                          <div>
-                            <h4 className="font-semibold text-sm text-foreground">{item.item_name}</h4>
-                            <span className="text-[11px] text-muted-foreground uppercase">
-                              {language === 'en' ? "Type" : "Tipo"}: {item.item_type} · {language === 'en' ? "Unit" : "Unidad"}: {item.unit}
-                            </span>
-                          </div>
-
-                          <div className="text-right">
-                            <span className="text-[10px] text-muted-foreground uppercase block">
-                              {language === 'en' ? "Dispatched" : "Despachado"}
-                            </span>
-                            <span className="text-sm font-bold font-mono text-emerald-600 dark:text-emerald-400">
-                              {item.dispatched_qty} {item.unit}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Physical Counter Bar */}
-                        <div className="flex items-center justify-between pt-2 border-t border-border/80">
-                          <div className="flex items-center gap-1.5">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="icon"
-                              onClick={() => handleQtyChange(item.item_id, -1, item.dispatched_qty)}
-                              className="h-8 w-8 rounded-xl bg-background"
-                            >
-                              <Minus className="w-3.5 h-3.5" />
-                            </Button>
-
-                            <Input
-                              type="number"
-                              min="0"
-                              value={currentReceived}
-                              onChange={(e) => {
-                                const val = Math.max(0, parseInt(e.target.value) || 0);
-                                setReceivedQuantities((prev) => ({ ...prev, [item.item_id]: val }));
-                              }}
-                              className="w-16 h-8 text-center font-bold text-sm bg-background"
-                            />
-
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="icon"
-                              onClick={() => handleQtyChange(item.item_id, 1, item.dispatched_qty)}
-                              className="h-8 w-8 rounded-xl bg-background"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                            </Button>
-                          </div>
-
-                          <Button
-                            type="button"
-                            variant={isMismatch ? "destructive" : "ghost"}
-                            size="sm"
-                            onClick={() => openIncidentModal(item)}
-                            className={`h-8 text-xs gap-1 ${
-                              !isMismatch ? "text-muted-foreground hover:text-rose-400" : ""
-                            }`}
-                          >
-                            <AlertTriangle className="w-3.5 h-3.5" />
-                            {hasExceptionLogged 
-                              ? (language === 'en' ? "Edit Discrepancy" : "Editar Discrepancia") 
-                              : isMismatch 
-                              ? (language === 'en' ? "Report Difference" : "Reportar Diferencia") 
-                              : (language === 'en' ? "Incident" : "Incidencia")}
-                          </Button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Confirm Reception CTA */}
-                <div className="pt-4">
-                  <Button
-                    onClick={handleConfirmReception}
-                    disabled={isSubmitting}
-                    className="w-full h-12 text-base font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg rounded-xl gap-2"
-                  >
-                    <CheckCircle2 className="w-5 h-5" />
-                    {isSubmitting
-                      ? (language === 'en' ? "Processing reception..." : "Procesando recepción...")
-                      : exceptions.length > 0 || hasQuantityDifferences(transfer.items, receivedQuantities)
-                      ? (language === 'en' ? "Confirm Reception with Differences" : "Confirmar Recepción con Diferencias")
-                      : (language === 'en' ? "Confirm Reception Compliant (100% OK)" : "Confirmar Recepción Conforme (100% OK)")}
-                  </Button>
-                </div>
-              </div>
+                        <TwoLines
+                          title={tx(`${pending.origin_location_name} a ${pending.destination_location_name}`, `${pending.origin_location_name} to ${pending.destination_location_name}`)}
+                          sub={pending.tracking_code}
+                          className="text-[17px]"
+                        />
+                        <ArrowRight className="h-[18px] w-[18px] shrink-0 text-landing-muted" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
-          </div>
+          </Rise>
+        ) : receptionComplete ? (
+          <Rise className="flex flex-1 flex-col justify-between gap-8">
+            <div className="flex flex-col gap-4">
+              <Status kind={receptionHasDifferences ? "warn" : "ok"} className="text-[17px]">
+                {receptionHasDifferences ? tx("Recibida con diferencias", "Received with differences") : tx("Recepción conforme", "Received in full")}
+              </Status>
+              <h1 className="text-balance text-[48px] font-semibold leading-[1.02] tracking-[-0.05em]">
+                {receivedUnits === 1 ? tx("Ingresó 1 unidad", "1 unit received") : tx(`Ingresaron ${receivedUnits} unidades`, `${receivedUnits} units received`)}
+              </h1>
+              <p className="text-[17px] text-landing-soft">
+                {receptionHasDifferences
+                  ? tx(`El stock de ${transfer.destination_location_name} se actualizó y la diferencia quedó anotada para revisar.`, `Stock at ${transfer.destination_location_name} is updated and the difference was logged for review.`)
+                  : tx(`El stock de ${transfer.destination_location_name} ya está actualizado.`, `Stock at ${transfer.destination_location_name} is up to date.`)}
+              </p>
+            </div>
+            <div className="flex flex-col gap-2.5">
+              <Button size="lg" onClick={() => navigate("/transferencias")}>{tx("Ver transferencias", "View transfers")}</Button>
+              <Button variant="outline" onClick={startOver}>{tx("Recibir otro envío", "Receive another shipment")}</Button>
+            </div>
+          </Rise>
         ) : (
-          /* Empty Search State / Pending Transfers List */
-          <div className="space-y-4 pt-2">
-            <div className="bg-card border border-border rounded-2xl p-6 text-center space-y-2">
-              <QrCode className="w-10 h-10 text-emerald-400 mx-auto" />
-              <h3 className="font-bold text-base">
-                {language === 'en' ? "Scan or Enter Waybill" : "Escanear o Ingresar Remito"}
-              </h3>
-              <p className="text-xs text-muted-foreground max-w-xs mx-auto">
-                {language === 'en' 
-                  ? "Point your phone camera at the physical waybill QR code or enter TRF code above." 
-                  : "Apunta con la cámara de tu teléfono al código QR del remito físico o ingresa el código TRF arriba."}
+          <Rise className="flex flex-1 flex-col gap-5">
+            <div className="flex flex-col gap-2.5">
+              <h1 className="text-balance text-[42px] font-semibold leading-[1.02] tracking-[-0.05em]">{tx("Contá lo que llegó", "Count what arrived")}</h1>
+              <p className="text-[15px] text-landing-muted">
+                {[transfer.tracking_code, transfer.remito_number && tx(`remito ${transfer.remito_number}`, `waybill ${transfer.remito_number}`), transfer.transport_carrier, transfer.transport_vehicle_plate].filter(Boolean).join(", ")}
               </p>
             </div>
 
-            {pendingTransfers.length > 0 && (
-              <div className="space-y-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground px-1 block">
-                  {language === 'en' ? "Pending In-Transit Transfers" : "Transferencias en Tránsito Pendientes"} ({pendingTransfers.length})
-                </span>
-
-                <div className="space-y-2">
-                  {pendingTransfers.map((t) => (
-                    <div
-                      key={t.id}
-                      onClick={() => {
-                        setInputCode(t.tracking_code);
-                        searchTransfer(t.tracking_code);
-                      }}
-                      className="bg-card border border-border rounded-xl p-3.5 shadow-sm hover:border-emerald-500/40 cursor-pointer flex items-center justify-between"
-                    >
-                      <div>
-                        <span className="font-mono font-bold text-xs text-foreground block">{t.tracking_code}</span>
-                        <div className="text-[11px] text-muted-foreground mt-0.5">
-                          {t.origin_location_name} $\rightarrow$ <strong className="text-emerald-400">{t.destination_location_name}</strong>
-                        </div>
-                      </div>
-                      <Button size="sm" variant="ghost" className="text-xs text-emerald-400">
-                        Recibir $\rightarrow$
-                      </Button>
-                    </div>
-                  ))}
-                </div>
+            <div className="flex flex-col gap-3.5 rounded-[22px] bg-landing-stage p-5">
+              <div aria-hidden="true" className="flex items-center gap-2.5">
+                <span className="h-3 w-3 rounded-full bg-landing-ink" />
+                <motion.span className="h-0.5 flex-1 origin-left bg-landing-ink" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 1, ease: EASE_OUT }} />
+                <span className="grid h-[34px] w-[34px] place-items-center rounded-[11px] bg-landing-ink text-landing-paper"><Truck className="h-[17px] w-[17px]" /></span>
               </div>
-            )}
-          </div>
+              <div className="flex justify-between gap-4 font-medium">
+                <span>{transfer.origin_location_name}</span>
+                <span className="text-right">{transfer.destination_location_name}</span>
+              </div>
+            </div>
+
+            <ul>
+              {transfer.items?.map((item) => {
+                const received = receivedQuantities[item.item_id] ?? item.dispatched_qty;
+                const logged = exceptions.find((e) => e.itemId === item.item_id);
+                const matches = received === item.dispatched_qty;
+                return (
+                  <li key={item.id} className="flex flex-col gap-3 border-t border-landing-line py-[18px]">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <h2 className="text-lg font-semibold tracking-[-0.025em]">{item.item_name}</h2>
+                      <span className="shrink-0 text-sm text-landing-muted">{tx(`Salieron ${item.dispatched_qty}`, `${item.dispatched_qty} sent`)}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <Stepper large label={tx(`Llegaron, ${item.item_name}`, `Received, ${item.item_name}`)} value={received} onChange={(value) => setReceivedQuantities((prev) => ({ ...prev, [item.item_id]: value }))} />
+                      <span aria-live="polite" className={cn("text-right text-[15px] font-medium", matches && !logged ? "text-landing-green" : "text-landing-warn")}>
+                        {matches && logged ? tx("Con novedad", "Issue logged") : missing(item.dispatched_qty, received)}
+                      </span>
+                    </div>
+                    <button type="button" onClick={() => openIncidentModal(item)} className="min-h-11 self-start text-[15px] underline underline-offset-4">
+                      {logged ? tx("Editar lo anotado", "Edit the note") : tx("Reportar daño o diferencia", "Report damage or a difference")}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div className="mt-auto flex flex-col gap-2.5 pt-2">
+              {withDifferences ? (
+                <Button variant="outline" onClick={handleSetAllConform}>{tx("Llegó todo, volver a lo despachado", "Everything arrived, reset counts")}</Button>
+              ) : (
+                <Button variant="outline" onClick={() => setIsScannerOpen(true)}><Camera aria-hidden="true" />{tx("Escanear otro remito", "Scan another waybill")}</Button>
+              )}
+              <Button size="lg" onClick={handleConfirmReception} disabled={isSubmitting}>
+                {isSubmitting ? tx("Guardando", "Saving") : withDifferences ? tx("Confirmar con diferencias", "Confirm with differences") : tx("Confirmar recepción", "Confirm reception")}
+              </Button>
+            </div>
+          </Rise>
         )}
       </main>
 
-      {/* Incident / Discrepancy Modal */}
       <Dialog open={isIncidentModalOpen} onOpenChange={setIsIncidentModalOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-[520px]">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-rose-400">
-              <AlertTriangle className="w-5 h-5" />
-              Reportar Discrepancia o Daño
-            </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              Indica las novedades u observaciones detectadas durante la recepción en campo.
+            <DialogTitle>{tx("¿Qué pasó?", "What happened?")}</DialogTitle>
+            <DialogDescription>
+              {selectedIncidentItem && tx(`${selectedIncidentItem.item_name}, salieron ${selectedIncidentItem.dispatched_qty}`, `${selectedIncidentItem.item_name}, ${selectedIncidentItem.dispatched_qty} sent`)}
             </DialogDescription>
           </DialogHeader>
 
           {selectedIncidentItem && (
-            <div className="space-y-4 py-2">
-              <div className="bg-background/80 p-3 rounded-xl border border-border text-xs">
-                <span className="text-muted-foreground block">Producto:</span>
-                <strong className="text-foreground text-sm">{selectedIncidentItem.item_name}</strong>
-                <div className="mt-1 text-muted-foreground">
-                  Cantidad declarada en remito: <strong>{selectedIncidentItem.dispatched_qty} {selectedIncidentItem.unit}</strong>
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="inc-type" className="text-xs font-semibold">Tipo de Incidencia *</Label>
+            <div className="flex flex-col gap-5">
+              <Field label={tx("Tipo de diferencia", "Type of difference")} htmlFor="inc-type">
                 <Select value={incidentType} onValueChange={(v: ExceptionType) => setIncidentType(v)}>
-                  <SelectTrigger id="inc-type">
-                    <SelectValue />
-                  </SelectTrigger>
+                  <SelectTrigger id="inc-type"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="faltante">Faltante de mercadería (Llegó menos)</SelectItem>
-                    <SelectItem value="sobrante">Sobrante de mercadería (Llegó de más)</SelectItem>
-                    <SelectItem value="dano">Material dañado / roto durante el transporte</SelectItem>
-                    <SelectItem value="producto_incorrecto">Producto incorrecto / no corresponde al remito</SelectItem>
+                    <SelectItem value="faltante">{tx("Llegó de menos", "Fewer than sent")}</SelectItem>
+                    <SelectItem value="sobrante">{tx("Llegó de más", "More than sent")}</SelectItem>
+                    <SelectItem value="dano">{tx("Material dañado", "Damaged material")}</SelectItem>
+                    <SelectItem value="producto_incorrecto">{tx("Producto incorrecto", "Wrong product")}</SelectItem>
                   </SelectContent>
                 </Select>
+              </Field>
+
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-3">
+                  <span>{tx("Llegaron", "Received")}</span>
+                  <Stepper large label={tx("Cantidad recibida", "Quantity received")} value={incidentActualQty} onChange={setIncidentActualQty} />
+                </div>
+                <span aria-live="polite" className={cn("text-[15px] font-medium", incidentActualQty === selectedIncidentItem.dispatched_qty ? "text-landing-green" : "text-landing-warn")}>
+                  {missing(selectedIncidentItem.dispatched_qty, incidentActualQty)}
+                </span>
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="inc-qty" className="text-xs font-semibold">Cantidad Real Recibida en Mano *</Label>
-                <Input
-                  id="inc-qty"
-                  type="number"
-                  min="0"
-                  value={incidentActualQty}
-                  onChange={(e) => setIncidentActualQty(Math.max(0, parseInt(e.target.value) || 0))}
-                  className="font-bold text-center"
-                />
-              </div>
+              <Field label={tx("Detalle", "Details")} htmlFor="inc-notes">
+                <Textarea id="inc-notes" rows={3} placeholder={tx("Ej: la caja vino abierta", "E.g. the box was open")} value={incidentNotes} onChange={(e) => setIncidentNotes(e.target.value)} />
+              </Field>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="inc-notes" className="text-xs font-semibold">Observación / Detalle de la Discrepancia</Label>
-                <Textarea
-                  id="inc-notes"
-                  placeholder="Ej: La caja vino abierta y faltan 2 pares de botas..."
-                  value={incidentNotes}
-                  onChange={(e) => setIncidentNotes(e.target.value)}
-                  rows={3}
-                  className="text-xs"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="inc-photo" className="flex items-center gap-1.5 text-xs font-semibold">
-                  <ImagePlus className="h-3.5 w-3.5 text-rose-400" />
-                  Foto de evidencia (opcional)
-                </Label>
-                <Input
-                  id="inc-photo"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  capture="environment"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    if (!file) return;
-                    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-                      toast.error("La imagen debe ser JPG, PNG o WebP.");
-                      event.target.value = "";
-                      return;
-                    }
-                    if (file.size > 5 * 1024 * 1024) {
-                      toast.error("La imagen debe pesar menos de 5 MB.");
-                      event.target.value = "";
-                      return;
-                    }
-                    setIncidentPhoto(file);
-                  }}
-                  className="text-xs file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-xs file:font-medium"
-                />
-                <p className="text-[11px] text-muted-foreground">
-                  JPG, PNG o WebP; máximo 5 MB.
-                </p>
-                {incidentPhotoPreview && (
-                  <div className="flex items-start gap-3 rounded-xl border border-border bg-background/80 p-2">
-                    <img
-                      src={incidentPhotoPreview}
-                      alt="Vista previa de evidencia"
-                      className="h-20 w-20 rounded-lg object-cover"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-medium">{incidentPhoto?.name}</p>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setIncidentPhoto(null)}
-                        className="mt-1 h-7 gap-1 px-2 text-xs text-rose-400"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                        Quitar foto
-                      </Button>
-                    </div>
+              {incidentPhotoPreview ? (
+                <div className="flex items-center gap-4">
+                  <img src={incidentPhotoPreview} alt={tx("Foto de la diferencia", "Photo of the difference")} className="h-24 w-24 rounded-2xl object-cover" />
+                  <div className="flex min-w-0 flex-col items-start gap-1">
+                    <p className="max-w-full truncate text-[15px]">{incidentPhoto?.name}</p>
+                    <Button type="button" variant="outline" size="sm" onClick={() => setIncidentPhoto(null)}>{tx("Quitar foto", "Remove photo")}</Button>
                   </div>
-                )}
-              </div>
+                </div>
+              ) : (
+                <label className="flex min-h-[88px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-landing-edge bg-landing-stage p-4 focus-within:outline focus-within:outline-2 focus-within:outline-landing-ink">
+                  <ImagePlus className="h-[22px] w-[22px]" aria-hidden="true" />
+                  <span className="text-[15px] font-medium">{tx("Sacar una foto", "Take a photo")}</span>
+                  <span className="text-[13px] text-landing-muted">{tx("Opcional, hasta 5 MB", "Optional, up to 5 MB")}</span>
+                  <input
+                    type="file"
+                    className="sr-only"
+                    accept="image/jpeg,image/png,image/webp"
+                    capture="environment"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (!file) return;
+                      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+                        toast.error(tx("La imagen tiene que ser JPG, PNG o WebP.", "The image must be JPG, PNG or WebP."));
+                        event.target.value = "";
+                        return;
+                      }
+                      if (file.size > 5 * 1024 * 1024) {
+                        toast.error(tx("La imagen tiene que pesar menos de 5 MB.", "The image must be under 5 MB."));
+                        event.target.value = "";
+                        return;
+                      }
+                      setIncidentPhoto(file);
+                    }}
+                  />
+                </label>
+              )}
 
-              <DialogFooter className="pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setIsIncidentModalOpen(false)}
-                >
-                  Cancelar
-                </Button>
-                <Button
-                  type="button"
-                  onClick={handleSaveIncident}
-                  className="bg-rose-600 hover:bg-rose-500 text-white font-semibold"
-                >
-                  Guardar Incidencia
-                </Button>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setIsIncidentModalOpen(false)}>{tx("Cancelar", "Cancel")}</Button>
+                <Button type="button" onClick={handleSaveIncident}>{tx("Guardar diferencia", "Save difference")}</Button>
               </DialogFooter>
             </div>
           )}
         </DialogContent>
       </Dialog>
 
-      {/* Real-time Camera QR Scanner Dialog */}
       <QRCameraScanner
         open={isScannerOpen}
         onOpenChange={setIsScannerOpen}
         onScanSuccess={(scannedCode) => {
           setInputCode(scannedCode);
-          toast.success(`Código escaneado: ${scannedCode}`);
           searchTransfer(scannedCode);
         }}
       />

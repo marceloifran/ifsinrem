@@ -1,24 +1,18 @@
 import { useState } from "react";
+import { toast } from "sonner";
+import { useRoleLabel, useTx } from "@/components/app/kit";
+import { RoleChoice } from "@/components/RoleChoice";
 import { Button } from "@/components/ui/button";
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
 } from "@/components/ui/dialog";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
-import { updateUserRole, AppRole, roleLabels } from "@/services/userService";
 import { useAuth } from "@/contexts/AuthContext";
-import { toast } from "sonner";
-import { Loader2, Shield, Eye, Crown, ShieldCheck } from "lucide-react";
+import { updateUserRole, roleLabels, type AppRole } from "@/services/userService";
 
 interface RoleSelectorProps {
     userId: string;
@@ -28,6 +22,8 @@ interface RoleSelectorProps {
 }
 
 const RoleSelector = ({ userId, userName, currentRole, onRoleChanged }: RoleSelectorProps) => {
+    const tx = useTx();
+    const roleLabel = useRoleLabel();
     const { user } = useAuth();
     const [isOpen, setIsOpen] = useState(false);
     const [selectedRole, setSelectedRole] = useState<AppRole>(currentRole);
@@ -54,94 +50,36 @@ const RoleSelector = ({ userId, userName, currentRole, onRoleChanged }: RoleSele
         }
     };
 
-    return (
-        <>
-            <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                    setSelectedRole(currentRole);
-                    setIsOpen(true);
-                }}
-            >
-                Cambiar rol
+  return (
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => {
+          setSelectedRole(currentRole);
+          setIsOpen(true);
+        }}
+      >
+        {tx("Cambiar rol", "Change role")}
+      </Button>
+
+      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <DialogContent className="max-w-[520px]">
+          <DialogHeader>
+            <DialogTitle>{tx(`Cambiar el rol de ${userName}`, `Change ${userName}'s role`)}</DialogTitle>
+            <DialogDescription>{tx(`Hoy es ${roleLabel(currentRole).toLowerCase()}.`, `Currently ${roleLabel(currentRole).toLowerCase()}.`)}</DialogDescription>
+          </DialogHeader>
+          <RoleChoice value={selectedRole} onChange={setSelectedRole} includeOwner={(currentRole as string) === "owner"} label={tx("Rol nuevo", "New role")} />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsOpen(false)} disabled={isUpdating}>{tx("Cancelar", "Cancel")}</Button>
+            <Button onClick={handleConfirm} disabled={isUpdating || selectedRole === currentRole}>
+              {isUpdating ? tx("Guardando...", "Saving...") : tx("Guardar rol", "Save role")}
             </Button>
-
-            <Dialog open={isOpen} onOpenChange={setIsOpen}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Cambiar rol de usuario</DialogTitle>
-                        <DialogDescription>
-                            Cambiar el rol de <strong>{userName}</strong>
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    <div className="py-4">
-                        <label className="text-sm font-medium mb-2 block">Nuevo rol</label>
-                        <Select
-                            value={selectedRole}
-                            onValueChange={(value: AppRole) => setSelectedRole(value)}
-                        >
-                            <SelectTrigger>
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {(currentRole as string) === 'owner' && (
-                                    <SelectItem value="owner">
-                                        <div className="flex items-center gap-2">
-                                            <Crown className="w-4 h-4 text-amber-500" />
-                                            {roleLabels.owner}
-                                        </div>
-                                    </SelectItem>
-                                )}
-                                <SelectItem value="admin">
-                                    <div className="flex items-center gap-2">
-                                        <Shield className="w-4 h-4 text-blue-600" />
-                                        {roleLabels.admin}
-                                    </div>
-                                </SelectItem>
-                                <SelectItem value="responsable">
-                                    <div className="flex items-center gap-2">
-                                        <ShieldCheck className="w-4 h-4 text-purple-600" />
-                                        {roleLabels.responsable}
-                                    </div>
-                                </SelectItem>
-                                <SelectItem value="operativo">
-                                    <div className="flex items-center gap-2">
-                                        <Eye className="w-4 h-4 text-emerald-600" />
-                                        {roleLabels.operativo}
-                                    </div>
-                                </SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-
-                    <DialogFooter>
-                        <Button
-                            variant="outline"
-                            onClick={() => setIsOpen(false)}
-                            disabled={isUpdating}
-                        >
-                            Cancelar
-                        </Button>
-                        <Button
-                            onClick={handleConfirm}
-                            disabled={isUpdating || selectedRole === currentRole}
-                        >
-                            {isUpdating ? (
-                                <>
-                                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                                    Actualizando...
-                                </>
-                            ) : (
-                                'Confirmar'
-                            )}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-        </>
-    );
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
 };
 
 export default RoleSelector;

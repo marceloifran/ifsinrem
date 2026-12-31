@@ -6,8 +6,8 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { inkButton, useTx } from "@/components/app/kit";
 import { Button } from "@/components/ui/button";
-import { RotateCcw, Check, FileSignature, ShieldCheck, X } from "lucide-react";
 
 interface SignaturePadProps {
   open?: boolean;
@@ -16,7 +16,13 @@ interface SignaturePadProps {
   onSave: (signatureDataUrl: string) => void;
   onCancel?: () => void;
   title?: string;
+  item?: string;
+  quantity?: number;
 }
+
+/** En el celular ocupa toda la pantalla; en escritorio, una columna angosta. */
+export const signatureDialog =
+  "max-w-[440px] gap-0 bg-landing-ground p-0 sm:p-0 [&>button]:text-[#F0F3F1] [&>button]:hover:bg-[#1D221F] max-sm:h-[100dvh] max-sm:max-h-none max-sm:w-full max-sm:rounded-none max-sm:border-0";
 
 export function SignaturePad({
   open,
@@ -24,8 +30,11 @@ export function SignaturePad({
   employeeName,
   onSave,
   onCancel,
-  title = "Firma Electrónica en Obra (Res. SRT N° 299/2011)",
+  title,
+  item,
+  quantity,
 }: SignaturePadProps) {
+  const tx = useTx();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [hasDrawn, setHasDrawn] = useState(false);
@@ -139,95 +148,63 @@ export function SignaturePad({
   };
 
   const padContent = (
-    <div className="flex flex-col gap-4 p-6 w-full bg-card text-foreground">
-      <DialogHeader className="text-left space-y-1">
-        <DialogTitle className="text-base font-bold tracking-tight text-foreground flex items-center gap-2">
-          <FileSignature className="w-5 h-5 text-emerald-500 shrink-0" />
-          {title}
-        </DialogTitle>
-        <DialogDescription className="text-xs text-muted-foreground">
-          {employeeName ? (
-            <>Constancia de entrega y recepción legal para <strong className="text-foreground">{employeeName}</strong>.</>
-          ) : (
-            "Firme con el dedo o puntero táctil dentro del recuadro para certificar la entrega."
-          )}
+    <div className="flex h-full w-full flex-col gap-6 bg-landing-ground p-5 pt-6 text-[#F0F3F1] sm:p-7">
+      <DialogHeader>
+        <span className="text-[15px] text-[#B4BAB7]">{title ?? tx("Entrega de EPP", "PPE delivery")}</span>
+        <DialogTitle className="text-[38px] sm:text-[42px]">{employeeName || tx("Firma del trabajador", "Worker's signature")}</DialogTitle>
+        <DialogDescription className="sr-only">
+          {tx("Espacio para firmar la entrega con el dedo o el mouse.", "Space to sign the delivery with a finger or the mouse.")}
         </DialogDescription>
       </DialogHeader>
 
-      {/* Signature Canvas Area - High Contrast Paper Sheet */}
-      <div className="relative border-2 border-emerald-500/40 bg-white rounded-2xl overflow-hidden h-52 shadow-md ring-4 ring-emerald-500/10">
-        {/* Guide Line */}
-        <div className="absolute inset-0 pointer-events-none flex flex-col justify-end pb-4 select-none">
-          <div className="w-[85%] mx-auto border-b-2 border-dashed border-slate-300 h-0 mb-3" />
-          <div className="text-[10px] text-slate-500 text-center font-mono tracking-widest uppercase font-bold">
-            Espacio para Firma Manuscrita en Obra
-          </div>
+      {item && (
+        <div className="flex justify-between gap-4 border-y border-[#2B302E] py-4 text-[17px]">
+          <span>{item}</span>
+          {quantity !== undefined && <span className="tabular-nums">{quantity}</span>}
         </div>
+      )}
 
-        <canvas
-          ref={canvasRef}
-          onMouseDown={startDrawing}
-          onMouseMove={draw}
-          onMouseUp={stopDrawing}
-          onMouseLeave={stopDrawing}
-          onTouchStart={startDrawing}
-          onTouchMove={draw}
-          onTouchEnd={stopDrawing}
-          className="relative w-full h-full cursor-crosshair touch-none z-10 bg-white"
-        />
+      <div className="mt-auto rounded-[22px] bg-white p-[18px] pb-2 text-[#101312]">
+        <div className="h-[min(38dvh,280px)] border-b border-dashed border-[#C6CBC8]">
+          <canvas
+            ref={canvasRef}
+            aria-label={tx("Espacio para firmar", "Signature area")}
+            onMouseDown={startDrawing}
+            onMouseMove={draw}
+            onMouseUp={stopDrawing}
+            onMouseLeave={stopDrawing}
+            onTouchStart={startDrawing}
+            onTouchMove={draw}
+            onTouchEnd={stopDrawing}
+            className="h-full w-full cursor-crosshair touch-none"
+          />
+        </div>
+        <div className="flex min-h-11 items-center justify-between pt-1.5">
+          <span className="text-sm text-[#5E6562]">{tx("Firmá con el dedo", "Sign with your finger")}</span>
+          <button type="button" onClick={clearCanvas} disabled={!hasDrawn} className="min-h-11 px-1 text-[15px] font-medium disabled:opacity-40">
+            {tx("Borrar", "Clear")}
+          </button>
+        </div>
       </div>
 
-      {/* Legal Hash Badge */}
-      <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl px-3 py-2 flex items-center justify-between text-[11px] text-emerald-600 dark:text-emerald-400">
-        <span className="flex items-center gap-1.5 font-medium">
-          <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-          Sellado criptográfico y Hash SHA-256
-        </span>
-        <span className="font-mono text-[10px] opacity-75">Res. SRT 299/11</span>
-      </div>
-
-      {/* Buttons Toolbar */}
-      <div className="flex items-center gap-3 pt-1">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={clearCanvas}
-          className="flex-1 gap-1.5 border-border text-xs h-10 rounded-xl font-semibold hover:bg-accent"
-        >
-          <RotateCcw className="w-3.5 h-3.5 text-muted-foreground" /> Limpiar
+      <div className="flex flex-col gap-1">
+        <Button type="button" size="lg" onClick={handleSave} disabled={!hasDrawn} className={inkButton}>
+          {tx("Confirmar entrega", "Confirm delivery")}
         </Button>
-
-        <Button
-          type="button"
-          onClick={handleSave}
-          disabled={!hasDrawn}
-          className="flex-1 gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs h-10 rounded-xl font-bold border-0 shadow-sm disabled:opacity-50"
-        >
-          <Check className="w-4 h-4" /> Confirmar Firma
+        <Button type="button" variant="ghost" onClick={handleClose} className="hover:bg-[#1D221F] hover:text-[#F0F3F1]">
+          {tx("Cancelar", "Cancel")}
         </Button>
       </div>
-
-      <button
-        type="button"
-        onClick={handleClose}
-        className="text-xs text-muted-foreground hover:text-foreground text-center font-medium mt-0.5 transition-colors"
-      >
-        Cancelar
-      </button>
     </div>
   );
 
-  // If used as a Dialog Modal
   if (open !== undefined) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-md p-0 overflow-hidden rounded-2xl bg-card border-border shadow-2xl">
-          {padContent}
-        </DialogContent>
+        <DialogContent className={signatureDialog}>{padContent}</DialogContent>
       </Dialog>
     );
   }
 
-  // If used standalone inline
   return padContent;
 }

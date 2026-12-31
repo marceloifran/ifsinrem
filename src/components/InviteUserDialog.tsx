@@ -1,33 +1,26 @@
 import { useState } from "react";
+import { Plus } from "lucide-react";
+import { toast } from "sonner";
+import { Field, useTx } from "@/components/app/kit";
+import { RoleChoice } from "@/components/RoleChoice";
 import { Button } from "@/components/ui/button";
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
-import { AppRole, roleLabels, inviteUser } from "@/services/userService";
-import { toast } from "sonner";
-import { Loader2, MailPlus, Send } from "lucide-react";
-import { useLanguage } from "@/contexts/LanguageContext";
+import { inviteUser, type AppRole } from "@/services/userService";
 
 interface InviteUserDialogProps {
     onUserInvited: () => void;
 }
 
 const InviteUserDialog = ({ onUserInvited }: InviteUserDialogProps) => {
-    const { language } = useLanguage();
+    const tx = useTx();
     const [isOpen, setIsOpen] = useState(false);
     const [email, setEmail] = useState("");
     const [name, setName] = useState("");
@@ -75,106 +68,38 @@ const InviteUserDialog = ({ onUserInvited }: InviteUserDialogProps) => {
         }
     };
 
-    return (
-        <>
-            <Button onClick={() => setIsOpen(true)} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold w-full sm:w-auto shrink-0">
-                <MailPlus className="w-4 h-4 shrink-0" />
-                <span className="whitespace-nowrap">{language === 'en' ? "Invite User" : "Invitar Usuario"}</span>
-            </Button>
+  return (
+    <>
+      <Button onClick={() => setIsOpen(true)}>
+        <Plus aria-hidden="true" />
+        {tx("Invitar usuario", "Invite user")}
+      </Button>
 
-            <Dialog open={isOpen} onOpenChange={(open) => { setIsOpen(open); if (!open) resetForm(); }}>
-                <DialogContent className="max-w-md">
-                    <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2">
-                            <MailPlus className="w-5 h-5 text-emerald-600" />
-                            {language === 'en' ? "Invite User to Team" : "Invitar Usuario al Equipo"}
-                        </DialogTitle>
-                        <DialogDescription>
-                            {language === 'en' ? "Register a pending invitation. The user can sign up from the login screen using that email." : "Se registra una invitación pendiente. El usuario podrá crear su cuenta desde la pantalla de acceso con ese correo."}
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    <form onSubmit={handleInvite}>
-                        <div className="space-y-4 py-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="invite-email">{language === 'en' ? "Email Address (Required)" : "Correo Electrónico (Obligatorio)"}</Label>
-                                <Input
-                                    id="invite-email"
-                                    type="email"
-                                    placeholder="usuario@empresa.com"
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    required
-                                    autoFocus
-                                />
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="invite-role">{language === 'en' ? "Assigned Role" : "Rol asignado"}</Label>
-                                <Select
-                                    value={role}
-                                    onValueChange={(value: string) => setRole(value as AppRole)}
-                                >
-                                    <SelectTrigger id="invite-role">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="admin">
-                                            🛡️ {language === 'en' ? "Administrator (Company control and members)" : `${roleLabels.admin} (Control de la empresa y miembros)`}
-                                        </SelectItem>
-                                        <SelectItem value="responsable">
-                                            📋 {language === 'en' ? "Supervisor (Operational management of personnel & inventory)" : `${roleLabels.responsable} (Gestión operativa de personal e inventario)`}
-                                        </SelectItem>
-                                        <SelectItem value="operativo">
-                                            👤 {language === 'en' ? "Operator (Queries and operational signatures)" : `${roleLabels.operativo} (Consulta y firmas operativas)`}
-                                        </SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="invite-name">{language === 'en' ? "Name or Reference (Optional)" : "Nombre o Referencia (Opcional)"}</Label>
-                                <Input
-                                    id="invite-name"
-                                    type="text"
-                                    placeholder={language === 'en' ? "e.g. John Doe" : "Ej. Juan Pérez"}
-                                    value={name}
-                                    onChange={(e) => setName(e.target.value)}
-                                />
-                                <p className="text-[11px] text-muted-foreground">
-                                    {language === 'en' ? "The guest will complete their name and password when signing up with this email." : "El invitado completará su nombre y contraseña al registrarse con este correo."}
-                                </p>
-                            </div>
-                        </div>
-
-                        <DialogFooter className="gap-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => { setIsOpen(false); resetForm(); }}
-                                disabled={isSending}
-                            >
-                                {language === 'en' ? "Cancel" : "Cancelar"}
-                            </Button>
-                            <Button type="submit" disabled={isSending} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white">
-                                {isSending ? (
-                                    <>
-                                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                                        {language === 'en' ? "Creating invitation..." : "Creando invitación..."}
-                                    </>
-                                ) : (
-                                    <>
-                                        <Send className="w-4 h-4" />
-                                        {language === 'en' ? "Create Invitation" : "Crear Invitación"}
-                                    </>
-                                )}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
-        </>
-    );
+      <Dialog open={isOpen} onOpenChange={(open) => { setIsOpen(open); if (!open) resetForm(); }}>
+        <DialogContent className="max-w-[580px]">
+          <form onSubmit={handleInvite} className="flex flex-col gap-6">
+            <DialogHeader>
+              <DialogTitle>{tx("Invitar usuario", "Invite user")}</DialogTitle>
+              <DialogDescription>
+                {tx("Crea su contraseña al registrarse con ese email.", "They create their password when signing up with that email.")}
+              </DialogDescription>
+            </DialogHeader>
+            <Field label="Email" htmlFor="invite-email">
+              <Input id="invite-email" type="email" placeholder={tx("usuario@empresa.com", "user@company.com")} value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
+            </Field>
+            <RoleChoice value={role as AppRole} onChange={setRole} label={tx("Rol", "Role")} />
+            <Field label={tx("Nombre o referencia (opcional)", "Name or reference (optional)")} htmlFor="invite-name">
+              <Input id="invite-name" placeholder={tx("Ej: Juan Pérez", "e.g. John Doe")} value={name} onChange={(e) => setName(e.target.value)} />
+            </Field>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => { setIsOpen(false); resetForm(); }} disabled={isSending}>{tx("Cancelar", "Cancel")}</Button>
+              <Button type="submit" disabled={isSending}>{isSending ? tx("Creando...", "Creating...") : tx("Crear invitación", "Create invitation")}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
 };
 
 export default InviteUserDialog;

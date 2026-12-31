@@ -3,128 +3,140 @@
 @tailwind utilities;
 
 @layer base {
+  /* Un solo sistema de color para la landing y la app: neutros en los dos modos.
+     El verde queda reservado para lo firmado o confirmado; el naranja, para lo que falta o no coincide. */
   :root {
-    --background: 0 0% 100%;
-    --foreground: 160 25% 10%;
-
+    --background: 60 11% 98%;
+    --foreground: 160 9% 7%;
     --card: 0 0% 100%;
-    --card-foreground: 160 25% 10%;
-
+    --card-foreground: 160 9% 7%;
     --popover: 0 0% 100%;
-    --popover-foreground: 160 25% 10%;
-
-    --primary: 152 76% 36%;
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 160 20% 96%;
-    --secondary-foreground: 160 25% 15%;
-
-    --muted: 160 12% 95%;
-    --muted-foreground: 160 10% 42%;
-
-    --accent: 152 35% 94%;
-    --accent-foreground: 152 70% 22%;
-
-    --destructive: 0 72% 51%;
+    --popover-foreground: 160 9% 7%;
+    --primary: 160 9% 7%;
+    --primary-foreground: 60 11% 98%;
+    --secondary: 120 5% 92%;
+    --secondary-foreground: 160 9% 7%;
+    --muted: 120 4% 95%;
+    --muted-foreground: 154 4% 38%;
+    --accent: 120 5% 92%;
+    --accent-foreground: 160 9% 7%;
+    --destructive: 26 90% 32%;
     --destructive-foreground: 0 0% 100%;
-
-    --border: 160 15% 90%;
-    --input: 160 15% 90%;
-    --ring: 152 76% 36%;
-
+    --border: 140 5% 88%;
+    --input: 144 5% 79%;
+    --ring: 160 9% 7%;
     --radius: 0.75rem;
 
-    --status-success: 152 76% 36%;
-    --status-success-bg: 152 40% 94%;
-    --status-success-foreground: 152 80% 20%;
+    --status-success: 158 81% 23%;
+    --status-success-bg: 120 5% 92%;
+    --status-success-foreground: 158 81% 23%;
+    --status-warning: 26 90% 32%;
+    --status-warning-bg: 120 5% 92%;
+    --status-warning-foreground: 26 90% 32%;
+    --status-danger: 26 90% 32%;
+    --status-danger-bg: 120 5% 92%;
+    --status-danger-foreground: 26 90% 32%;
 
-    --status-warning: 38 92% 50%;
-    --status-warning-bg: 40 85% 95%;
-    --status-warning-foreground: 36 80% 26%;
+    --shadow-sm: none;
+    --shadow-md: 0 24px 48px -24px rgb(0 0 0 / 0.28);
+    --shadow-lg: 0 40px 90px -30px rgb(0 0 0 / 0.5);
+    --shadow-card: none;
 
-    --status-danger: 0 72% 51%;
-    --status-danger-bg: 0 65% 96%;
-    --status-danger-foreground: 0 70% 32%;
+    --sidebar-background: 60 11% 98%;
+    --sidebar-foreground: 160 9% 7%;
+    --sidebar-primary: 160 9% 7%;
+    --sidebar-primary-foreground: 60 11% 98%;
+    --sidebar-accent: 120 5% 92%;
+    --sidebar-accent-foreground: 160 9% 7%;
+    --sidebar-border: 140 5% 88%;
+    --sidebar-ring: 160 9% 7%;
 
-    /* Shadows */
-    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.05);
-    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.05);
-    --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.04), 0 1px 2px -1px rgb(0 0 0 / 0.04);
+    --chart-1: 160 9% 7%;
+    --chart-2: 158 81% 23%;
+    --chart-3: 26 90% 32%;
+    --chart-4: 154 4% 38%;
+    --chart-5: 144 5% 79%;
 
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 160 20% 15%;
-    --sidebar-primary: 152 76% 36%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 152 35% 94%;
-    --sidebar-accent-foreground: 152 70% 22%;
-    --sidebar-border: 160 15% 92%;
-    --sidebar-ring: 152 76% 36%;
-
-    /* Shadcn Chart colors */
-    --chart-1: 152 76% 38%;
-    --chart-2: 182 85% 36%;
-    --chart-3: 142 70% 45%;
-    --chart-4: 168 65% 40%;
-    --chart-5: 195 75% 42%;
+    --landing-ink: 16 19 18;
+    --landing-paper: 251 251 250;
+    --landing-mist: 243 244 243;
+    --landing-stage: 234 236 234;
+    --landing-card: 255 255 255;
+    --landing-line: 223 226 224;
+    --landing-edge: 198 203 200;
+    --landing-fog: 160 168 164;
+    --landing-soft: 69 75 72;
+    --landing-muted: 94 101 98;
+    --landing-green: 11 107 71;
+    --landing-ongreen: 255 255 255;
+    --landing-warn: 154 72 8;
+    --landing-ground: 16 19 18;
+    --landing-ring: 16 19 18;
+    color-scheme: light;
   }
 
   .dark {
-    --background: 160 20% 4%;
-    --foreground: 0 0% 98%;
+    --background: 150 8% 5%;
+    --foreground: 140 11% 95%;
+    --card: 144 8% 12%;
+    --card-foreground: 140 11% 95%;
+    --popover: 144 8% 12%;
+    --popover-foreground: 140 11% 95%;
+    --primary: 140 11% 95%;
+    --primary-foreground: 150 8% 5%;
+    --secondary: 150 9% 9%;
+    --secondary-foreground: 140 11% 95%;
+    --muted: 160 9% 7%;
+    --muted-foreground: 150 5% 60%;
+    --accent: 150 9% 9%;
+    --accent-foreground: 140 11% 95%;
+    --destructive: 26 82% 67%;
+    --destructive-foreground: 150 8% 5%;
+    --border: 146 8% 18%;
+    --input: 150 7% 28%;
+    --ring: 140 11% 95%;
 
-    --card: 160 16% 7%;
-    --card-foreground: 0 0% 98%;
+    --status-success: 152 49% 59%;
+    --status-success-bg: 150 9% 9%;
+    --status-success-foreground: 152 49% 59%;
+    --status-warning: 26 82% 67%;
+    --status-warning-bg: 150 9% 9%;
+    --status-warning-foreground: 26 82% 67%;
+    --status-danger: 26 82% 67%;
+    --status-danger-bg: 150 9% 9%;
+    --status-danger-foreground: 26 82% 67%;
 
-    --popover: 160 16% 7%;
-    --popover-foreground: 0 0% 98%;
+    --sidebar-background: 150 8% 5%;
+    --sidebar-foreground: 140 11% 95%;
+    --sidebar-primary: 140 11% 95%;
+    --sidebar-primary-foreground: 150 8% 5%;
+    --sidebar-accent: 150 9% 9%;
+    --sidebar-accent-foreground: 140 11% 95%;
+    --sidebar-border: 146 8% 18%;
+    --sidebar-ring: 140 11% 95%;
 
-    --primary: 148 72% 48%;
-    --primary-foreground: 160 25% 5%;
+    --chart-1: 140 11% 95%;
+    --chart-2: 152 49% 59%;
+    --chart-3: 26 82% 67%;
+    --chart-4: 150 5% 60%;
+    --chart-5: 150 7% 28%;
 
-    --secondary: 160 12% 13%;
-    --secondary-foreground: 0 0% 95%;
-
-    --muted: 160 12% 11%;
-    --muted-foreground: 160 8% 62%;
-
-    --accent: 152 30% 15%;
-    --accent-foreground: 148 72% 65%;
-
-    --destructive: 0 65% 52%;
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 160 12% 15%;
-    --input: 160 12% 15%;
-    --ring: 148 72% 48%;
-
-    --status-success: 148 72% 48%;
-    --status-success-bg: 160 30% 12%;
-    --status-success-foreground: 148 72% 75%;
-
-    --status-warning: 38 85% 55%;
-    --status-warning-bg: 38 40% 14%;
-    --status-warning-foreground: 38 85% 75%;
-
-    --status-danger: 0 65% 55%;
-    --status-danger-bg: 0 40% 14%;
-    --status-danger-foreground: 0 65% 75%;
-
-    --sidebar-background: 160 20% 5%;
-    --sidebar-foreground: 0 0% 95%;
-    --sidebar-primary: 148 72% 48%;
-    --sidebar-primary-foreground: 160 25% 5%;
-    --sidebar-accent: 152 30% 14%;
-    --sidebar-accent-foreground: 148 72% 65%;
-    --sidebar-border: 160 12% 13%;
-    --sidebar-ring: 148 72% 48%;
-
-    /* Shadcn Chart colors */
-    --chart-1: 148 72% 50%;
-    --chart-2: 182 80% 48%;
-    --chart-3: 142 65% 58%;
-    --chart-4: 168 60% 52%;
-    --chart-5: 195 70% 55%;
+    --landing-ink: 240 243 241;
+    --landing-paper: 11 13 12;
+    --landing-mist: 16 19 18;
+    --landing-stage: 21 25 23;
+    --landing-card: 29 34 31;
+    --landing-line: 43 50 46;
+    --landing-edge: 66 76 71;
+    --landing-fog: 104 116 110;
+    --landing-soft: 188 196 192;
+    --landing-muted: 148 158 153;
+    --landing-green: 98 201 153;
+    --landing-ongreen: 9 20 15;
+    --landing-warn: 240 164 104;
+    --landing-ground: 5 7 6;
+    --landing-ring: 66 76 71;
+    color-scheme: dark;
   }
 }
 
@@ -135,7 +147,7 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: 'Manrope', system-ui, sans-serif;
+    font-family: 'Geist Variable', 'Manrope', system-ui, sans-serif;
   }
 
   h1,
@@ -145,48 +157,8 @@
   h5,
   h6 {
     @apply font-semibold tracking-tight;
-    font-family: 'Manrope', system-ui, sans-serif;
+    font-family: inherit;
   }
-}
-
-/* Landing: neutros en los dos modos. El verde queda reservado para lo firmado o confirmado. */
-.landing-page {
-  --landing-ink: 16 19 18;
-  --landing-paper: 251 251 250;
-  --landing-mist: 243 244 243;
-  --landing-stage: 234 236 234;
-  --landing-card: 255 255 255;
-  --landing-line: 223 226 224;
-  --landing-edge: 198 203 200;
-  --landing-fog: 160 168 164;
-  --landing-soft: 69 75 72;
-  --landing-muted: 94 101 98;
-  --landing-green: 11 107 71;
-  --landing-ongreen: 255 255 255;
-  --landing-warn: 154 72 8;
-  color-scheme: light;
-  font-family: 'Geist Variable', 'Manrope', system-ui, sans-serif;
-}
-
-.dark .landing-page {
-  --landing-ink: 240 243 241;
-  --landing-paper: 11 13 12;
-  --landing-mist: 16 19 18;
-  --landing-stage: 21 25 23;
-  --landing-card: 29 34 31;
-  --landing-line: 43 50 46;
-  --landing-edge: 66 76 71;
-  --landing-fog: 104 116 110;
-  --landing-soft: 188 196 192;
-  --landing-muted: 148 158 153;
-  --landing-green: 98 201 153;
-  --landing-ongreen: 9 20 15;
-  --landing-warn: 240 164 104;
-  color-scheme: dark;
-}
-
-.landing-page :is(h1, h2, h3) {
-  font-family: inherit;
 }
 
 @layer components {
@@ -240,19 +212,13 @@
 
   select,
   .select-field {
-    @apply w-full appearance-none cursor-pointer rounded-xl border border-slate-200 dark:border-slate-800 bg-white text-slate-900 shadow-sm transition-colors;
-    @apply focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    @apply w-full appearance-none cursor-pointer rounded-xl border border-input bg-card text-foreground transition-colors;
+    @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23788580' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.85rem center;
     background-size: 1rem 1rem;
     padding-right: 2.5rem;
-  }
-
-  .dark select,
-  .dark .select-field {
-    @apply bg-[#080b11] text-white;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
 
   .select-field-sm {

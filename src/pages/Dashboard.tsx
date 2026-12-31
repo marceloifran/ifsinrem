@@ -1,17 +1,40 @@
-import { useState, useEffect, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
+import { useState, useMemo } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { Eye, QrCode, Truck } from "lucide-react";
+import { toast } from "sonner";
 import AppLayout from "@/components/AppLayout";
 import {
-  Button as HeroButton,
-  Card,
-  CardBody,
-  CardHeader,
-  Chip,
-} from "@heroui/react";
+  Bar,
+  BigNumber,
+  Blocks,
+  DialogSplit,
+  Field,
+  IconButton,
+  inkButton,
+  InkCard,
+  InkRow,
+  LoadingRows,
+  Page,
+  PageHeader,
+  Rise,
+  SectionTitle,
+  splitDialog,
+  Status,
+  Stepper,
+  TwoLines,
+  useMovementLabel,
+  useShortDate,
+  useTx,
+} from "@/components/app/kit";
+import { AffidavitModal } from "@/components/AffidavitModal";
+import { SignaturePad } from "@/components/SignaturePad";
+import { SignedReceipt, type SignedDelivery } from "@/components/SignedReceipt";
+import { NewTransferDialog } from "@/components/transfers/NewTransferDialog";
+import { TransferDetailDialog } from "@/components/transfers/TransferDetailDialog";
+import { isInTransit } from "@/components/transfers/transferStatus";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -27,44 +50,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Users,
-  Boxes,
-  Truck,
-  Building2,
-  AlertTriangle,
-  Plus,
-  QrCode,
-  FileSignature,
-  CheckCircle2,
-  TrendingUp,
-  Eye,
-  Loader2,
-  Calendar,
-  ArrowRight,
-  MapPin,
-  History,
-  ShieldCheck,
-  PackageCheck,
-  SlidersHorizontal,
-  ChevronRight,
-  ExternalLink
-} from "lucide-react";
-import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { useQueryClient } from "@tanstack/react-query";
 import { useEmployees, useEPPItems, useEPPDeliveries, eppKeys } from "@/hooks/useEPPData";
-import {
-  addEPPDelivery,
-  signEPPDelivery,
-  getSignatureUrl,
-  checkWorkerHasSignedBefore,
-  type Employee,
-  type EPPItem,
-  type EPPDelivery,
-} from "@/services/eppService";
-import { Transfer } from "@/types/inventory";
 import {
   useOperationalLocations,
   useOperationalStock,
@@ -73,34 +61,72 @@ import {
   useOperationalMovements,
   useInvalidateOperationalData,
 } from "@/hooks/useOperationalData";
-import { NewTransferDialog } from "@/components/transfers/NewTransferDialog";
-import { TransferDetailDialog } from "@/components/transfers/TransferDetailDialog";
-import { SignaturePad } from "@/components/SignaturePad";
-import { AffidavitModal } from "@/components/AffidavitModal";
-import { AIAssistantButton } from "@/components/ai/AIAssistantButton";
+import { cn } from "@/lib/utils";
+import {
+  addEPPDelivery,
+  signEPPDelivery,
+  getSignatureUrl,
+  checkWorkerHasSignedBefore,
+  type EPPDelivery,
+} from "@/services/eppService";
+import { checkRolePermission } from "@/services/permissionService";
+import type { Transfer } from "@/types/inventory";
+
+interface Task {
+  id: string;
+  kind: string;
+  warn: boolean;
+  what: string;
+  detail: string;
+  action: string;
+  onClick: () => void;
+}
+
+const panel = "flex min-w-0 flex-col gap-[18px] rounded-2xl bg-landing-card p-6";
+
+function PanelTop({ left, right }: { left: string; right: string }) {
+  return (
+    <div className="flex justify-between gap-3 text-sm text-landing-muted">
+      <span>{left}</span>
+      <span>{right}</span>
+    </div>
+  );
+}
+
+function SignatureSlot({ label }: { label: string }) {
+  return (
+    <div className="rounded-2xl bg-landing-card px-[18px] pb-3 pt-[18px] text-landing-muted">
+      <div className="h-[72px] border-b border-dashed border-landing-edge" />
+      <p className="pt-2 text-sm">{label}</p>
+    </div>
+  );
+}
+
+function DashboardLoading() {
+  return (
+    <>
+      <div aria-hidden="true" className="grid animate-pulse gap-7 rounded-[28px] bg-landing-stage p-4 sm:p-9 lg:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className={panel}>
+            <span className="h-3.5 w-1/2 rounded-lg bg-landing-line" />
+            <span className="h-16 w-[70%] rounded-xl bg-landing-line" />
+            <span className="h-10 w-full rounded-lg bg-landing-line" />
+          </div>
+        ))}
+      </div>
+      <LoadingRows rows={5} />
+    </>
+  );
+}
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { user, profile, isAdmin, signOut, isLoading: authLoading } = useAuth();
-  const { t, language } = useLanguage();
+  const { user, profile, isAdmin, isLoading: authLoading } = useAuth();
+  const { language } = useLanguage();
+  const tx = useTx();
+  const shortDate = useShortDate();
+  const movementLabel = useMovementLabel();
   const companyId = profile?.company_id;
-
-  // Typography scale: 12 steps (12px to 48px)
-  const typeScale = {
-    xs: "text-xs",      // 12px
-    sm: "text-sm",      // 14px
-    base: "text-base",  // 16px
-    lg: "text-lg",      // 18px
-    xl: "text-xl",      // 20px
-    "2xl": "text-2xl",  // 24px
-    "3xl": "text-3xl",  // 30px
-    "4xl": "text-4xl",  // 36px
-    "5xl": "text-5xl",  // 48px
-  };
-
-  // Glass effect classes
-  const glass = "bg-white/5 backdrop-blur-md border border-white/10 shadow-sm";
-  const glassStrong = "bg-white/10 backdrop-blur-lg border border-white/10 shadow-md";
 
   // React Query queries (EPP Module)
   const { data: employees = [], isLoading: loadingEmployees } = useEmployees(companyId);
@@ -133,6 +159,8 @@ export default function Dashboard() {
   const [showAffidavitDialog, setShowAffidavitDialog] = useState(false);
   const [pendingDeliveryToSign, setPendingDeliveryToSign] = useState<EPPDelivery | null>(null);
   const [savingDelivery, setSavingDelivery] = useState(false);
+  const [signedDelivery, setSignedDelivery] = useState<SignedDelivery | null>(null);
+  const [showAllTasks, setShowAllTasks] = useState(false);
 
   // Signature preview
   const [viewSignatureUrl, setViewSignatureUrl] = useState<string | null>(null);
@@ -157,13 +185,13 @@ export default function Dashboard() {
   const handleCreateDelivery = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!companyId || !selectedEmployeeId || !selectedEppId) {
-      toast.error("Selecciona un operario y un ítem de EPP.");
+      toast.error(tx("Elegí un trabajador y un elemento.", "Choose a worker and an item."));
       return;
     }
 
     setSavingDelivery(true);
     try {
-      await addEPPDelivery(companyId, {
+      const created = await addEPPDelivery(companyId, {
         employee_id: selectedEmployeeId,
         epp_item_id: selectedEppId,
         delivery_date: new Date().toISOString().split("T")[0],
@@ -172,13 +200,14 @@ export default function Dashboard() {
         notes: notes.trim() || undefined,
         status: "pendiente",
       });
-      toast.success("Entrega de EPP registrada. Requiere firma del operario.");
       setShowDeliveryDialog(false);
       setSelectedEmployeeId("");
       setSelectedEppId("");
       setQuantity(1);
       setNotes("");
       await queryClient.invalidateQueries({ queryKey: eppKeys.all });
+      refreshOperationalData();
+      await handleSignClick(created);
     } catch (err) {
       console.error("Error al registrar entrega EPP:", err);
       toast.error(err instanceof Error ? err.message : "Error al crear la entrega.");
@@ -211,8 +240,8 @@ export default function Dashboard() {
     if (!deliveryToSign) return;
     try {
       await signEPPDelivery(deliveryToSign.id, signatureDataUrl);
-      toast.success("Firma legal capturada y certificada con Hash SHA-256.");
       setShowSignatureDialog(false);
+      setSignedDelivery({ id: deliveryToSign.id, employeeName: employeeOf(deliveryToSign), detail: detailOf(deliveryToSign) });
       setDeliveryToSign(null);
       await queryClient.invalidateQueries({ queryKey: eppKeys.all });
       refreshOperationalData();
@@ -222,863 +251,368 @@ export default function Dashboard() {
     }
   };
 
-  // Operational KPIs Calculation
-  const kpis = useMemo(() => {
-    const inTransitTransfers = transfers.filter((t) => t.status === "en_transito" || t.status === "despachada");
-    const activeLocationsCount = locations.length;
-    const totalPhysicalUnits = locationStock.reduce((acc, s) => acc + (s.quantity || 0), 0) || eppItems.reduce((acc, i) => acc + (i.stock || 0), 0);
-    const activeExceptionsCount = exceptions.length + transfers.filter((t) => t.status === "recibida_con_diferencias").length;
+  const canManageTransfers = checkRolePermission(profile?.role || (isAdmin ? "admin" : "supervisor"), "manage_transfers", companyId);
 
-    // EPP Legal compliance
+  const kpis = useMemo(() => {
     const totalDeliveries = deliveries.length;
     const signedDeliveries = deliveries.filter((d) => d.status === "firmado").length;
-    const pendingSignatures = deliveries.filter((d) => d.status === "pendiente").length;
-    const complianceRate = totalDeliveries > 0 ? Math.round((signedDeliveries / totalDeliveries) * 100) : 100;
-
     return {
-      activeLocationsCount,
-      totalPhysicalUnits,
-      inTransitTransfersCount: inTransitTransfers.length,
-      inTransitList: inTransitTransfers,
-      activeExceptionsCount,
-      complianceRate,
-      signedDeliveries,
-      pendingSignatures,
       totalDeliveries,
+      signedDeliveries,
+      complianceRate: totalDeliveries > 0 ? Math.round((signedDeliveries / totalDeliveries) * 100) : 100,
+      totalPhysicalUnits: locationStock.reduce((acc, s) => acc + (s.quantity || 0), 0) || eppItems.reduce((acc, i) => acc + (i.stock || 0), 0),
     };
-  }, [locations, locationStock, eppItems, transfers, exceptions, deliveries]);
+  }, [deliveries, locationStock, eppItems]);
+
+  const siteStock = useMemo(
+    () =>
+      locations
+        .map((loc) => ({
+          id: loc.id,
+          name: loc.name,
+          units: locationStock.filter((row) => row.location_id === loc.id).reduce((acc, row) => acc + (row.quantity || 0), 0),
+        }))
+        .sort((a, b) => b.units - a.units),
+    [locations, locationStock],
+  );
+
+  const unsigned = useMemo(() => deliveries.filter((d) => d.status === "pendiente"), [deliveries]);
 
   // Critical stock alerts (<= 5 units)
   const stockAlerts = useMemo(() => {
     return eppItems.filter((item) => item.stock <= 5);
   }, [eppItems]);
 
-  // UX-01: consolidated actionable task list — pending signatures,
-  // transfers awaiting reception, unresolved exceptions and critical stock.
-  const pendingTasks = useMemo(() => {
-    const tasks: Array<{
-      id: string;
-      icon: React.ReactNode;
-      title: string;
-      desc: string;
-      actionLabel: string;
-      onPress: () => void;
-      tone: "warning" | "danger" | "primary";
-    }> = [];
+  const employeeOf = (del: EPPDelivery) => employees.find((e) => e.id === del.employee_id)?.name || del.employee?.name || tx("Operario", "Worker");
+  const itemOf = (del: EPPDelivery) => eppItems.find((i) => i.id === del.epp_item_id)?.name || del.epp_item?.name || tx("EPP", "PPE");
+  const detailOf = (del: EPPDelivery) => `${itemOf(del)}, ${del.quantity}`;
 
-    transfers
-      .filter((t) => t.status === "en_transito" || t.status === "despachada")
-      .slice(0, 3)
-      .forEach((trf) => {
-        tasks.push({
-          id: `trf-${trf.id}`,
-          icon: <PackageCheck className="w-4 h-4" />,
-          title: `${trf.tracking_code} · ${trf.destination_location_name}`,
-          desc: `${trf.items?.length || 0} ítems en tránsito — confirmar recepción`,
-          actionLabel: t('dash.receive'),
-          onPress: () => navigate(`/recepcion/${trf.tracking_code}`),
-          tone: "primary",
-        });
-      });
+  // Lo que espera a alguien: diferencias, stock crítico, envíos por recibir y firmas.
+  const tasks: Task[] = [
+    ...exceptions.map((ex) => {
+      const trf = transfers.find((item) => item.id === ex.transfer_id);
+      return {
+        id: `ex-${ex.id}`,
+        kind: tx("Discrepancia", "Difference"),
+        warn: true,
+        what: tx(`Llegaron ${ex.actual_qty} de ${ex.declared_qty}: ${ex.item_name}`, `${ex.actual_qty} of ${ex.declared_qty} arrived: ${ex.item_name}`),
+        detail: trf ? `${trf.tracking_code}, ${trf.destination_location_name}` : "",
+        action: tx("Revisar", "Review"),
+        onClick: () => {
+          if (!trf) return navigate("/transferencias");
+          setSelectedTransfer(trf);
+          setIsDetailOpen(true);
+        },
+      };
+    }),
+    ...stockAlerts.map((item) => ({
+      id: `st-${item.id}`,
+      kind: tx("Stock mínimo", "Low stock"),
+      warn: true,
+      what: item.stock === 0 ? tx(`Sin stock: ${item.name}`, `Out of stock: ${item.name}`) : tx(`Quedan ${item.stock}: ${item.name}`, `${item.stock} left: ${item.name}`),
+      detail: tx("Entre todas las sedes", "Across all sites"),
+      action: tx("Gestionar", "Manage"),
+      onClick: () => navigate("/inventario"),
+    })),
+    ...transfers.filter(isInTransit).map((trf) => ({
+      id: `tr-${trf.id}`,
+      kind: tx("Recepción", "Reception"),
+      warn: false,
+      what: tx(`${trf.total_units_dispatched || 0} unidades en camino a ${trf.destination_location_name}`, `${trf.total_units_dispatched || 0} units on the way to ${trf.destination_location_name}`),
+      detail: trf.tracking_code,
+      action: tx("Recibir", "Receive"),
+      onClick: () => navigate(`/recepcion/${trf.tracking_code}`),
+    })),
+    ...unsigned.map((del) => ({
+      id: `de-${del.id}`,
+      kind: tx("Firma", "Signature"),
+      warn: false,
+      what: employeeOf(del),
+      detail: detailOf(del),
+      action: tx("Firmar", "Sign"),
+      onClick: () => handleSignClick(del),
+    })),
+  ];
 
-    deliveries
-      .filter((d) => d.status === "pendiente")
-      .slice(0, 3)
-      .forEach((del) => {
-        const emp = employees.find((e) => e.id === del.employee_id);
-        const item = eppItems.find((i) => i.id === del.epp_item_id);
-        tasks.push({
-          id: `del-${del.id}`,
-          icon: <FileSignature className="w-4 h-4" />,
-          title: emp?.name || "Operario",
-          desc: `Firma pendiente: ${del.quantity} u. de ${item?.name || "EPP"}`,
-          actionLabel: t('dash.signOnSite'),
-          onPress: () => handleSignClick(del),
-          tone: "warning",
-        });
-      });
-
-    if (exceptions.length > 0) {
-      tasks.push({
-        id: "exceptions",
-        icon: <AlertTriangle className="w-4 h-4" />,
-        title: `${exceptions.length} ${exceptions.length === 1 ? "excepción" : "excepciones"} sin resolver`,
-        desc: t('dash.discrepancyDesc'),
-        actionLabel: t('dash.reviewIssues'),
-        onPress: () => navigate("/transferencias"),
-        tone: "danger",
-      });
-    }
-
-    if (stockAlerts.length > 0) {
-      tasks.push({
-        id: "stock",
-        icon: <Boxes className="w-4 h-4" />,
-        title: `${stockAlerts.length} ${stockAlerts.length === 1 ? "ítem con stock crítico" : "ítems con stock crítico"}`,
-        desc: stockAlerts.slice(0, 3).map((i) => `${i.name} (${i.stock} u.)`).join(" · "),
-        actionLabel: t('dash.manage'),
-        onPress: () => navigate("/inventario"),
-        tone: "warning",
-      });
-    }
-
-    return tasks.slice(0, 6);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [transfers, deliveries, employees, eppItems, exceptions, stockAlerts, t, navigate]);
+  const isLoading = authLoading || !companyId || loadingEmployees || loadingItems || loadingDeliveries || isLoadingOperational;
+  const isNew = !isLoading && employees.length === 0 && eppItems.length === 0 && deliveries.length === 0;
+  const setup: Task[] = [
+    ...(locations.length === 0
+      ? [{ id: "loc", kind: tx("Sedes", "Sites"), warn: false, what: tx("Cargá tu primera ubicación", "Add your first location"), detail: tx("Depósito, planta, obra o pañol", "Warehouse, plant, site or toolroom"), action: tx("Cargar", "Add"), onClick: () => navigate("/ubicaciones") }]
+      : []),
+    { id: "item", kind: tx("Inventario", "Inventory"), warn: false, what: tx("Sumá los EPP que entregás", "Add the PPE you hand out"), detail: tx("De a uno o desde un Excel", "One by one or from Excel"), action: tx("Cargar", "Add"), onClick: () => navigate("/inventario") },
+    { id: "emp", kind: tx("Operarios", "Workers"), warn: false, what: tx("Cargá a tu primer operario", "Add your first worker"), detail: tx("De a uno o desde un Excel", "One by one or from Excel"), action: tx("Cargar", "Add"), onClick: () => navigate("/operarios") },
+  ];
+  const visibleTasks = isNew ? setup : showAllTasks ? tasks : tasks.slice(0, 7);
+  const nextToSign = unsigned[0];
+  const today = new Date().toLocaleDateString(language === "en" ? "en-US" : "es-AR", { weekday: "long", day: "numeric", month: "long" });
+  const maxSiteStock = Math.max(1, ...siteStock.map((site) => site.units));
+  const selectedItem = eppItems.find((item) => item.id === selectedEppId);
+  const selectedEmployee = employees.find((emp) => emp.id === selectedEmployeeId);
+  const missingSignatures = kpis.totalDeliveries - kpis.signedDeliveries;
 
   return (
     <AppLayout>
-      <div className="container max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        {/* Header */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-white/10">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className={typeScale.xs + " text-slate-400 uppercase tracking-wider"}>
-                {profile?.company_name || "Dashboard"}
-              </span>
-            </div>
-            <h1 className={typeScale["3xl"] + " font-bold text-white tracking-tight"}>
-              {t('dash.commandCenter')}
-            </h1>
-            <p className={typeScale.sm + " text-slate-400 mt-1"}>
-              {t('dash.commandDesc')}
-            </p>
-          </div>
+      <Page>
+        <PageHeader
+          title={
+            isLoading
+              ? "Dashboard"
+              : isNew
+                ? tx("Empecemos por lo básico", "Let's start with the basics")
+                : tasks.length === 0
+                  ? tx("Estás al día", "You're all caught up")
+                  : tx(`Tenés ${tasks.length} ${tasks.length === 1 ? "pendiente" : "pendientes"}`, `You have ${tasks.length} ${tasks.length === 1 ? "task" : "tasks"}`)
+          }
+          description={`${profile?.company_name ? `${profile.company_name}. ` : ""}${today.charAt(0).toUpperCase()}${today.slice(1)}.`}
+          actions={
+            <>
+              {canManageTransfers && <Button variant="outline" onClick={() => setIsNewTransferOpen(true)}><Truck aria-hidden="true" /> {tx("Nuevo despacho", "New dispatch")}</Button>}
+              <Button variant="outline" onClick={() => navigate("/recepcion")}><QrCode aria-hidden="true" /> {tx("Recepción QR", "QR reception")}</Button>
+              <Button onClick={() => setShowDeliveryDialog(true)}>{tx("Entregar EPP", "Deliver PPE")}</Button>
+            </>
+          }
+        />
 
-          {/* Quick Actions */}
-          <div className="flex flex-wrap items-center gap-2">
-            <HeroButton
-              onPress={() => setIsNewTransferOpen(true)}
-              className={glass + " text-white hover:bg-white/10 font-semibold text-sm h-10 px-4 rounded-xl"}
-              startContent={<Truck className="w-4 h-4" />}
-            >
-              {t('dash.newDispatch')}
-            </HeroButton>
-            <HeroButton
-              onPress={() => navigate("/recepcion")}
-              className={glass + " text-white hover:bg-white/10 font-semibold text-sm h-10 px-4 rounded-xl"}
-              startContent={<QrCode className="w-4 h-4" />}
-            >
-              {t('dash.qrReception')}
-            </HeroButton>
-            <HeroButton
-              onPress={() => setShowDeliveryDialog(true)}
-              className={glass + " text-white hover:bg-white/10 font-semibold text-sm h-10 px-4 rounded-xl"}
-              startContent={<FileSignature className="w-4 h-4 text-[#7cc7a1]" />}
-            >
-              {t('dash.deliverEPP299')}
-            </HeroButton>
-          </div>
-        </div>
-
-        {/* Priority Exceptions Alert (If Any) */}
-        {kpis.activeExceptionsCount > 0 && (
-          <Card className="border border-danger/40 bg-danger/5">
-            <CardBody className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-danger/20 text-danger flex-shrink-0">
-                  <AlertTriangle className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="font-bold text-danger text-sm">
-                    {kpis.activeExceptionsCount} {kpis.activeExceptionsCount === 1 ? t('dash.discrepancyDetected') : t('dash.discrepanciesDetected')}
-                  </h4>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {t('dash.discrepancyDesc')}
-                  </p>
-                </div>
-              </div>
-              <HeroButton
-                size="sm"
-                color="danger"
-                onPress={() => navigate("/transferencias")}
-                className="text-xs font-semibold rounded-xl"
-              >
-                {t('dash.reviewIssues')}
-              </HeroButton>
-            </CardBody>
-          </Card>
-        )}
-
-        {/* Pending Tasks — actionable list (UX-01) */}
-        {pendingTasks.length > 0 && (
-          <Card className="border border-border shadow-sm">
-            <CardHeader className="flex items-center justify-between pb-2 px-5 pt-5">
-              <div>
-                <h3 className="font-bold text-base text-foreground flex items-center gap-2">
-                  <SlidersHorizontal className="w-5 h-5 text-warning" />
-                  {t('dash.pendingTasks')}
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  {t('dash.pendingTasksDesc')}
-                </p>
-              </div>
-              <Chip size="sm" variant="flat" color="warning" className="font-bold">
-                {pendingTasks.length}
-              </Chip>
-            </CardHeader>
-            <CardBody className="px-5 pb-5 pt-0">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                {pendingTasks.map((task) => {
-                  const toneStyles = {
-                    danger: "border-danger/30 bg-danger/5",
-                    warning: "border-warning/30 bg-warning/5",
-                    primary: "border-success/30 bg-success/5",
-                  }[task.tone];
-                  const iconStyles = {
-                    danger: "bg-danger/15 text-danger",
-                    warning: "bg-warning/15 text-warning",
-                    primary: "bg-success/15 text-success",
-                  }[task.tone];
-                  return (
-                    <div
-                      key={task.id}
-                      className={`flex items-center gap-3 rounded-xl border p-3 ${toneStyles}`}
-                    >
-                      <div className={`p-2 rounded-lg shrink-0 ${iconStyles}`}>
-                        {task.icon}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-bold text-foreground truncate">{task.title}</p>
-                        <p className="text-[11px] text-muted-foreground truncate">{task.desc}</p>
-                      </div>
-                      <HeroButton
-                        size="sm"
-                        variant="flat"
-                        onPress={task.onPress}
-                        className="text-[11px] font-semibold h-8 px-3 shrink-0"
-                      >
-                        {task.actionLabel}
-                      </HeroButton>
-                    </div>
-                  );
-                })}
-              </div>
-            </CardBody>
-          </Card>
-        )}
-
-        {/* 5 Operational KPIs Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {/* KPI 1: Sedes Físicas */}
-          <Card isPressable onPress={() => navigate("/ubicaciones")} className="border border-border shadow-sm hover:border-success/50 transition-colors">
-            <CardBody className="p-4 sm:p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                  {t('dash.sitesAndWorks')}
-                </span>
-                <div className="p-2 rounded-xl bg-success/10 text-success">
-                  <Building2 className="w-4 h-4" />
-                </div>
-              </div>
-              <div className="mt-3 flex items-baseline gap-2">
-                {isLoadingOperational ? (
-                  <Skeleton className="h-8 w-12 rounded-lg" />
-                ) : (
-                  <span className="text-2xl sm:text-3xl font-extrabold text-foreground">{kpis.activeLocationsCount}</span>
-                )}
-                <span className="text-xs text-muted-foreground">{t('dash.pointsInNetwork')}</span>
-              </div>
-              <div className="mt-2 text-[11px] text-success font-medium flex items-center gap-1">
-                {t('dash.viewSiteNetwork')} <ChevronRight className="w-3 h-3" />
-              </div>
-            </CardBody>
-          </Card>
-
-          {/* KPI 2: Stock Distribuido */}
-          <Card isPressable onPress={() => navigate("/inventario")} className="border border-border shadow-sm hover:border-success/50 transition-colors">
-            <CardBody className="p-4 sm:p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                  {t('dash.distributedStock')}
-                </span>
-                <div className="p-2 rounded-xl bg-success/10 text-success">
-                  <Boxes className="w-4 h-4" />
-                </div>
-              </div>
-              <div className="mt-3 flex items-baseline gap-2">
-                {isLoadingOperational || loadingItems ? (
-                  <Skeleton className="h-8 w-16 rounded-lg" />
-                ) : (
-                  <span className="text-2xl sm:text-3xl font-extrabold text-foreground">{kpis.totalPhysicalUnits}</span>
-                )}
-                <span className="text-xs text-muted-foreground">{t('dash.totalUnits')}</span>
-              </div>
-              <div className="mt-2 text-[11px] text-success font-medium flex items-center gap-1">
-                {t('dash.viewInventoryBySite')} <ChevronRight className="w-3 h-3" />
-              </div>
-            </CardBody>
-          </Card>
-
-          {/* KPI 3: En Tránsito */}
-          <Card isPressable onPress={() => navigate("/transferencias")} className="border border-border shadow-sm hover:border-success/50 transition-colors">
-            <CardBody className="p-4 sm:p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                  {t('dash.inTransit')}
-                </span>
-                <div className="p-2 rounded-xl bg-success/10 text-success">
-                  <Truck className="w-4 h-4" />
-                </div>
-              </div>
-              <div className="mt-3 flex items-baseline gap-2">
-                {isLoadingOperational ? (
-                  <Skeleton className="h-8 w-12 rounded-lg" />
-                ) : (
-                  <span className="text-2xl sm:text-3xl font-extrabold text-foreground">{kpis.inTransitTransfersCount}</span>
-                )}
-                <span className="text-xs text-muted-foreground">{t('dash.travelingOnRoute')}</span>
-              </div>
-              <div className="mt-2 text-[11px] text-success font-medium flex items-center gap-1">
-                {t('dash.monitorDispatches')} <ChevronRight className="w-3 h-3" />
-              </div>
-            </CardBody>
-          </Card>
-
-          {/* KPI 4: Incidencias / Excepciones */}
-          <Card
-            isPressable
-            onPress={() => navigate("/transferencias")}
-            className={`border shadow-sm transition-colors ${
-              kpis.activeExceptionsCount > 0 ? "border-danger/40 hover:border-danger" : "border-border hover:border-success/50"
-            }`}
-          >
-            <CardBody className="p-4 sm:p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                  {t('dash.discrepancies')}
-                </span>
-                <div className={`p-2 rounded-xl ${
-                  kpis.activeExceptionsCount > 0 ? "bg-danger/10 text-danger" : "bg-success/10 text-success"
-                }`}>
-                  <AlertTriangle className="w-4 h-4" />
-                </div>
-              </div>
-              <div className="mt-3 flex items-baseline gap-2">
-                {isLoadingOperational ? (
-                  <Skeleton className="h-8 w-12 rounded-lg" />
-                ) : (
-                  <span className={`text-2xl sm:text-3xl font-extrabold ${kpis.activeExceptionsCount > 0 ? "text-danger" : "text-foreground"}`}>
-                    {kpis.activeExceptionsCount}
-                  </span>
-                )}
-                <span className="text-xs text-muted-foreground">{t('dash.incidents')}</span>
-              </div>
-              <div className={`mt-2 text-[11px] font-medium flex items-center gap-1 ${
-                kpis.activeExceptionsCount > 0 ? "text-danger" : "text-success"
-              }`}>
-                {kpis.activeExceptionsCount > 0 ? t('dash.attendExceptions') : t('dash.allConforming')} <ChevronRight className="w-3 h-3" />
-              </div>
-            </CardBody>
-          </Card>
-
-          {/* KPI 5: Cumplimiento Legal SRT 299 */}
-          <Card isPressable onPress={() => navigate("/operarios")} className="border border-border shadow-sm hover:border-success/50 transition-colors">
-            <CardBody className="p-4 sm:p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                  {t('dash.legalSRT299')}
-                </span>
-                <div className="p-2 rounded-xl bg-success/10 text-success">
-                  <FileSignature className="w-4 h-4" />
-                </div>
-              </div>
-              <div className="mt-3 flex items-baseline gap-2">
-                {loadingDeliveries ? (
-                  <Skeleton className="h-8 w-16 rounded-lg" />
-                ) : (
-                  <span className="text-2xl sm:text-3xl font-extrabold text-success">{kpis.complianceRate}%</span>
-                )}
-                <span className="text-xs text-muted-foreground">{t('dash.signedLabel')}</span>
-              </div>
-              <div className="mt-2 text-[11px] text-muted-foreground font-medium flex items-center gap-1">
-                <span>{kpis.pendingSignatures} {t('dash.pendingSigs')}</span> <ChevronRight className="w-3 h-3" />
-              </div>
-            </CardBody>
-          </Card>
-        </div>
-
-        {/* Clients Section */}
-        <div className="border border-white/10 bg-white/5 backdrop-blur-md rounded-2xl p-6">
-          <h3 className="text-lg font-bold text-white mb-4">Clientes</h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {[
-              { name: "BMI", label: "Bussiness Management International" },
-              { name: "SACDE", label: "SACDE" },
-              { name: "Munchteck", label: "Metalurgia" },
-              { name: "Posco Arg", label: "Posco Argentina" },
-            ].map((client) => (
-              <div
-                key={client.name}
-                className="border border-white/10 bg-white/5 rounded-xl p-4 flex flex-col items-center justify-center hover:bg-white/10 transition-colors"
-              >
-                <span className="text-white font-bold text-lg tracking-tight">{client.name}</span>
-                <span className="text-slate-400 text-xs mt-1">{client.label}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Main Dashboard Layout: 2 Columns */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Main Left Column (2/3) */}
-          <div className="lg:col-span-2 space-y-8">
-            {/* 1. Active In-Transit Monitor */}
-            <Card className="border border-border shadow-sm">
-              <CardHeader className="flex items-center justify-between pb-2">
-                <div>
-                  <h3 className="font-bold text-base text-foreground flex items-center gap-2">
-                    <Truck className="w-5 h-5 text-success" />
-                    {t('dash.dispatchesAndTransfers')}
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    {t('dash.dispatchesDesc')}
-                  </p>
-                </div>
-
-                <HeroButton
-                  variant="light"
-                  size="sm"
-                  onPress={() => navigate("/transferencias")}
-                  className="text-xs font-semibold text-success"
-                >
-                  {t('dash.viewAll')} <ArrowRight className="w-3.5 h-3.5 ml-1" />
-                </HeroButton>
-              </CardHeader>
-              <CardBody className="pt-0">
-              {isLoadingOperational ? (
-                <div className="space-y-3">
-                  {[0, 1, 2].map((i) => (
-                    <div key={i} className="bg-background border border-border rounded-xl p-3.5 flex items-center justify-between gap-3">
-                      <div className="space-y-2 flex-1">
-                        <Skeleton className="h-3.5 w-32" />
-                        <Skeleton className="h-3 w-48" />
-                        <Skeleton className="h-2.5 w-40" />
-                      </div>
-                      <Skeleton className="h-8 w-24 rounded-lg" />
-                    </div>
-                  ))}
-                </div>
-              ) : kpis.inTransitList.length === 0 ? (
-                <div className="bg-background/40 border border-dashed border-border rounded-xl p-6 text-center">
-                  <CheckCircle2 className="w-7 h-7 text-success mx-auto mb-2" />
-                  <p className="text-sm font-semibold text-foreground">{t('dash.noInTransit')}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">{t('dash.noInTransitDesc')}</p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {kpis.inTransitList.slice(0, 3).map((trf) => (
-                    <div
-                      key={trf.id}
-                      className="bg-background border border-border rounded-xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 hover:border-success/40 transition-colors"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold text-xs text-success">{trf.tracking_code}</span>
-                          <Chip size="sm" variant="flat" color="success" className="h-5 text-[10px]">
-                            {t('dash.inTransitBadge')}
-                          </Chip>
-                        </div>
-                        <div className="flex items-center gap-2 text-xs text-foreground font-medium">
-                          <span>{trf.origin_location_name}</span>
-                          <ArrowRight className="w-3 h-3 text-muted-foreground" />
-                          <span className="text-success">{trf.destination_location_name}</span>
-                        </div>
-                        <span className="text-[11px] text-muted-foreground block">
-                          {trf.items?.length || 0} ítems ({trf.total_units_dispatched || 0} unidades) {trf.transport_carrier ? `· ${trf.transport_carrier}` : ""}
+        {isLoading ? (
+          <DashboardLoading />
+        ) : (
+          <>
+            {!isNew && (
+              <Rise delay={0.08} className="lg:mt-12">
+                <section className="grid items-center gap-5 rounded-[28px] bg-landing-stage p-4 sm:p-7 lg:grid-cols-3 lg:gap-7 lg:p-9">
+                  <div className={panel}>
+                    <PanelTop left={tx("Entregas firmadas", "Signed deliveries")} right={tx("Total histórico", "All time")} />
+                    {kpis.totalDeliveries === 0 ? (
+                      <p className="text-xl font-semibold tracking-[-0.03em]">{tx("Todavía no hay entregas", "No deliveries yet")}</p>
+                    ) : (
+                      <>
+                        <BigNumber value={`${kpis.complianceRate}%`} unit={tx(`${kpis.signedDeliveries} de ${kpis.totalDeliveries}`, `${kpis.signedDeliveries} of ${kpis.totalDeliveries}`)} />
+                        <Blocks total={kpis.totalDeliveries} on={kpis.signedDeliveries} tone="green" />
+                        <span className="text-sm text-landing-muted">
+                          {missingSignatures === 0 ? tx("Todas tienen firma", "All of them are signed") : tx(`${missingSignatures === 1 ? "Falta 1 firma" : `Faltan ${missingSignatures} firmas`}`, `${missingSignatures} ${missingSignatures === 1 ? "signature" : "signatures"} missing`)}
                         </span>
-                      </div>
+                      </>
+                    )}
+                  </div>
 
-                      <div className="flex items-center gap-2 w-full sm:w-auto">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            setSelectedTransfer(trf);
-                            setIsDetailOpen(true);
-                          }}
-                          className="text-xs h-8 px-2.5 border-border"
-                        >
-                          <Eye className="w-3.5 h-3.5 mr-1" /> QR
-                        </Button>
-                        <HeroButton
-                          size="sm"
-                          color="success"
-                          onPress={() => navigate(`/recepcion/${trf.tracking_code}`)}
-                          className="text-xs h-8 px-3 font-semibold flex-1 sm:flex-initial"
-                        >
-                          <QrCode className="w-3.5 h-3.5 mr-1" /> {t('dash.receive')}
-                        </HeroButton>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-              </CardBody>
-            </Card>
-
-            {/* 2. Recent EPP Deliveries (Preserved & Enhanced) */}
-            <Card className="border border-border shadow-sm">
-              <CardHeader className="flex items-center justify-between pb-2">
-                <div>
-                  <h3 className="font-bold text-base text-foreground flex items-center gap-2">
-                    <FileSignature className="w-5 h-5 text-success" />
-                    {t('dash.eppDeliveriesSheet')}
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    {t('dash.eppDeliveriesDesc')}
-                  </p>
-                </div>
-
-                <HeroButton
-                  variant="light"
-                  size="sm"
-                  onPress={() => navigate("/operarios")}
-                  className="text-xs font-semibold text-success"
-                >
-                  {t('dash.viewWorkers')} <ArrowRight className="w-3.5 h-3.5 ml-1" />
-                </HeroButton>
-              </CardHeader>
-              <CardBody className="pt-0">
-              {loadingDeliveries ? (
-                <div className="space-y-2.5">
-                  {[0, 1, 2, 3].map((i) => (
-                    <div key={i} className="bg-background border border-border rounded-xl p-3.5 flex items-center justify-between gap-3">
-                      <div className="space-y-2 flex-1">
-                        <Skeleton className="h-3.5 w-36" />
-                        <Skeleton className="h-3 w-44" />
-                        <Skeleton className="h-2.5 w-28" />
-                      </div>
-                      <Skeleton className="h-8 w-28 rounded-lg" />
-                    </div>
-                  ))}
-                </div>
-              ) : deliveries.length === 0 ? (
-                <div className="bg-background/40 border border-dashed border-border rounded-xl p-6 text-center">
-                  <FileSignature className="w-7 h-7 text-muted-foreground/40 mx-auto mb-2" />
-                  <p className="text-sm font-semibold text-foreground">{t('dash.noDeliveriesYet')}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">{t('dash.noDeliveriesYetDesc')}</p>
-                </div>
-              ) : (
-                <div className="space-y-2.5">
-                  {deliveries.slice(0, 4).map((del) => {
-                    const emp = employees.find((e) => e.id === del.employee_id);
-                    const item = eppItems.find((i) => i.id === del.epp_item_id);
-                    const isSigned = del.status === "firmado";
-
-                    return (
-                      <div
-                        key={del.id}
-                        className="bg-background border border-border rounded-xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 hover:border-success/30 transition-colors"
-                      >
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-xs sm:text-sm text-foreground">{emp?.name || "Operario"}</span>
-                            {emp?.dni_cuil && (
-                              <span className="text-[11px] font-mono text-muted-foreground">
-                                DNI: {emp.dni_cuil}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-foreground/80 mt-0.5">
-                            {del.quantity} u. de <strong>{item?.name || "EPP"}</strong>
-                          </p>
-                          <span className="text-[10px] text-muted-foreground block mt-0.5">
-                            {del.delivery_date} {del.notes ? `· "${del.notes}"` : ""}
-                          </span>
+                  <InkCard className="order-first lg:order-none lg:-mt-[84px] lg:mb-9 lg:self-end">
+                    {nextToSign ? (
+                      <>
+                        <div className="flex flex-col gap-1">
+                          <span className="text-sm text-[#B4BAB7]">{tx("Próxima firma", "Next signature")}</span>
+                          <span className="text-[23px] font-semibold leading-tight tracking-[-0.03em]">{employeeOf(nextToSign)}</span>
                         </div>
-
-                        <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                          {isSigned ? (
-                            <Chip size="sm" variant="flat" color="success" startContent={<CheckCircle2 className="w-3.5 h-3.5" />} className="font-semibold">
-                              {t('dash.signedBadge')}
-                            </Chip>
-                          ) : (
-                            <HeroButton
-                              size="sm"
-                              color="success"
-                              onPress={() => handleSignClick(del)}
-                              className="h-8 text-xs font-semibold gap-1"
-                            >
-                              <FileSignature className="w-3.5 h-3.5" /> {t('dash.signOnSite')}
-                            </HeroButton>
-                          )}
+                        <InkRow value={nextToSign.quantity}>{itemOf(nextToSign)}</InkRow>
+                        <SignatureSlot label={tx("Firma del trabajador", "Worker's signature")} />
+                        <Button className={inkButton} onClick={() => handleSignClick(nextToSign)}>{tx("Firmar en obra", "Sign on site")}</Button>
+                      </>
+                    ) : (
+                      <>
+                        <div className="flex flex-col gap-1">
+                          <span className="text-sm text-[#B4BAB7]">{tx("Firmas", "Signatures")}</span>
+                          <span className="text-[23px] font-semibold leading-tight tracking-[-0.03em]">{tx("No falta ninguna", "None missing")}</span>
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              </CardBody>
-            </Card>
-          </div>
+                        <SignatureSlot label={tx("La próxima entrega se firma acá", "The next delivery is signed here")} />
+                        <Button className={inkButton} onClick={() => setShowDeliveryDialog(true)}>{tx("Entregar EPP", "Deliver PPE")}</Button>
+                      </>
+                    )}
+                  </InkCard>
 
-          {/* Right Column (1/3): Stock Alarms & Activity Feed */}
-          <div className="space-y-6">
-            {/* 1. Critical Stock Alert */}
-            {(stockAlerts.length > 0 || loadingStock) && (
-              <Card className="border border-warning/40 bg-warning/5 shadow-sm">
-                <CardBody className="p-5 space-y-3">
-                <div className="flex items-center gap-2 text-warning font-bold text-sm">
-                  <AlertTriangle className="w-4 h-4" />
-                  {t('dash.minStockAlert')}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {t('dash.minStockDesc')}
-                </p>
-                <div className="space-y-1.5">
-                  {loadingStock ? (
-                    [0, 1, 2].map((i) => (
-                      <div key={i} className="bg-background/80 p-2.5 rounded-xl border border-border flex items-center justify-between">
-                        <Skeleton className="h-3.5 w-32" />
-                        <Skeleton className="h-3.5 w-10" />
-                      </div>
-                    ))
-                  ) : (
-                    stockAlerts.slice(0, 4).map((item) => (
-                    <div
-                      key={item.id}
-                      className="bg-background/80 p-2.5 rounded-xl border border-border flex items-center justify-between text-xs"
-                    >
-                      <span className="font-semibold text-foreground truncate">{item.name}</span>
-                      <span className="font-mono font-bold text-warning shrink-0 ml-2">
-                        {item.stock} u.
-                      </span>
+                  <div className={panel}>
+                    <PanelTop left={tx("Stock", "Stock")} right={tx(`${locations.length} ${locations.length === 1 ? "sede" : "sedes"}`, `${locations.length} ${locations.length === 1 ? "site" : "sites"}`)} />
+                    <BigNumber value={kpis.totalPhysicalUnits} unit={tx("unidades", "units")} />
+                    <div className="flex flex-col gap-3">
+                      {siteStock.slice(0, 4).map((site) => (
+                        <Link key={site.id} to={`/inventario?location=${site.id}`} className="flex flex-col gap-[7px] rounded-md text-sm hover:text-landing-soft">
+                          <span className="flex justify-between gap-3"><span className="truncate">{site.name}</span><span className="tabular-nums">{site.units}</span></span>
+                          <Bar value={(site.units / maxSiteStock) * 100} className="h-1.5" />
+                        </Link>
+                      ))}
                     </div>
-                  ))
-                  )}
-                </div>
-                </CardBody>
-              </Card>
+                  </div>
+                </section>
+              </Rise>
             )}
 
-            {/* 2. Red de Sedes Físicas Resumen */}
-            <Card className="border border-border shadow-sm">
-              <CardHeader className="flex items-center justify-between pb-1 px-5 pt-5">
-                <h4 className="font-bold text-sm text-foreground flex items-center gap-1.5">
-                  <Building2 className="w-4 h-4 text-success" />
-                  {t('dash.siteNetwork')}
-                </h4>
-                <HeroButton
-                  variant="light"
-                  size="sm"
-                  onPress={() => navigate("/ubicaciones")}
-                  className="h-7 text-xs text-success font-semibold p-0"
+            {visibleTasks.length > 0 && (
+              <Rise delay={0.16}>
+                <SectionTitle
+                  action={!isNew && tasks.length > 7 && (
+                    <Button variant="ghost" size="sm" onClick={() => setShowAllTasks(!showAllTasks)}>
+                      {showAllTasks ? tx("Ver menos", "Show less") : tx(`Ver los ${tasks.length}`, `Show all ${tasks.length}`)}
+                    </Button>
+                  )}
                 >
-                  {t('dash.manage')}
-                </HeroButton>
-              </CardHeader>
-              <CardBody className="px-5 pb-5">
-              <div className="space-y-2">
-                {isLoadingOperational ? (
-                  [0, 1, 2, 3].map((i) => (
-                    <div key={i} className="bg-background/80 p-2.5 rounded-xl border border-border flex items-center justify-between">
-                      <div className="space-y-1.5">
-                        <Skeleton className="h-3.5 w-28" />
-                        <Skeleton className="h-2.5 w-16" />
-                      </div>
-                      <Skeleton className="h-3.5 w-3.5 rounded" />
-                    </div>
-                  ))
-                ) : (
-                  locations.slice(0, 4).map((loc) => (
-                  <div
-                    key={loc.id}
-                    onClick={() => navigate(`/inventario?location=${loc.id}`)}
-                    className="bg-background/80 p-2.5 rounded-xl border border-border flex items-center justify-between text-xs hover:border-success/40 cursor-pointer transition-colors"
-                  >
-                    <div>
-                      <span className="font-semibold text-foreground block">{loc.name}</span>
-                      <span className="text-[10px] text-muted-foreground uppercase">{loc.type}</span>
-                    </div>
-                    <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
-                  </div>
-                ))
-                )}
+                  {isNew ? tx("Primeros pasos", "First steps") : tx("Para resolver", "To do")}
+                </SectionTitle>
+                <ul className="border-t border-landing-line">
+                  {visibleTasks.map((task) => (
+                    <li key={task.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 border-b border-landing-line py-4 last:border-b-0 lg:grid-cols-[120px_minmax(0,1fr)_minmax(0,270px)_110px]">
+                      <span className={cn("col-start-1 text-sm", task.warn ? "text-landing-warn" : "text-landing-muted")}>{task.kind}</span>
+                      <span className="col-start-1 min-w-0 text-balance text-[19px] font-medium leading-snug tracking-[-0.02em] lg:col-start-auto">{task.what}</span>
+                      <span className="col-start-1 min-w-0 text-[15px] text-landing-soft lg:col-start-auto">{task.detail}</span>
+                      <Button variant="outline" size="sm" className="col-start-2 row-span-3 row-start-1 justify-self-end lg:col-start-auto lg:row-span-1 lg:row-start-auto" onClick={task.onClick} aria-label={`${task.action}: ${task.what}`}>
+                        {task.action}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </Rise>
+            )}
+
+            {!isNew && (
+              <div className="grid gap-x-14 gap-y-11 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                <section className="min-w-0">
+                  <SectionTitle action={<Button variant="ghost" size="sm" onClick={() => navigate("/operarios")}>{tx("Ver operarios", "View workers")}</Button>}>{tx("Últimas entregas", "Latest deliveries")}</SectionTitle>
+                  {deliveries.length === 0 ? (
+                    <p className="border-t border-landing-line py-5 text-landing-soft">{tx("Las entregas que registres van a aparecer acá.", "The deliveries you record will show up here.")}</p>
+                  ) : (
+                    <ul className="border-t border-landing-line">
+                      {deliveries.slice(0, 5).map((del) => {
+                        const emp = employees.find((e) => e.id === del.employee_id);
+                        return (
+                          <li key={del.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-landing-line py-[15px] text-[15px] last:border-b-0 sm:grid-cols-[minmax(0,3fr)_minmax(0,3fr)_70px_190px]">
+                            <TwoLines title={employeeOf(del)} sub={emp?.dni_cuil && `DNI ${emp.dni_cuil}`} />
+                            <span className="col-start-1 sm:col-start-auto">{detailOf(del)}</span>
+                            <span className="col-start-1 text-landing-muted sm:col-start-auto">{shortDate(del.delivery_date)}</span>
+                            <div className="col-start-2 row-span-3 row-start-1 flex items-center justify-end gap-1 sm:col-start-auto sm:row-span-1 sm:row-start-auto">
+                              {del.status === "firmado" ? (
+                                <>
+                                  <Status kind="ok">{tx("Firmada", "Signed")}</Status>
+                                  {del.signature_path && <IconButton label={tx(`Ver firma de ${employeeOf(del)}`, `View signature of ${employeeOf(del)}`)} icon={Eye} disabled={loadingSigId === del.id} onClick={() => handleViewSignature(del)} />}
+                                </>
+                              ) : (
+                                <Button size="sm" variant="outline" onClick={() => handleSignClick(del)}>{tx("Firmar", "Sign")}</Button>
+                              )}
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </section>
+
+                <section className="min-w-0">
+                  <SectionTitle action={<Button variant="ghost" size="sm" onClick={() => navigate("/inventario?view=movements")}>{tx("Ver todo", "View all")}</Button>}>{tx("Actividad", "Activity")}</SectionTitle>
+                  {movements.length === 0 ? (
+                    <p className="border-t border-landing-line py-5 text-landing-soft">{tx("Todavía no hay movimientos.", "No movements yet.")}</p>
+                  ) : (
+                    <ul className="border-t border-landing-line">
+                      {movements.slice(0, 5).map((m) => (
+                        <li key={m.id} className="flex justify-between gap-4 border-b border-landing-line py-[15px] text-[15px] last:border-b-0">
+                          <TwoLines title={movementLabel(m.movement_type)} sub={`${m.quantity} ${m.item_name}`} />
+                          <span className="whitespace-nowrap text-sm text-landing-muted">{shortDate(m.created_at)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
               </div>
-              </CardBody>
-            </Card>
+            )}
+          </>
+        )}
+      </Page>
 
-            {/* 3. Live Operational Timeline */}
-            <Card className="border border-border shadow-sm">
-              <CardHeader className="flex items-center justify-between pb-1 px-5 pt-5">
-                <h4 className="font-bold text-sm text-foreground flex items-center gap-1.5">
-                  <History className="w-4 h-4 text-success" />
-                  {t('dash.recentActivity')}
-                </h4>
-                <HeroButton
-                  variant="light"
-                  size="sm"
-                  onPress={() => navigate("/inventario")}
-                  className="h-7 text-xs text-muted-foreground font-medium p-0"
-                >
-                  {t('dash.viewLog')}
-                </HeroButton>
-              </CardHeader>
-              <CardBody className="px-5 pb-5">
-              <div className="space-y-2.5">
-                {loadingMovements ? (
-                  [0, 1, 2, 3].map((i) => (
-                    <div key={i} className="space-y-1.5 border-b border-border/50 pb-2 last:border-0">
-                      <div className="flex items-center justify-between">
-                        <Skeleton className="h-3 w-20" />
-                        <Skeleton className="h-2.5 w-14" />
-                      </div>
-                      <Skeleton className="h-2.5 w-40" />
-                    </div>
-                  ))
-                ) : movements.length === 0 ? (
-                  <p className="text-xs text-muted-foreground py-2 italic">{t('dash.noRecentMovements')}</p>
-                ) : (
-                  movements.slice(0, 4).map((m) => (
-                    <div key={m.id} className="text-xs space-y-0.5 border-b border-border/50 pb-2 last:border-0 last:pb-0">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-foreground text-[11px] uppercase">
-                          {m.movement_type.replace(/_/g, " ")}
-                        </span>
-                        <span className="font-mono text-[10px] text-muted-foreground">
-                          {new Date(m.created_at).toLocaleDateString()}
-                        </span>
-                      </div>
-                      <p className="text-muted-foreground text-[11px]">
-                        <strong>{m.quantity} {m.unit}</strong> de {m.item_name}
-                      </p>
-                    </div>
-                  ))
-                )}
-              </div>
-              </CardBody>
-            </Card>
-
-            {/* AI Assistant Callout */}
-            <Card className="border border-border bg-muted/50 shadow-sm">
-              <CardBody className="p-4 space-y-2">
-              <span className="text-xs font-bold text-success uppercase tracking-wider block">
-                {t('dash.aiAssistant')}
-              </span>
-              <p className="text-xs text-muted-foreground">
-                {t('dash.aiAssistantDesc')}
-              </p>
-              <AIAssistantButton />
-              </CardBody>
-            </Card>
-          </div>
-        </div>
-      </div>
-
-      {/* New EPP Delivery Dialog */}
       <Dialog open={showDeliveryDialog} onOpenChange={setShowDeliveryDialog}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <FileSignature className="w-5 h-5 text-emerald-400" />
-              {t('dash.newEPPDelivery')}
-            </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              {t('dash.newEPPDeliveryDesc')}
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={handleCreateDelivery} className="space-y-4 py-2">
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold">{t('dash.receiverWorker')}</label>
-              <Select value={selectedEmployeeId} onValueChange={setSelectedEmployeeId} required>
-                <SelectTrigger className="w-full h-11 bg-background border-border">
-                  <SelectValue placeholder={t('dash.selectWorkerPlaceholder')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {employees.map((emp) => (
-                    <SelectItem key={emp.id} value={emp.id}>
-                      {emp.name} (DNI: {emp.dni_cuil || "S/D"}) - {emp.job_title || "Operario"}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold">{t('dash.eppItem')}</label>
-              <Select value={selectedEppId} onValueChange={setSelectedEppId} required>
-                <SelectTrigger className="w-full h-11 bg-background border-border">
-                  <SelectValue placeholder={t('dash.selectEPPPlaceholder')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {eppItems.map((item) => (
-                    <SelectItem key={item.id} value={item.id}>
-                      {item.name} ({item.stock} u. disponibles) {item.brand ? `· ${item.brand}` : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold">{t('dashboard.quantity')}</label>
-              <Input
-                type="number"
-                min="1"
-                value={quantity}
-                onChange={(e) => setQuantity(parseInt(e.target.value) || 1)}
-                className="font-bold text-center"
-                required
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold">{t('dash.observationsLabel')}</label>
-              <Input
-                placeholder={t('dash.observationsPlaceholder')}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
-            </div>
-
-            <DialogFooter className="pt-2">
-              <Button type="button" variant="outline" onClick={() => setShowDeliveryDialog(false)}>
-                {t('dash.cancel')}
-              </Button>
-              <Button type="submit" disabled={savingDelivery} className="bg-emerald-600 hover:bg-emerald-500 text-white">
-                {savingDelivery ? t('dash.registering') : t('dash.registerDelivery')}
-              </Button>
-            </DialogFooter>
-          </form>
+        <DialogContent className={cn(splitDialog, "max-w-[900px]")}>
+          <DialogSplit
+            aside={
+              <InkCard>
+                <div className="flex flex-col gap-1">
+                  <span className="text-sm text-[#B4BAB7]">{tx("Va a firmar", "Signed by")}</span>
+                  <span className="text-[25px] font-semibold leading-[1.1] tracking-[-0.03em]">{selectedEmployee?.name || tx("Elegí un trabajador", "Choose a worker")}</span>
+                </div>
+                <InkRow value={quantity}>{selectedItem?.name || tx("Elegí un elemento", "Choose an item")}</InkRow>
+                {selectedItem && (
+                  <InkRow value={<span className={cn(selectedItem.stock < quantity && "text-[#F0A468]")}>{selectedItem.stock - quantity}</span>}>
+                    <span className="text-[#B4BAB7]">{tx("Stock después", "Stock after")}</span>
+                  </InkRow>
+                )}
+                <SignatureSlot label={tx("Firma del trabajador", "Worker's signature")} />
+              </InkCard>
+            }
+          >
+            <DialogHeader>
+              <DialogTitle>{tx("Entregar EPP", "Deliver PPE")}</DialogTitle>
+              <DialogDescription>{tx("Elegí quién recibe y qué se lleva. La firma viene después.", "Choose who receives it and what they take. The signature comes next.")}</DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleCreateDelivery} className="flex flex-1 flex-col gap-5">
+              <Field label={tx("Trabajador", "Worker")} htmlFor="del-worker">
+                <Select value={selectedEmployeeId} onValueChange={setSelectedEmployeeId}>
+                  <SelectTrigger id="del-worker"><SelectValue placeholder={tx("Elegí un trabajador", "Choose a worker")} /></SelectTrigger>
+                  <SelectContent>
+                    {employees.filter((emp) => emp.status !== "inactivo").map((emp) => (
+                      <SelectItem key={emp.id} value={emp.id}>{emp.name}{emp.dni_cuil ? `, DNI ${emp.dni_cuil}` : ""}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label={tx("Elemento", "Item")} htmlFor="del-item">
+                <Select value={selectedEppId} onValueChange={setSelectedEppId}>
+                  <SelectTrigger id="del-item"><SelectValue placeholder={tx("Elegí un elemento", "Choose an item")} /></SelectTrigger>
+                  <SelectContent>
+                    {eppItems.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}, {tx(`${item.stock} disponibles`, `${item.stock} available`)}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm font-medium text-landing-soft">{tx("Cantidad", "Quantity")}</span>
+                <Stepper min={1} label={tx("Cantidad", "Quantity")} value={quantity} onChange={setQuantity} />
+              </div>
+              <Field label={tx("Observaciones", "Notes")} htmlFor="del-notes">
+                <Input id="del-notes" placeholder={tx("Ej: reposición por desgaste", "E.g. replacement due to wear")} value={notes} onChange={(e) => setNotes(e.target.value)} />
+              </Field>
+              <DialogFooter className="mt-auto">
+                <Button type="button" variant="outline" onClick={() => setShowDeliveryDialog(false)}>{tx("Cancelar", "Cancel")}</Button>
+                <Button type="submit" disabled={savingDelivery}>{savingDelivery ? tx("Registrando", "Saving") : tx("Registrar y firmar", "Save and sign")}</Button>
+              </DialogFooter>
+            </form>
+          </DialogSplit>
         </DialogContent>
       </Dialog>
 
-      {/* Signature Pad Modal */}
       <SignaturePad
         open={showSignatureDialog}
         onOpenChange={setShowSignatureDialog}
-        employeeName={employees.find((e) => e.id === deliveryToSign?.employee_id)?.name || "Operario"}
+        employeeName={deliveryToSign ? employeeOf(deliveryToSign) : undefined}
+        item={deliveryToSign ? itemOf(deliveryToSign) : undefined}
+        quantity={deliveryToSign?.quantity}
         onSave={handleSaveSignature}
+        onCancel={() => setShowSignatureDialog(false)}
       />
-
-      {/* Affidavit First-Time Signing Modal */}
       <AffidavitModal
         open={showAffidavitDialog}
-        onCancel={() => setShowAffidavitDialog(false)}
-        employeeName={employees.find((e) => e.id === pendingDeliveryToSign?.employee_id)?.name || "Operario"}
+        employeeName={pendingDeliveryToSign ? employeeOf(pendingDeliveryToSign) : tx("Operario", "Worker")}
         onAccept={handleAffidavitAccepted}
+        onCancel={() => setShowAffidavitDialog(false)}
       />
+      <SignedReceipt delivery={signedDelivery} onClose={() => setSignedDelivery(null)} />
 
-      {/* New Transfer Modal */}
-      <NewTransferDialog
-        open={isNewTransferOpen}
-        onOpenChange={setIsNewTransferOpen}
-        companyId={companyId || ""}
-        userId={user?.id}
-        onTransferCreated={() => {
-          refreshOperationalData();
-        }}
-      />
+      <Dialog open={!!viewSignatureUrl} onOpenChange={(open) => !open && setViewSignatureUrl(null)}>
+        <DialogContent className="max-w-[480px]">
+          <DialogHeader>
+            <DialogTitle>{tx("Firma del trabajador", "Worker's signature")}</DialogTitle>
+            <DialogDescription className="sr-only">{tx("Firma guardada con la entrega", "Signature stored with the delivery")}</DialogDescription>
+          </DialogHeader>
+          {viewSignatureUrl && <img src={viewSignatureUrl} alt={tx("Firma del trabajador", "Worker's signature")} className="w-full rounded-2xl bg-white p-4" />}
+        </DialogContent>
+      </Dialog>
 
-      {/* Transfer Detail & QR Modal */}
-      <TransferDetailDialog
-        transfer={selectedTransfer}
-        open={isDetailOpen}
-        onOpenChange={setIsDetailOpen}
-        onRefresh={refreshOperationalData}
-      />
+      {companyId && (
+        <NewTransferDialog
+          open={isNewTransferOpen}
+          onOpenChange={setIsNewTransferOpen}
+          companyId={companyId}
+          userId={user?.id}
+          onTransferCreated={(created) => {
+            refreshOperationalData();
+            setSelectedTransfer(created);
+            setIsDetailOpen(true);
+          }}
+        />
+      )}
+      <TransferDetailDialog transfer={selectedTransfer} open={isDetailOpen} onOpenChange={setIsDetailOpen} onRefresh={refreshOperationalData} />
     </AppLayout>
   );
 }

@@ -1,4 +1,8 @@
 import { useState } from "react";
+import { Download, Loader2, Upload } from "lucide-react";
+import { toast } from "sonner";
+import { BigNumber, Blocks, Status, useTx } from "@/components/app/kit";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -7,36 +11,16 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { addEmployeesBulk, addEPPItemsBulk } from "@/services/eppService";
 import {
   parseEmployeesExcel,
   parseEPPItemsExcel,
   downloadEmployeeTemplate,
   downloadEPPTemplate,
-  ParsedEmployeeRow,
-  ParsedEPPRow,
+  type ParsedEmployeeRow,
+  type ParsedEPPRow,
 } from "@/utils/excelImportService";
-import { addEmployeesBulk, addEPPItemsBulk } from "@/services/eppService";
-import { toast } from "sonner";
-import {
-  FileSpreadsheet,
-  Download,
-  Upload,
-  CheckCircle2,
-  AlertCircle,
-  Loader2,
-  FileCheck,
-  X,
-} from "lucide-react";
 
 interface ExcelImportModalProps {
   open: boolean;
@@ -53,6 +37,7 @@ export function ExcelImportModal({
   companyId,
   onSuccess,
 }: ExcelImportModalProps) {
+  const tx = useTx();
   const [file, setFile] = useState<File | null>(null);
   const [employeeRows, setEmployeeRows] = useState<ParsedEmployeeRow[]>([]);
   const [eppRows, setEppRows] = useState<ParsedEPPRow[]>([]);
@@ -148,7 +133,7 @@ export function ExcelImportModal({
           }))
         );
 
-        toast.success(`¡Se importaron ${count} empleados exitosamente!`);
+        toast.success(`Se importaron ${count} operarios`);
       } else {
         const validRows = eppRows.filter((r) => r.isValid);
         if (validRows.length === 0) {
@@ -171,7 +156,7 @@ export function ExcelImportModal({
           }))
         );
 
-        toast.success(`¡Se importaron ${count} elementos de EPP exitosamente!`);
+        toast.success(`Se importaron ${count} ítems`);
       }
 
       onSuccess();
@@ -186,250 +171,125 @@ export function ExcelImportModal({
   };
 
   const validEmployeeCount = employeeRows.filter((r) => r.isValid).length;
-  const invalidEmployeeCount = employeeRows.length - validEmployeeCount;
 
   const validEppCount = eppRows.filter((r) => r.isValid).length;
-  const invalidEppCount = eppRows.length - validEppCount;
 
   const validCount = type === "employees" ? validEmployeeCount : validEppCount;
-  const invalidCount = type === "employees" ? invalidEmployeeCount : invalidEppCount;
   const totalCount = type === "employees" ? employeeRows.length : eppRows.length;
 
+  const isEmployees = type === "employees";
+  const rows = isEmployees ? employeeRows : eppRows;
+  const columns = isEmployees
+    ? [tx("Nombre", "Name"), tx("DNI o CUIL", "ID number"), tx("Legajo", "File number"), tx("Puesto", "Job title"), tx("Teléfono", "Phone")]
+    : [tx("Ítem", "Item"), tx("Categoría", "Category"), tx("Marca", "Brand"), tx("Modelo", "Model"), "Stock"];
+  const cells = (row: ParsedEmployeeRow | ParsedEPPRow) =>
+    "dni_cuil" in row
+      ? [row.name, row.dni_cuil, row.file_number || "-", row.job_title || "-", row.phone || "-"]
+      : [row.name, row.category, row.brand || "-", row.type_model || "-", row.stock];
+
+  const close = () => {
+    onOpenChange(false);
+    resetState();
+  };
+
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(val) => {
-        onOpenChange(val);
-        if (!val) resetState();
-      }}
-    >
-      <DialogContent className="max-w-3xl max-h-[85vh] flex flex-col p-6">
-        <DialogHeader className="space-y-1">
-          <div className="flex items-center gap-2">
-            <FileSpreadsheet className="w-6 h-6 text-emerald-600" />
-            <DialogTitle className="text-xl">
-              Importar {type === "employees" ? "Personal (Operarios)" : "Inventario EPP"} desde Excel
-            </DialogTitle>
-          </div>
-          <DialogDescription>
-            Carga múltiples registros de una sola vez subiendo tu archivo Excel (.xlsx, .csv).
+    <Dialog open={open} onOpenChange={(val) => (val ? onOpenChange(true) : close())}>
+      <DialogContent className="max-w-[900px]">
+        <DialogHeader>
+          <DialogTitle>{isEmployees ? tx("Importar operarios", "Import workers") : tx("Importar inventario", "Import inventory")}</DialogTitle>
+          <DialogDescription className="break-words">
+            {step === "upload"
+              ? tx("Subí toda la lista de una vez desde un Excel.", "Upload the whole list at once from an Excel file.")
+              : tx(`${file?.name}. Las filas con datos faltantes no se cargan.`, `${file?.name}. Rows with missing data are not imported.`)}
           </DialogDescription>
         </DialogHeader>
 
         {step === "upload" ? (
-          <div className="space-y-6 py-4">
-            {/* Upload Drag & Drop Zone */}
-            <div
+          <div className="flex flex-col gap-5">
+            <label
               onDragOver={handleDragOver}
               onDrop={handleDrop}
-              className="border-2 border-dashed border-muted-foreground/30 hover:border-primary/50 bg-muted/20 hover:bg-muted/40 rounded-xl p-8 text-center transition-colors cursor-pointer flex flex-col items-center justify-center space-y-3"
+              className="flex min-h-[240px] cursor-pointer flex-col items-center justify-center gap-3 rounded-[20px] border border-dashed border-landing-edge bg-landing-stage p-6 text-center transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-landing-ink hover:border-landing-ink"
             >
               {isParsing ? (
-                <>
-                  <Loader2 className="w-10 h-10 text-primary animate-spin" />
-                  <p className="text-sm text-muted-foreground font-medium">
-                    Procesando y analizando archivo Excel...
-                  </p>
-                </>
+                <span role="status" className="flex flex-col items-center gap-3">
+                  <Loader2 className="h-[30px] w-[30px] animate-spin" aria-hidden="true" />
+                  <span className="text-xl font-semibold tracking-[-0.03em]">{tx("Leyendo el archivo", "Reading the file")}</span>
+                </span>
               ) : (
                 <>
-                  <div className="w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-950/40 text-emerald-600 flex items-center justify-center">
-                    <Upload className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">
-                      Arrastrá tu archivo Excel aquí o haz clic para examinar
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Archivos soportados: .XLSX, .XLS, .CSV
-                    </p>
-                  </div>
-                  <input
-                    type="file"
-                    accept=".xlsx, .xls, .csv"
-                    className="hidden"
-                    id="excel-file-input"
-                    onChange={(e) => {
-                      if (e.target.files && e.target.files[0]) {
-                        handleFileChange(e.target.files[0]);
-                      }
-                    }}
-                  />
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => document.getElementById("excel-file-input")?.click()}
-                    className="mt-2"
-                  >
-                    Seleccionar Archivo
-                  </Button>
+                  <Upload className="h-[30px] w-[30px]" aria-hidden="true" />
+                  <span className="text-xl font-semibold tracking-[-0.03em]">{tx("Arrastrá tu Excel o elegilo", "Drop your Excel file or choose it")}</span>
+                  <span className="text-sm text-landing-muted">{tx("XLSX, XLS o CSV", "XLSX, XLS or CSV")}</span>
                 </>
               )}
-            </div>
-
-            {/* Template Download Card */}
-            <div className="flex items-center justify-between bg-muted/40 p-4 rounded-lg border border-border">
-              <div className="flex items-center gap-3">
-                <FileCheck className="w-5 h-5 text-primary shrink-0" />
-                <div>
-                  <h4 className="text-sm font-semibold text-foreground">
-                    ¿No tenés el formato adecuado?
-                  </h4>
-                  <p className="text-xs text-muted-foreground">
-                    Descargá nuestra plantilla modelo con las columnas requeridas para evitar errores.
-                  </p>
-                </div>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleDownloadTemplate}
-                className="gap-2 shrink-0 border-emerald-600/30 hover:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-              >
-                <Download className="w-4 h-4" />
-                Descargar Plantilla
+              <input
+                type="file"
+                accept=".xlsx, .xls, .csv"
+                className="sr-only"
+                disabled={isParsing}
+                onChange={(e) => {
+                  if (e.target.files && e.target.files[0]) {
+                    handleFileChange(e.target.files[0]);
+                  }
+                }}
+              />
+            </label>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[15px] text-landing-soft">{tx("¿No tenés el formato? Usá nuestra plantilla.", "No template yet? Use ours.")}</p>
+              <Button type="button" size="sm" variant="outline" onClick={handleDownloadTemplate}>
+                <Download aria-hidden="true" />
+                {tx("Descargar plantilla", "Download template")}
               </Button>
             </div>
           </div>
         ) : (
-          /* Preview Step */
-          <div className="flex-1 overflow-hidden flex flex-col space-y-4 py-2">
-            {/* Stats summary banner */}
-            <div className="flex items-center justify-between bg-muted/40 p-3 rounded-lg border border-border">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold">Resumen de detección:</span>
-                <Badge variant="outline" className="gap-1 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  {validCount} válidos
-                </Badge>
-                {invalidCount > 0 && (
-                  <Badge variant="destructive" className="gap-1">
-                    <AlertCircle className="w-3.5 h-3.5" />
-                    {invalidCount} con observaciones
-                  </Badge>
-                )}
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setStep("upload")}
-                className="text-xs text-muted-foreground hover:text-foreground"
-              >
-                Cambiar archivo ({file?.name})
-              </Button>
+          <div className="flex min-w-0 flex-col gap-5">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <BigNumber
+                className="text-[48px] sm:text-[64px]"
+                value={tx(`${validCount} de ${totalCount}`, `${validCount} of ${totalCount}`)}
+                unit={tx("filas listas para importar", "rows ready to import")}
+              />
+              <Button type="button" size="sm" variant="ghost" onClick={() => setStep("upload")}>{tx("Cambiar archivo", "Change file")}</Button>
             </div>
-
-            {/* Preview Table */}
-            <div className="flex-1 overflow-y-auto border border-border rounded-lg max-h-[40vh]">
-              <Table>
-                <TableHeader className="bg-muted/50 sticky top-0 z-10">
+            {totalCount > 0 && <Blocks total={totalCount} on={validCount} columns={Math.min(totalCount, 24)} offTone="warn" className="h-3" />}
+            <div className="max-h-[42vh] overflow-auto">
+              <Table className="min-w-[620px]">
+                <TableHeader>
                   <TableRow>
-                    <TableHead className="w-10">Estado</TableHead>
-                    {type === "employees" ? (
-                      <>
-                        <TableHead>Legajo</TableHead>
-                        <TableHead>Nombre</TableHead>
-                        <TableHead>DNI/CUIL</TableHead>
-                        <TableHead>Puesto</TableHead>
-                        <TableHead>Teléfono</TableHead>
-                      </>
-                    ) : (
-                      <>
-                        <TableHead>Nombre EPP</TableHead>
-                        <TableHead>Categoría</TableHead>
-                        <TableHead>Stock</TableHead>
-                        <TableHead>Marca</TableHead>
-                        <TableHead>Modelo</TableHead>
-                        <TableHead>Certificado</TableHead>
-                      </>
-                    )}
+                    {columns.map((column) => <TableHead key={column}>{column}</TableHead>)}
+                    <TableHead><span className="sr-only">{tx("Estado", "Status")}</span></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {type === "employees"
-                    ? employeeRows.map((row, idx) => (
-                        <TableRow
-                          key={idx}
-                          className={!row.isValid ? "bg-destructive/10" : undefined}
-                        >
-                          <TableCell>
-                            {row.isValid ? (
-                              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                            ) : (
-                              <span title={row.error}>
-                                <AlertCircle className="w-4 h-4 text-destructive" />
-                              </span>
-                            )}
-                          </TableCell>
-                          <TableCell className="font-mono text-xs">{row.file_number || "-"}</TableCell>
-                          <TableCell className="font-semibold">{row.name || <span className="text-destructive text-xs italic">Faltante</span>}</TableCell>
-                          <TableCell className="text-xs">{row.dni_cuil || "-"}</TableCell>
-                          <TableCell className="text-xs">{row.job_title || "-"}</TableCell>
-                          <TableCell className="text-xs">{row.phone || "-"}</TableCell>
-                        </TableRow>
-                      ))
-                    : eppRows.map((row, idx) => (
-                        <TableRow
-                          key={idx}
-                          className={!row.isValid ? "bg-destructive/10" : undefined}
-                        >
-                          <TableCell>
-                            {row.isValid ? (
-                              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                            ) : (
-                              <span title={row.error}>
-                                <AlertCircle className="w-4 h-4 text-destructive" />
-                              </span>
-                            )}
-                          </TableCell>
-                          <TableCell className="font-semibold">{row.name || <span className="text-destructive text-xs italic">Faltante</span>}</TableCell>
-                          <TableCell className="text-xs capitalize">{row.category}</TableCell>
-                          <TableCell className="font-mono font-bold text-xs">{row.stock}</TableCell>
-                          <TableCell className="text-xs">{row.brand || "-"}</TableCell>
-                          <TableCell className="text-xs">{row.type_model || "-"}</TableCell>
-                          <TableCell className="text-xs font-semibold">{row.certified}</TableCell>
-                        </TableRow>
+                  {rows.map((row, index) => (
+                    <TableRow key={index}>
+                      {cells(row).map((cell, column) => (
+                        <TableCell key={column} className={column === 0 ? "font-medium" : undefined}>
+                          {cell === "" || cell == null ? <span className="font-medium text-landing-warn">{tx("Falta", "Missing")}</span> : cell}
+                        </TableCell>
                       ))}
+                      <TableCell className="text-right">
+                        {row.isValid ? (
+                          <Status kind="ok">{tx("Listo", "Ready")}</Status>
+                        ) : (
+                          <Status kind="warn" className="max-w-[220px] whitespace-normal text-left">{row.error || tx("Revisar", "Review")}</Status>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
                 </TableBody>
               </Table>
             </div>
           </div>
         )}
 
-        <DialogFooter className="gap-2 sm:gap-0 mt-4 border-t border-border pt-4">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              onOpenChange(false);
-              resetState();
-            }}
-            disabled={isImporting}
-          >
-            Cancelar
-          </Button>
-
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={close} disabled={isImporting}>{tx("Cancelar", "Cancel")}</Button>
           {step === "preview" && (
-            <Button
-              type="button"
-              onClick={handleConfirmImport}
-              disabled={isImporting || validCount === 0}
-              className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
-            >
-              {isImporting ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Importando...
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 className="w-4 h-4" />
-                  Confirmar Importación ({validCount})
-                </>
-              )}
+            <Button type="button" onClick={handleConfirmImport} disabled={isImporting || validCount === 0}>
+              {isImporting ? tx("Importando...", "Importing...") : tx(`Importar ${validCount}`, `Import ${validCount}`)}
             </Button>
           )}
         </DialogFooter>
