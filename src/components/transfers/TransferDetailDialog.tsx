@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { MessageCircle, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { DialogSplit, splitDialog, Status, useShortDate, useTx } from "@/components/app/kit";
-import { exceptionItemName, hasDifferences, isInTransit, needsReview } from "@/components/transfers/transferStatus";
+import { exceptionItemName, hasDifferences, isDraft, isInTransit, needsReview } from "@/components/transfers/transferStatus";
 import {
   Dialog,
   DialogContent,
@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import type { Transfer, TransferException } from "@/types/inventory";
 import {
   TRANSFER_STATUS_CONFIG,
+  dispatchDraftTransfer,
   generateTransferQR,
   getTransferEvidenceUrl,
   resolveTransferExceptions,
@@ -40,6 +41,7 @@ export function TransferDetailDialog({
   const tx = useTx();
   const shortDate = useShortDate();
   const [resolving, setResolving] = useState(false);
+  const [dispatching, setDispatching] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const [evidenceUrls, setEvidenceUrls] = useState<Record<string, string>>({});
 
@@ -125,6 +127,21 @@ export function TransferDetailDialog({
     }
   };
 
+  const handleDispatch = async () => {
+    setDispatching(true);
+    try {
+      await dispatchDraftTransfer(transfer);
+      toast.success(tx("Despachada. El stock ya salió del origen.", "Dispatched. Stock has left the origin."));
+      onRefresh?.();
+      onOpenChange(false);
+    } catch (error) {
+      console.error("Error al despachar el borrador:", error);
+      toast.error(error instanceof Error ? error.message : tx("No pudimos despacharla.", "We could not dispatch it."));
+    } finally {
+      setDispatching(false);
+    }
+  };
+
   const handleResolve = async () => {
     setResolving(true);
     try {
@@ -152,7 +169,7 @@ export function TransferDetailDialog({
                   {received ? tx(`Recibida el ${shortDate(transfer.received_at)}`, `Received ${shortDate(transfer.received_at)}`) : tx("Recibí con el celular", "Receive with your phone")}
                 </p>
                 <p className="text-[15px] text-landing-soft">
-                  {received ? tx("El QR abre este comprobante.", "The QR code opens this record.") : tx("Escaneá el QR en destino y contá lo que llegó.", "Scan the code at the destination and count what arrived.")}
+                  {received ? tx("El QR abre este comprobante.", "The QR code opens this record.") : isDraft(transfer) ? tx("El QR sirve recién cuando la despaches.", "The QR code works once you dispatch it.") : tx("Escaneá el QR en destino y contá lo que llegó.", "Scan the code at the destination and count what arrived.")}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -193,7 +210,7 @@ export function TransferDetailDialog({
                 return (
                   <TableRow key={item.id}>
                     <TableCell className="font-medium">{item.item_name}</TableCell>
-                    <TableCell>{item.dispatched_qty}</TableCell>
+                    <TableCell>{isDraft(transfer) ? item.requested_qty : item.dispatched_qty}</TableCell>
                     <TableCell className={cn(counted && "font-semibold", gap !== 0 && "text-landing-warn", !counted && "text-landing-muted")}>{counted ? item.received_qty : tx("Sin contar", "Not counted")}</TableCell>
                     <TableCell className="text-right">
                       {counted ? (
@@ -244,6 +261,8 @@ export function TransferDetailDialog({
               >
                 {tx("Abrir recepción", "Open reception")}
               </Button>
+            ) : isDraft(transfer) ? (
+              <Button onClick={handleDispatch} disabled={dispatching}>{dispatching ? tx("Despachando", "Dispatching") : tx("Despachar", "Dispatch")}</Button>
             ) : null}
           </DialogFooter>
         </DialogSplit>

@@ -1,10 +1,10 @@
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { AuthProvider } from "@/contexts/AuthContext";
+import { BrowserRouter, Navigate, Routes, Route, useLocation } from "react-router-dom";
+import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { LanguageProvider } from "@/contexts/LanguageContext";
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { MotionConfig } from "framer-motion";
 
 // Code-splitting de páginas para carga ultrarrápida en conexiones lentas
@@ -32,6 +32,14 @@ const PageLoader = () => (
   </div>
 );
 
+/** Sin sesión manda a ingresar y después vuelve a la página pedida. */
+const RequireAuth = ({ children }: { children: ReactNode }) => {
+  const { user, isLoading } = useAuth();
+  const { pathname, search } = useLocation();
+  if (!isLoading && !user) return <Navigate to="/auth" replace state={{ from: pathname + search }} />;
+  return <>{children}</>;
+};
+
 const App = () => {
   useEffect(() => {
     const savedTheme = localStorage.getItem("theme");
@@ -54,18 +62,18 @@ const App = () => {
               <Routes>
                 <Route path="/" element={<Index />} />
                 <Route path="/auth" element={<Auth />} />
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/ubicaciones" element={<Locations />} />
-                <Route path="/inventario" element={<EPPInventory />} />
-                <Route path="/transferencias" element={<Transfers />} />
-                <Route path="/recepcion" element={<MobileReception />} />
-                <Route path="/recepcion/:trackingCode" element={<MobileReception />} />
-                <Route path="/operarios" element={<Employees />} />
-                <Route path="/configuracion" element={<UserSettings />} />
-                <Route path="/usuarios" element={<UserManagement />} />
+                <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
+                <Route path="/ubicaciones" element={<RequireAuth><Locations /></RequireAuth>} />
+                <Route path="/inventario" element={<RequireAuth><EPPInventory /></RequireAuth>} />
+                <Route path="/transferencias" element={<RequireAuth><Transfers /></RequireAuth>} />
+                <Route path="/recepcion" element={<RequireAuth><MobileReception /></RequireAuth>} />
+                <Route path="/recepcion/:trackingCode" element={<RequireAuth><MobileReception /></RequireAuth>} />
+                <Route path="/operarios" element={<RequireAuth><Employees /></RequireAuth>} />
+                <Route path="/configuracion" element={<RequireAuth><UserSettings /></RequireAuth>} />
+                <Route path="/usuarios" element={<RequireAuth><UserManagement /></RequireAuth>} />
                 <Route path="/superadmin" element={<SuperAdmin />} />
-                <Route path="/reportes" element={<Reports />} />
-                <Route path="/bienvenida" element={<Welcome />} />
+                <Route path="/reportes" element={<RequireAuth><Reports /></RequireAuth>} />
+                <Route path="/bienvenida" element={<RequireAuth><Welcome /></RequireAuth>} />
                 <Route path="/verificar-constancia/:id" element={<VerifyDelivery />} />
                 <Route path="/nosotros" element={<AboutUs />} />
                 <Route path="/seguridad" element={<Security />} />

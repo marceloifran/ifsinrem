@@ -78,7 +78,7 @@ export function NewTransferDialog({
           getInventoryItems(companyId),
         ]);
         setLocations(locs);
-        setInventoryItems(cat);
+        setInventoryItems(cat.filter((item) => item.status !== "inactivo"));
 
         if (locs.length > 0) {
           const defaultOrigin = locs.find((l) => l.is_default) || locs[0];
@@ -158,10 +158,10 @@ export function NewTransferDialog({
       for (const item of validItems) {
         const available = getAvailableStock(item.itemId);
         const itemObj = inventoryItems.find((i) => i.id === item.itemId);
-        if (item.quantity > available && available > 0) {
-          toast.warning(
-            `Atención: La cantidad (${item.quantity}) de "${itemObj?.name}" supera el stock registrado en origen (${available}). Se registrará el despacho de todos modos.`
-          );
+        const requested = validItems.filter((other) => other.itemId === item.itemId).reduce((sum, other) => sum + other.quantity, 0);
+        if (requested > available) {
+          toast.error(`De "${itemObj?.name}" hay ${available} en origen y querés despachar ${requested}. Ajustá la cantidad o guardalo como borrador.`);
+          return;
         }
       }
     }

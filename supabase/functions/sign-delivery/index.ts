@@ -79,6 +79,13 @@ serve(async (req) => {
       });
     }
 
+    if (delivery.status === "firmado") {
+      return new Response(JSON.stringify({ success: false, error: "La entrega ya está firmada" }), {
+        status: 409,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const { data: callerProfile } = await supabaseAdmin
       .from("profiles")
       .select("company_id")

@@ -1,3 +1,5 @@
+import { supabase } from "@/integrations/supabase/client";
+
 export interface RolePermissionConfig {
   view_dashboard: boolean;
   view_operarios: boolean;
@@ -198,31 +200,40 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, RolePermissionConfig> = {
   },
 };
 
-const STORAGE_KEY = "ifsinrem_role_permissions_matrix";
+// Matriz guardada de cada empresa. Se carga con el perfil y la base la aplica en cada escritura.
+const savedMatrices = new Map<string, Record<string, Partial<RolePermissionConfig>>>();
 
-export function getCompanyPermissions(companyId?: string): Record<string, RolePermissionConfig> {
-  try {
-    const raw = localStorage.getItem(`${STORAGE_KEY}_${companyId || 'default'}`);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      return { ...DEFAULT_ROLE_PERMISSIONS, ...parsed };
-    }
-  } catch (err) {
-    console.error("Error reading permissions:", err);
-  }
-  return DEFAULT_ROLE_PERMISSIONS;
+export function loadCompanyPermissions(companyId: string, saved: unknown): void {
+  savedMatrices.set(companyId, saved && typeof saved === "object" ? (saved as Record<string, Partial<RolePermissionConfig>>) : {});
+  window.dispatchEvent(new CustomEvent("permissions-updated"));
 }
 
-export function saveCompanyPermissions(
+export function getCompanyPermissions(companyId?: string): Record<string, RolePermissionConfig> {
+  const saved = (companyId && savedMatrices.get(companyId)) || {};
+  return Object.fromEntries(
+    Object.entries(DEFAULT_ROLE_PERMISSIONS).map(([role, defaults]) => [role, { ...defaults, ...saved[role] }]),
+  );
+}
+
+export async function saveCompanyPermissions(
   companyId: string,
   matrix: Record<string, RolePermissionConfig>
-): void {
-  try {
-    localStorage.setItem(`${STORAGE_KEY}_${companyId || 'default'}`, JSON.stringify(matrix));
-    window.dispatchEvent(new CustomEvent("permissions-updated"));
-  } catch (err) {
-    console.error("Error saving permissions:", err);
-  }
+): Promise<void> {
+  // "supervisor" y "operario" son nombres viejos de los mismos roles
+  const editable = {
+    responsable: matrix.responsable,
+    supervisor: matrix.responsable,
+    operativo: matrix.operativo,
+    operario: matrix.operativo,
+  };
+  const { data, error } = await (supabase as any)
+    .from("companies")
+    .update({ role_permissions: editable })
+    .eq("id", companyId)
+    .select("id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Solo los administradores pueden cambiar los permisos.");
+  loadCompanyPermissions(companyId, editable);
 }
 
 export function checkRolePermission(

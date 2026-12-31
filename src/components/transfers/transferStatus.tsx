@@ -4,6 +4,7 @@ import type { Transfer, TransferException } from "@/types/inventory";
 type StatusSource = Pick<Transfer, "status" | "has_exceptions" | "exceptions">;
 
 export const isInTransit = (transfer: Pick<Transfer, "status">) => transfer.status === "en_transito" || transfer.status === "despachada";
+export const isDraft = (transfer: Pick<Transfer, "status">) => transfer.status === "borrador" || transfer.status === "preparada";
 export const hasDifferences = (transfer: StatusSource) => transfer.status === "recibida_con_diferencias" || Boolean(transfer.has_exceptions);
 export const needsReview = (transfer: StatusSource) => (transfer.exceptions ?? []).some((exception) => !exception.resolved);
 

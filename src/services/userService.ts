@@ -1,7 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { resolveUserRole } from '@/lib/userRoles';
-import { trackEvent } from '@/lib/telemetry';
 import { Shield, Eye, Crown, ShieldCheck, User } from 'lucide-react';
 
 type AppRole = Database['public']['Enums']['app_role'];
@@ -79,61 +78,44 @@ export async function getAllUsers(): Promise<UserWithRole[]> {
         id: profile.id,
         email: profile.email,
         name: profile.name,
-        role: resolveUserRole(rolesByUser.get(profile.id) || []) || 'responsable',
+        role: resolveUserRole(rolesByUser.get(profile.id) || []) || 'operativo',
         created_at: profile.created_at,
     }));
 }
 
-export async function getPendingInvitations(): Promise<{ email: string; created_at: string }[]> {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return [];
+export interface PendingInvitation {
+    email: string;
+    role: AppRole;
+    token: string;
+    created_at: string;
+}
 
-    const { data: profile } = await supabase
-        .from('profiles')
-        .select('company_id')
-        .eq('id', user.id)
-        .single();
-
-    if (!profile || !profile.company_id) return [];
-
-    let query = supabase
+export async function getPendingInvitations(): Promise<PendingInvitation[]> {
+    // La base solo deja ver las invitaciones de la propia empresa
+    const { data, error } = await (supabase as any)
         .from('user_invitations')
-        .select('invited_email, created_at')
-        .eq('status', 'pending');
+        .select('invited_email, role, token, created_at')
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false });
 
-    // Attempt to filter by company_id, but handle failure if column doesn't exist yet
-    if (profile.company_id) {
-        // We wrap this in a try-catch or just check if it fails later
-        // But for now, let's just use it and rely on the catch block below
-        query = query.eq('company_id', profile.company_id);
-    }
-
-    const { data, error } = await query.order('created_at', { ascending: false });
-
-    if (error) {
-        // Fallback: search by invited_by instead if company_id filter fails
-        if (error.code === '42703') { // Undefined column
-            console.warn('⚠️ Columna company_id no existe en user_invitations. Usando fallback por usuario.');
-            const { data: fallbackData, error: fallbackError } = await supabase
-                .from('user_invitations')
-                .select('invited_email, created_at')
-                .eq('invited_by', user.id)
-                .eq('status', 'pending')
-                .order('created_at', { ascending: false });
-
-            if (fallbackError) throw fallbackError;
-            return (fallbackData || []).map(inv => ({
-                email: inv.invited_email,
-                created_at: inv.created_at
-            }));
-        }
-        throw error;
-    }
-
-    return (data || []).map(inv => ({
+    if (error) throw error;
+    return (data || []).map((inv: any) => ({
         email: inv.invited_email,
-        created_at: inv.created_at
+        role: inv.role,
+        token: inv.token,
+        created_at: inv.created_at,
     }));
+}
+
+/** Enlace con el que la persona invitada crea su cuenta. */
+export const invitationLink = (token: string) => `${window.location.origin}/auth?invite=${token}`;
+
+/** Datos de una invitación pendiente. Null si el enlace no existe, se canceló o ya se usó. */
+export async function getInvitation(token: string): Promise<{ email: string; company_name: string } | null> {
+    if (!/^[0-9a-f-]{36}$/i.test(token)) return null;
+    const { data, error } = await (supabase as any).rpc('get_invitation', { p_token: token });
+    if (error) throw new Error(error.message);
+    return data ?? null;
 }
 
 export async function getUserRole(userId: string): Promise<AppRole | null> {
@@ -146,55 +128,10 @@ export async function getUserRole(userId: string): Promise<AppRole | null> {
     return resolveUserRole(data || []);
 }
 
-export async function updateUserRole(
-    userId: string,
-    newRole: AppRole,
-    currentUserId: string
-): Promise<void> {
-    // Check if the current user is an admin or owner
-    const { data: currentUserRole } = await supabase
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', currentUserId);
-
-    const roleName = resolveUserRole(currentUserRole || []) || 'owner';
-    const canChange = roleName === 'admin' || roleName === 'owner';
-
-    if (!canChange) {
-        throw new Error('Solo los administradores pueden cambiar roles');
-    }
-
-    // Prevent removing the last admin/owner
-    if (newRole !== ('admin' as any) && newRole !== ('owner' as any)) {
-        const { data: adminRoles } = await supabase
-            .from('user_roles')
-            .select('user_id, role');
-
-        const adminOrOwners = (adminRoles || []).filter(r => r.role === 'admin' || r.role === 'owner');
-
-        if (adminOrOwners.length <= 1) {
-            const isTargetAdmin = adminOrOwners.some(r => r.user_id === userId);
-            if (isTargetAdmin) {
-                throw new Error('No puedes remover el único administrador del equipo');
-            }
-        }
-    }
-
-    // Update the role
-    const { error: deleteError } = await supabase
-        .from('user_roles')
-        .delete()
-        .eq('user_id', userId);
-
-    if (deleteError) {
-        console.warn('Delete role warning:', deleteError);
-    }
-
-    const { error: insertError } = await supabase
-        .from('user_roles')
-        .insert({ user_id: userId, role: newRole });
-
-    if (insertError) throw insertError;
+/** La base valida quién puede cambiarlo y que quede al menos un administrador. */
+export async function updateUserRole(userId: string, newRole: AppRole): Promise<void> {
+    const { error } = await (supabase as any).rpc('set_user_role', { p_user_id: userId, p_role: newRole });
+    if (error) throw new Error(error.message);
 }
 
 export const PLAN_USER_LIMITS: Record<string, number> = {
@@ -208,174 +145,22 @@ export function getPlanMaxUsers(plan: string | null | undefined): number {
     return PLAN_USER_LIMITS[plan] ?? 3;
 }
 
-export async function inviteUser(
-    email: string,
-    name: string,
-    role: AppRole | 'admin' | 'operativo'
-): Promise<{ success: boolean; message: string }> {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-        return { success: false, message: 'No estás autenticado' };
-    }
-
-    // Get inviter's company and limits
-    const { data: profile } = await supabase
-        .from('profiles')
-        .select('plan, max_users, company_id')
-        .eq('id', user.id)
-        .single();
-
-    if (!profile || !profile.company_id) {
-        return { success: false, message: 'No se encontró el perfil de la empresa' };
-    }
-
-    const maxAllowedUsers = getPlanMaxUsers(profile.plan);
-
-    if (maxAllowedUsers !== -1) {
-        // Count current team members in the company
-        const { count } = await supabase
-            .from('profiles')
-            .select('*', { count: 'exact', head: true })
-            .eq('company_id', profile.company_id);
-
-        const currentTeamSize = (count || 0);
-
-        if (currentTeamSize >= maxAllowedUsers) {
-            return {
-                success: false,
-                message: `Has alcanzado el límite de ${maxAllowedUsers} usuarios de tu plan ${profile.plan?.toUpperCase() || 'STARTER'}. Actualiza el plan en SuperAdmin para invitar más usuarios.`,
-            };
-        }
-    }
-
-    // Check if user already exists
-    const { data: existingUser } = await supabase
-        .from('profiles')
-        .select('id')
-        .eq('email', email)
-        .maybeSingle();
-
-    if (existingUser) {
-        return {
-            success: false,
-            message: 'Este usuario ya está registrado',
-        };
-    }
-
-    // Check if invitation already exists
-    const { data: existingInvitation } = await supabase
-        .from('user_invitations')
-        .select('id')
-        .eq('invited_email', email)
-        .eq('company_id', profile.company_id)
-        .eq('status', 'pending')
-        .maybeSingle();
-
-    if (existingInvitation) {
-        return {
-            success: false,
-            message: 'Ya existe una invitación pendiente para este email en tu empresa',
-        };
-    }
-
-    // Ensure inviter has 'admin' role in user_roles so database is_admin() RLS policy succeeds
-    try {
-        const { data: hasAdminRole } = await supabase
-            .from('user_roles')
-            .select('role')
-            .eq('user_id', user.id)
-            .eq('role', 'admin')
-            .maybeSingle();
-
-        if (!hasAdminRole) {
-            try {
-                await supabase
-                    .from('user_roles')
-                    .upsert({ user_id: user.id, role: 'admin' });
-            } catch (err) {
-                console.warn('Could not auto-add admin role:', err);
-            }
-        }
-    } catch (err) {
-        console.warn('Role verification check failed:', err);
-    }
-
-    // Create the invitation linked to the company
-    const invitationData: any = {
-        invited_by: user.id,
-        invited_email: email,
-        status: 'pending'
-    };
-
-    if (profile.company_id) {
-        invitationData.company_id = profile.company_id;
-    }
-
-    let { error } = await supabase
-        .from('user_invitations')
-        .insert(invitationData);
-
-    if (error && error.code === '42501') {
-        // If RLS blocked insert, force ensure admin role row and retry
-        try {
-            await supabase
-                .from('user_roles')
-                .upsert({ user_id: user.id, role: 'admin' });
-        } catch (e) {}
-
-        const retry = await supabase
-            .from('user_invitations')
-            .insert(invitationData);
-
-        error = retry.error;
-    }
-
-    if (error) {
-        // Handle missing column case during transition
-        if (error.code === '42703') {
-            const { error: retryError } = await supabase
-                .from('user_invitations')
-                .insert({
-                    invited_by: user.id,
-                    invited_email: email,
-                    status: 'pending'
-                });
-            if (!retryError) {
-                console.warn('⚠️ Invitación creada sin company_id como fallback.');
-            } else {
-                throw retryError;
-            }
-        } else {
-            console.error('Error creating invitation:', error);
-            return {
-                success: false,
-                message: 'Error al crear la invitación',
-            };
-        }
-    }
-
-    trackEvent(profile.company_id, 'user_invited', { role: String(role) });
-    return {
-        success: true,
-        message: `Invitación creada para ${email}. El usuario puede registrarse directamente desde la pantalla de acceso con ese correo.`,
-    };
+/** Crea la invitación y devuelve el enlace. La base valida permisos, límite del plan y repetidos. */
+export async function inviteUser(email: string, role: AppRole): Promise<string> {
+    const { data: token, error } = await (supabase as any).rpc('create_invitation', { p_email: email, p_role: role });
+    if (error) throw new Error(error.message);
+    return invitationLink(token);
 }
 
-export async function deleteInvitation(email: string): Promise<void> {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) throw new Error('No estás autenticado');
-
-    const { error } = await supabase
+export async function deleteInvitation(token: string): Promise<void> {
+    const { data, error } = await (supabase as any)
         .from('user_invitations')
         .delete()
-        .eq('invited_email', email)
-        .eq('invited_by', user.id)
-        .eq('status', 'pending');
-
-    if (error) {
-        console.error('Error deleting invitation:', error);
-        throw error;
-    }
+        .eq('token', token)
+        .eq('status', 'pending')
+        .select('id');
+    if (error) throw new Error(error.message);
+    if (!data?.length) throw new Error('La invitación ya se usó o no tenés permiso para cancelarla.');
 }
 
 // ─── SUPERADMIN PLAN & LIMITS MANAGEMENT ─────────────────────────────────────
@@ -438,60 +223,18 @@ export async function deleteCompany(key: string, companyId: string): Promise<voi
     await callSuperAdmin('superadmin_delete_company', { p_key: key, p_company_id: companyId });
 }
 
-export async function createCompany(params: {
-    name: string;
-    cuit?: string;
-    plan: 'starter' | 'professional' | 'enterprise';
-    adminEmail?: string;
-}): Promise<CompanyPlanOverview> {
-    const { name, cuit, plan, adminEmail } = params;
-
-    const { data: newCompany, error: compError } = await supabase
-        .from('companies')
-        .insert({
-            name,
-            cuit: cuit || null,
-            plan,
-        } as any)
-        .select('*')
-        .single();
-
-    if (compError) throw compError;
-    if (!newCompany) throw new Error("No se pudo crear la empresa.");
-
-    let inviteCreated = false;
-    if (adminEmail && adminEmail.trim()) {
-        try {
-            const trimmedEmail = adminEmail.trim().toLowerCase();
-            const { data: userData } = await supabase.auth.getUser();
-            const inviterId = userData?.user?.id;
-
-            await supabase
-                .from('user_invitations')
-                .insert({
-                    invited_email: trimmedEmail,
-                    company_id: newCompany.id,
-                    role: 'admin',
-                    status: 'pending',
-                    invited_by: inviterId || null,
-                } as any);
-
-            inviteCreated = true;
-        } catch (invErr) {
-            console.warn("⚠️ No se pudo enviar invitación automática a la nueva empresa:", invErr);
-        }
-    }
-
-    return {
-        id: newCompany.id,
-        name: newCompany.name,
-        cuit: newCompany.cuit,
-        plan: newCompany.plan || plan,
-        max_users: getPlanMaxUsers(newCompany.plan || plan),
-        user_count: 0,
-        status: ((newCompany as any).status as 'active' | 'frozen') || 'active',
-        created_at: newCompany.created_at,
-    };
+/** Crea la empresa y la invitación de su dueño, que se usa enseguida para registrar la cuenta. */
+export async function createCompany(
+    key: string,
+    company: { name: string; plan: CompanyPlanOverview['plan']; adminEmail: string; cuit?: string }
+): Promise<{ company_id: string; invite_token: string }> {
+    return callSuperAdmin('superadmin_create_company', {
+        p_key: key,
+        p_name: company.name,
+        p_plan: company.plan,
+        p_admin_email: company.adminEmail,
+        p_cuit: company.cuit || null,
+    });
 }
 
 export type { AppRole };

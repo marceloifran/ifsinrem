@@ -13,7 +13,8 @@ import { Button } from "@/components/ui/button";
 interface AffidavitModalProps {
   open: boolean;
   employeeName: string;
-  onAccept: () => void;
+  /** Recibe el texto que se mostró, para guardarlo con la firma. */
+  onAccept: (statement: string) => void;
   onCancel: () => void;
 }
 
@@ -26,9 +27,14 @@ export function AffidavitModal({
   const tx = useTx();
   const [isChecked, setIsChecked] = useState(false);
 
+  const statement = tx(
+    "La firma en esta pantalla vale como declaración jurada de que recibiste estos elementos de protección personal.",
+    "Signing on this screen is a sworn statement that you received this personal protective equipment.",
+  );
+
   const handleAccept = () => {
     setIsChecked(false);
-    onAccept();
+    onAccept(statement);
   };
 
   const handleCancel = () => {
@@ -45,10 +51,7 @@ export function AffidavitModal({
         </DialogHeader>
 
         <p className="text-[19px] leading-[1.45] tracking-[-0.01em]">
-          {tx(
-            "La firma en esta pantalla vale como declaración jurada de que recibiste estos elementos de protección personal.",
-            "Signing on this screen is a sworn statement that you received this personal protective equipment.",
-          )}
+          {statement}
         </p>
         <p className="text-[15px] text-landing-soft">
           {tx(

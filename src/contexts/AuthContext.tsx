@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, ReactNode } fro
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { queryClient } from '@/lib/queryClient';
+import { loadCompanyPermissions } from '@/services/permissionService';
 import { resolveUserRole } from '@/lib/userRoles';
 
 type UserProfile = {
@@ -33,7 +34,7 @@ interface AuthContextType {
   isAdmin: boolean;
   profile: UserProfile | null;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
-  signUp: (email: string, password: string, name: string, phone?: string, plan?: 'starter' | 'professional' | 'enterprise', companyName?: string) => Promise<{ data: { user: User | null; session: Session | null } | null; error: Error | null }>;
+  signUp: (email: string, password: string, name: string, inviteToken: string) => Promise<{ data: { user: User | null; session: Session | null } | null; error: Error | null }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
@@ -57,8 +58,11 @@ const fetchUserData = async (userId: string): Promise<UserData> => {
 
   const profileData = profileRes.data;
   const companyData = profileData?.company ?? null;
-  const role = resolveUserRole(roleRes.data ?? []) ?? 'owner';
+  const role = resolveUserRole(roleRes.data ?? []) ?? 'operativo';
   const isAdmin = role === 'admin' || role === 'owner';
+  if (profileData?.company_id) {
+    loadCompanyPermissions(profileData.company_id, companyData && 'role_permissions' in companyData ? companyData.role_permissions : null);
+  }
   const companyStatus = companyData && 'status' in companyData ? companyData.status : undefined;
 
   return {
@@ -160,9 +164,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     email: string,
     password: string,
     name: string,
-    phone?: string,
-    plan: 'starter' | 'professional' | 'enterprise' = 'starter',
-    companyName?: string
+    inviteToken: string
   ) => {
     const redirectUrl = `${window.location.origin}/`;
 
@@ -173,9 +175,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         emailRedirectTo: redirectUrl,
         data: {
           name,
-          phone,
-          plan,
-          company_name: companyName
+          invite_token: inviteToken
         }
       }
     });

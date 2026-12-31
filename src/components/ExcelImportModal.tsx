@@ -12,8 +12,9 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { addEmployeesBulk, addEPPItemsBulk } from "@/services/eppService";
+import { addEmployeesBulk, addEPPItemsBulk, getEmployees } from "@/services/eppService";
 import {
+  flagDuplicateEmployees,
   parseEmployeesExcel,
   parseEPPItemsExcel,
   downloadEmployeeTemplate,
@@ -69,6 +70,7 @@ export function ExcelImportModal({
     try {
       if (type === "employees") {
         const result = await parseEmployeesExcel(selectedFile);
+        flagDuplicateEmployees(result.rows, (await getEmployees(companyId)).map((employee) => employee.dni_cuil));
         setEmployeeRows(result.rows);
         setStep("preview");
       } else {
@@ -155,7 +157,7 @@ export function ExcelImportModal({
             stock: r.stock,
             brand: r.brand || null,
             type_model: r.type_model || null,
-            certified: r.certified,
+            certified: r.certified || null,
             certification_body: r.certification_body || null,
             certification_number: r.certification_number || null,
           }))
@@ -170,6 +172,7 @@ export function ExcelImportModal({
     } catch (err: any) {
       console.error("Error en la importación:", err);
       toast.error(err.message || "Error al realizar la importación masiva");
+      onSuccess(); // Puede haber entrado una parte
     } finally {
       setIsImporting(false);
     }
@@ -205,7 +208,7 @@ export function ExcelImportModal({
           <DialogDescription className="break-words">
             {step === "upload"
               ? tx("Subí toda la lista de una vez desde un Excel.", "Upload the whole list at once from an Excel file.")
-              : tx(`${file?.name}. Las filas con datos faltantes no se cargan.`, `${file?.name}. Rows with missing data are not imported.`)}
+              : tx(`${file?.name}. Las filas con datos faltantes o repetidas no se cargan.`, `${file?.name}. Rows with missing data or duplicates are not imported.`)}
           </DialogDescription>
         </DialogHeader>
 

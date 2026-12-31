@@ -399,6 +399,13 @@ export async function createAndDispatchTransfer(params: {
   return created;
 }
 
+/** Despacha un borrador: descuenta el stock de origen y lo pone en camino. */
+export async function dispatchDraftTransfer(transfer: Pick<Transfer, "id" | "company_id">): Promise<void> {
+  const { error } = await (supabase as any).rpc("dispatch_draft_transfer", { p_transfer_id: transfer.id });
+  if (error) throw new Error(error.message);
+  trackEvent(transfer.company_id, "transfer_dispatched", { from_draft: true });
+}
+
 /**
  * Procesa la recepción física mobile-first de una transferencia
  */

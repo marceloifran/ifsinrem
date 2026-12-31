@@ -1,3 +1,4 @@
+import { fetchAll } from "@/lib/fetchAll";
 import { supabase } from "@/integrations/supabase/client";
 import { trackEvent } from "@/lib/telemetry";
 import { getProfileNames } from "@/services/profileService";
@@ -6,8 +7,7 @@ import {
   ItemType, 
   ItemUnit, 
   LocationStock, 
-  MovementLog, 
-  MovementType 
+  MovementLog
 } from "@/types/inventory";
 
 export const ITEM_TYPE_CONFIG: Record<ItemType, { label: string; badgeColor: string; description: string }> = {
@@ -62,10 +62,12 @@ export async function getInventoryItems(companyId: string, typeFilter?: ItemType
   }
 
   // Traer stock total acumulado de cada ítem
-  const { data: stockData } = await (supabase as any)
+  const stockData = await fetchAll<any>((from, to) => (supabase as any)
     .from("location_stock")
     .select("item_id, quantity")
-    .eq("company_id", companyId);
+    .eq("company_id", companyId)
+    .order("id")
+    .range(from, to));
 
   const stockMap = new Map<string, number>();
   if (stockData) {
@@ -163,27 +165,26 @@ export async function deleteInventoryItem(id: string): Promise<boolean> {
 export async function getLocationStock(companyId: string, locationId?: string): Promise<LocationStock[]> {
   if (!companyId) return [];
 
-  let query = (supabase as any)
-    .from("location_stock")
-    .select(`
-      *,
-      locations:location_id (name, type),
-      inventory_items:item_id (name, code, type, category, unit)
-    `)
-    .eq("company_id", companyId);
-
-  if (locationId) {
-    query = query.eq("location_id", locationId);
-  }
-
-  const { data, error } = await query;
-
-  if (error) {
-    console.warn("No se pudo cargar location_stock, usando fallback de epp_items:", error);
+  let data: any[];
+  try {
+    data = await fetchAll<any>((from, to) => {
+      let query = (supabase as any)
+        .from("location_stock")
+        .select(`
+          *,
+          locations:location_id (name, type),
+          inventory_items:item_id (name, code, type, category, unit)
+        `)
+        .eq("company_id", companyId);
+      if (locationId) query = query.eq("location_id", locationId);
+      return query.order("id").range(from, to);
+    });
+  } catch (error) {
+    console.error("No se pudo cargar location_stock:", error);
     return [];
   }
 
-  return (data || []).map((row: any) => ({
+  return data.map((row: any) => ({
     id: row.id,
     company_id: row.company_id,
     location_id: row.location_id,
@@ -227,35 +228,6 @@ export async function adjustLocationStock(params: {
 
   if (error) {
     throw new Error(`Error al ajustar stock: ${error.message}`);
-  }
-}
-
-/**
- * Registra un evento inmutable en el timeline de auditoría de movimientos
- */
-export async function logMovement(movement: {
-  company_id: string;
-  item_id: string;
-  movement_type: MovementType;
-  quantity: number;
-  from_location_id?: string;
-  to_location_id?: string;
-  responsible_user_id?: string;
-  employee_id?: string;
-  related_document_id?: string;
-  notes?: string;
-}): Promise<void> {
-  try {
-    await (supabase as any)
-      .from("movements_log")
-      .insert([
-        {
-          ...movement,
-          created_at: new Date().toISOString(),
-        }
-      ]);
-  } catch (err) {
-    console.warn("No se pudo insertar en movements_log:", err);
   }
 }
 

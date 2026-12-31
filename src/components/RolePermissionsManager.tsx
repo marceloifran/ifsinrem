@@ -34,6 +34,7 @@ export function RolePermissionsManager({
 }: RolePermissionsManagerProps) {
   const tx = useTx();
   const permissionLabel = usePermissionLabel();
+  const [saving, setSaving] = useState(false);
   const [matrix, setMatrix] = useState<Record<string, RolePermissionConfig>>({});
 
   useEffect(() => {
@@ -75,10 +76,18 @@ export function RolePermissionsManager({
     });
   };
 
-  const handleSave = () => {
-    saveCompanyPermissions(companyId, matrix);
-    toast.success("Permisos guardados");
-    onOpenChange(false);
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await saveCompanyPermissions(companyId, matrix);
+      toast.success(tx("Permisos guardados para toda la empresa.", "Permissions saved for the whole company."));
+      onOpenChange(false);
+    } catch (error) {
+      console.error("Error al guardar los permisos:", error);
+      toast.error(error instanceof Error ? error.message : "No se pudieron guardar los permisos.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const supervisorConfig = matrix["responsable"] || matrix["supervisor"] || getCompanyPermissions(companyId)["supervisor"];
@@ -122,7 +131,7 @@ export function RolePermissionsManager({
         </Table>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{tx("Cancelar", "Cancel")}</Button>
-          <Button type="button" onClick={handleSave}>{tx("Guardar permisos", "Save permissions")}</Button>
+          <Button type="button" onClick={handleSave} disabled={saving}>{saving ? tx("Guardando...", "Saving...") : tx("Guardar permisos", "Save permissions")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

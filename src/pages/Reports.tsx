@@ -1,3 +1,4 @@
+import { localDate } from "@/lib/localDate";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -232,7 +233,7 @@ const Reports = () => {
         headStyles: { fillColor: [16, 19, 18], textColor: [255, 255, 255] }
       });
 
-      const reportFileName = isEn ? `ppe_audit_report_${new Date().toISOString().split("T")[0]}.pdf` : `auditoria_epp_${new Date().toISOString().split("T")[0]}.pdf`;
+      const reportFileName = isEn ? `ppe_audit_report_${localDate()}.pdf` : `auditoria_epp_${localDate()}.pdf`;
       doc.save(reportFileName);
       toast.success(isEn ? "Consolidated audit report downloaded successfully" : "Reporte consolidado descargado con éxito");
     } catch (err: any) {

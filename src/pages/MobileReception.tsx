@@ -36,6 +36,7 @@ import {
 } from "@/lib/reception";
 import { useOperationalTransfers, useInvalidateOperationalData } from "@/hooks/useOperationalData";
 import { cn } from "@/lib/utils";
+import { isDraft } from "@/components/transfers/transferStatus";
 import { QRCameraScanner } from "@/components/QRCameraScanner";
 
 export default function MobileReception() {
@@ -94,6 +95,11 @@ export default function MobileReception() {
         toast.error(`No se encontró la transferencia "${codeToSearch}".`);
         setTransfer(null);
       } else {
+        if (isDraft(data)) {
+          toast.error(tx("Este envío todavía no se despachó.", "This shipment has not been dispatched yet."));
+          setTransfer(null);
+          return;
+        }
         setTransfer(data);
         // Inicializar cantidades recibidas con las despachadas por defecto
         const initialQty: Record<string, number> = {};
@@ -393,7 +399,7 @@ export default function MobileReception() {
 
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-3">
-                  <span>{tx("Llegaron", "Received")}</span>
+                  <span>{incidentType === "dano" ? tx("Llegaron en buen estado", "Received in good condition") : tx("Llegaron", "Received")}</span>
                   <Stepper large label={tx("Cantidad recibida", "Quantity received")} value={incidentActualQty} onChange={setIncidentActualQty} />
                 </div>
                 <span aria-live="polite" className={cn("text-[15px] font-medium", incidentActualQty === selectedIncidentItem.dispatched_qty ? "text-landing-green" : "text-landing-warn")}>
