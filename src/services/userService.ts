@@ -391,165 +391,51 @@ export interface CompanyPlanOverview {
     created_at: string;
 }
 
-export async function getAllCompaniesOverview(): Promise<CompanyPlanOverview[]> {
-    // 1. Try RPC call first (security definer bypasses RLS to get accurate user counts and status)
-    try {
-        const { data: rpcData, error: rpcError } = await (supabase as any).rpc('get_superadmin_companies_overview');
-        if (!rpcError && rpcData && Array.isArray(rpcData) && rpcData.length > 0) {
-            return rpcData.map((c: any) => ({
-                id: c.id,
-                name: c.name,
-                cuit: c.cuit,
-                plan: c.plan || 'starter',
-                max_users: c.max_users,
-                user_count: Number(c.user_count || 0),
-                status: (c.status as 'active' | 'frozen') || 'active',
-                created_at: c.created_at,
-            }));
-        }
-    } catch (e) {
-        console.warn("RPC get_superadmin_companies_overview error/fallback:", e);
-    }
+// La clave la valida la base en cada llamada (20261215000000_superadmin_key.sql).
+// Sin consultas directas de respaldo: esas correrían con los permisos del usuario.
+async function callSuperAdmin(fn: string, args: Record<string, unknown>) {
+    const { data, error } = await (supabase as any).rpc(fn, args);
+    if (error) throw error;
+    return data;
+}
 
-    // 2. Fallback: Query tables directly
-    const { data: companies, error: compError } = await supabase
-        .from('companies')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-    if (compError) throw compError;
-    if (!companies) return [];
-
-    const { data: profiles } = await supabase
-        .from('profiles')
-        .select('company_id, max_users');
-
-    const companyUserCounts = new Map<string, number>();
-    const companyMaxUsers = new Map<string, number>();
-
-    (profiles || []).forEach(p => {
-        if (p.company_id) {
-            companyUserCounts.set(p.company_id, (companyUserCounts.get(p.company_id) || 0) + 1);
-            if (p.max_users !== undefined && p.max_users !== null) {
-                companyMaxUsers.set(p.company_id, p.max_users);
-            }
-        }
-    });
-
-    return companies.map(c => {
-        const companyPlan = c.plan as any || 'starter';
-        return {
-            id: c.id,
-            name: c.name,
-            cuit: c.cuit,
-            plan: companyPlan,
-            max_users: getPlanMaxUsers(companyPlan),
-            user_count: companyUserCounts.get(c.id) || 0,
-            status: ((c as any).status as 'active' | 'frozen') || 'active',
-            created_at: c.created_at,
-        };
-    });
+export async function getAllCompaniesOverview(key: string): Promise<CompanyPlanOverview[]> {
+    const data = await callSuperAdmin('superadmin_companies_overview', { p_key: key });
+    return (data as any[]).map((c) => ({
+        id: c.id,
+        name: c.name,
+        cuit: c.cuit,
+        plan: c.plan || 'starter',
+        max_users: c.max_users,
+        user_count: Number(c.user_count || 0),
+        status: c.status || 'active',
+        created_at: c.created_at,
+    }));
 }
 
 export async function updateCompanyPlanAndLimits(
+    key: string,
     companyId: string,
     plan: 'starter' | 'professional' | 'enterprise'
 ): Promise<void> {
-    const calculatedMaxUsers = getPlanMaxUsers(plan);
-
-    // 1. Try RPC first (SECURITY DEFINER bypasses RLS for cross-company updates)
-    try {
-        const { error: rpcError } = await (supabase as any).rpc('update_company_plan_and_limits', {
-            p_company_id: companyId,
-            p_plan: plan,
-            p_max_users: calculatedMaxUsers,
-        });
-        if (!rpcError) return;
-    } catch (e) {
-        console.warn("RPC update_company_plan_and_limits fallback:", e);
-    }
-
-    // 2. Fallback direct updates
-    const { error: companyError } = await supabase
-        .from('companies')
-        .update({ plan, updated_at: new Date().toISOString() })
-        .eq('id', companyId);
-
-    if (companyError) throw companyError;
-
-    const { error: profileError } = await supabase
-        .from('profiles')
-        .update({ plan, max_users: calculatedMaxUsers })
-        .eq('company_id', companyId);
-
-    if (profileError) throw profileError;
+    await callSuperAdmin('superadmin_update_plan', {
+        p_key: key,
+        p_company_id: companyId,
+        p_plan: plan,
+        p_max_users: getPlanMaxUsers(plan),
+    });
 }
 
 export async function updateCompanyStatus(
+    key: string,
     companyId: string,
     status: 'active' | 'frozen'
 ): Promise<void> {
-    try {
-        const { error: rpcError } = await (supabase as any).rpc('set_company_status', {
-            p_company_id: companyId,
-            p_status: status,
-        });
-        if (!rpcError) return;
-    } catch (e) {
-        console.warn("RPC set_company_status fallback:", e);
-    }
-
-    const { error } = await supabase
-        .from('companies')
-        .update({ status } as any)
-        .eq('id', companyId);
-
-    if (error) throw error;
+    await callSuperAdmin('superadmin_set_status', { p_key: key, p_company_id: companyId, p_status: status });
 }
 
-export async function deleteCompany(companyId: string): Promise<void> {
-    try {
-        const { error: rpcError } = await (supabase as any).rpc('delete_company_cascade', {
-            p_company_id: companyId,
-        });
-        if (!rpcError) return;
-    } catch (e) {
-        console.warn("RPC delete_company_cascade fallback:", e);
-    }
-
-    await supabase.from('user_invitations').delete().eq('company_id', companyId);
-    await supabase.from('epp_deliveries').delete().eq('company_id', companyId);
-    await supabase.from('transfer_exceptions').delete().eq('company_id', companyId);
-    const { data: companyTransfers } = await supabase
-      .from('transfers').select('id').eq('company_id', companyId);
-    const transferIds = (companyTransfers || []).map(t => t.id);
-    if (transferIds.length) {
-      await supabase.from('transfer_items').delete().in('transfer_id', transferIds);
-    }
-    await supabase.from('transfers').delete().eq('company_id', companyId);
-    await supabase.from('movements_log').delete().eq('company_id', companyId);
-    await supabase.from('location_stock').delete().eq('company_id', companyId);
-    await supabase.from('inventory_items').delete().eq('company_id', companyId);
-    await supabase.from('locations').delete().eq('company_id', companyId);
-    await supabase.from('employees').delete().eq('company_id', companyId);
-
-    const { data: companyProfiles } = await supabase
-        .from('profiles')
-        .select('id')
-        .eq('company_id', companyId);
-
-    if (companyProfiles && companyProfiles.length > 0) {
-        const profileIds = companyProfiles.map(p => p.id);
-        await supabase.from('user_roles').delete().in('user_id', profileIds);
-        await supabase.from('profiles').delete().eq('company_id', companyId);
-    }
-
-    const { error: deleteCompError } = await supabase
-        .from('companies')
-        .delete()
-        .eq('id', companyId);
-
-    if (deleteCompError) throw deleteCompError;
+export async function deleteCompany(key: string, companyId: string): Promise<void> {
+    await callSuperAdmin('superadmin_delete_company', { p_key: key, p_company_id: companyId });
 }
 
 export async function createCompany(params: {
