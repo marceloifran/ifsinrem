@@ -1,6 +1,5 @@
 import { useState, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
 import { Eye, QrCode, Truck } from "lucide-react";
 import { toast } from "sonner";
 import AppLayout from "@/components/AppLayout";
@@ -52,7 +51,15 @@ import {
 } from "@/components/ui/select";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { useEmployees, useEPPItems, useEPPDeliveries, eppKeys } from "@/hooks/useEPPData";
+import {
+  getCachedSignatureUrl,
+  hasWorkerSignedBefore,
+  syncDelivery,
+  useEmployees,
+  useEPPItems,
+  useEPPDeliveries,
+  useSignatureAudit,
+} from "@/hooks/useEPPData";
 import {
   useOperationalLocations,
   useOperationalStock,
@@ -65,8 +72,6 @@ import { cn } from "@/lib/utils";
 import {
   addEPPDelivery,
   signEPPDelivery,
-  getSignatureUrl,
-  checkWorkerHasSignedBefore,
   type EPPDelivery,
 } from "@/services/eppService";
 import { checkRolePermission } from "@/services/permissionService";
@@ -102,15 +107,23 @@ function SignatureSlot({ label }: { label: string }) {
   );
 }
 
+function PanelLoading() {
+  return (
+    <div aria-hidden="true" className="flex animate-pulse flex-col gap-[18px]">
+      <span className="h-3.5 w-1/2 rounded-lg bg-landing-line" />
+      <span className="h-16 w-[70%] rounded-xl bg-landing-line" />
+      <span className="h-10 w-full rounded-lg bg-landing-line" />
+    </div>
+  );
+}
+
 function DashboardLoading() {
   return (
     <>
-      <div aria-hidden="true" className="grid animate-pulse gap-7 rounded-[28px] bg-landing-stage p-4 sm:p-9 lg:grid-cols-3">
+      <div aria-hidden="true" className="grid gap-7 rounded-[28px] bg-landing-stage p-4 sm:p-9 lg:grid-cols-3">
         {[0, 1, 2].map((i) => (
           <div key={i} className={panel}>
-            <span className="h-3.5 w-1/2 rounded-lg bg-landing-line" />
-            <span className="h-16 w-[70%] rounded-xl bg-landing-line" />
-            <span className="h-10 w-full rounded-lg bg-landing-line" />
+            <PanelLoading />
           </div>
         ))}
       </div>
@@ -138,7 +151,6 @@ export default function Dashboard() {
   const { data: transfers = [], isLoading: loadingTransfers } = useOperationalTransfers(companyId);
   const { data: exceptions = [], isLoading: loadingExceptions } = useOperationalExceptions(companyId);
   const { data: movements = [], isLoading: loadingMovements } = useOperationalMovements(companyId, 6);
-  const isLoadingOperational = loadingLocations || loadingStock || loadingTransfers || loadingExceptions || loadingMovements;
   const refreshOperationalData = useInvalidateOperationalData(companyId);
 
   // Transfer Modals
@@ -166,13 +178,13 @@ export default function Dashboard() {
   const [viewSignatureUrl, setViewSignatureUrl] = useState<string | null>(null);
   const [loadingSigId, setLoadingSigId] = useState<string | null>(null);
 
-  const queryClient = useQueryClient();
+  const signatureAudit = useSignatureAudit(showSignatureDialog);
 
   const handleViewSignature = async (del: EPPDelivery) => {
     if (!del.signature_path) return;
     try {
       setLoadingSigId(del.id);
-      const url = await getSignatureUrl(del.signature_path);
+      const url = await getCachedSignatureUrl(del.signature_path);
       setViewSignatureUrl(url);
     } catch (err) {
       toast.error("Error al cargar la firma");
@@ -191,6 +203,7 @@ export default function Dashboard() {
 
     setSavingDelivery(true);
     try {
+      const signedBefore = hasWorkerSignedBefore(companyId, selectedEmployeeId);
       const created = await addEPPDelivery(companyId, {
         employee_id: selectedEmployeeId,
         epp_item_id: selectedEppId,
@@ -205,9 +218,9 @@ export default function Dashboard() {
       setSelectedEppId("");
       setQuantity(1);
       setNotes("");
-      await queryClient.invalidateQueries({ queryKey: eppKeys.all });
-      refreshOperationalData();
-      await handleSignClick(created);
+      void syncDelivery(created);
+      void refreshOperationalData();
+      openSignature(created, await signedBefore);
     } catch (err) {
       console.error("Error al registrar entrega EPP:", err);
       toast.error(err instanceof Error ? err.message : "Error al crear la entrega.");
@@ -216,8 +229,7 @@ export default function Dashboard() {
     }
   };
 
-  const handleSignClick = async (del: EPPDelivery) => {
-    const hasSignedBefore = await checkWorkerHasSignedBefore(del.employee_id);
+  const openSignature = (del: EPPDelivery, hasSignedBefore: boolean) => {
     if (!hasSignedBefore) {
       setPendingDeliveryToSign(del);
       setShowAffidavitDialog(true);
@@ -226,6 +238,8 @@ export default function Dashboard() {
       setShowSignatureDialog(true);
     }
   };
+
+  const handleSignClick = async (del: EPPDelivery) => openSignature(del, await hasWorkerSignedBefore(del.company_id, del.employee_id));
 
   const handleAffidavitAccepted = () => {
     setShowAffidavitDialog(false);
@@ -239,12 +253,12 @@ export default function Dashboard() {
   const handleSaveSignature = async (signatureDataUrl: string) => {
     if (!deliveryToSign) return;
     try {
-      await signEPPDelivery(deliveryToSign.id, signatureDataUrl);
+      const signed = await signEPPDelivery(deliveryToSign.id, signatureDataUrl, signatureAudit.current);
       setShowSignatureDialog(false);
       setSignedDelivery({ id: deliveryToSign.id, employeeName: employeeOf(deliveryToSign), detail: detailOf(deliveryToSign) });
       setDeliveryToSign(null);
-      await queryClient.invalidateQueries({ queryKey: eppKeys.all });
-      refreshOperationalData();
+      void syncDelivery(signed);
+      void refreshOperationalData();
     } catch (err) {
       console.error("Error al guardar firma:", err);
       toast.error("Error al procesar la firma.");
@@ -334,8 +348,12 @@ export default function Dashboard() {
     })),
   ];
 
-  const isLoading = authLoading || !companyId || loadingEmployees || loadingItems || loadingDeliveries || isLoadingOperational;
-  const isNew = !isLoading && employees.length === 0 && eppItems.length === 0 && deliveries.length === 0;
+  // Cada bloque aparece cuando llegan sus datos. Con una entrega ya se sabe que la empresa no es nueva.
+  const loadingBasics = authLoading || !companyId || loadingEmployees || loadingItems || loadingDeliveries;
+  const isLoading = loadingBasics && deliveries.length === 0;
+  const loadingSites = loadingLocations || loadingStock || loadingItems;
+  const loadingTasks = loadingBasics || loadingLocations || loadingTransfers || loadingExceptions;
+  const isNew = !loadingBasics && employees.length === 0 && eppItems.length === 0 && deliveries.length === 0;
   const setup: Task[] = [
     ...(locations.length === 0
       ? [{ id: "loc", kind: tx("Sedes", "Sites"), warn: false, what: tx("Cargá tu primera ubicación", "Add your first location"), detail: tx("Depósito, planta, obra o pañol", "Warehouse, plant, site or toolroom"), action: tx("Cargar", "Add"), onClick: () => navigate("/ubicaciones") }]
@@ -356,7 +374,7 @@ export default function Dashboard() {
       <Page>
         <PageHeader
           title={
-            isLoading
+            loadingTasks
               ? "Dashboard"
               : isNew
                 ? tx("Empecemos por lo básico", "Let's start with the basics")
@@ -420,22 +438,30 @@ export default function Dashboard() {
                   </InkCard>
 
                   <div className={panel}>
-                    <PanelTop left={tx("Stock", "Stock")} right={tx(`${locations.length} ${locations.length === 1 ? "sede" : "sedes"}`, `${locations.length} ${locations.length === 1 ? "site" : "sites"}`)} />
-                    <BigNumber value={kpis.totalPhysicalUnits} unit={tx("unidades", "units")} />
-                    <div className="flex flex-col gap-3">
-                      {siteStock.slice(0, 4).map((site) => (
-                        <Link key={site.id} to={`/inventario?location=${site.id}`} className="flex flex-col gap-[7px] rounded-md text-sm hover:text-landing-soft">
-                          <span className="flex justify-between gap-3"><span className="truncate">{site.name}</span><span className="tabular-nums">{site.units}</span></span>
-                          <Bar value={(site.units / maxSiteStock) * 100} className="h-1.5" />
-                        </Link>
-                      ))}
-                    </div>
+                    {loadingSites ? (
+                      <PanelLoading />
+                    ) : (
+                      <>
+                        <PanelTop left={tx("Stock", "Stock")} right={tx(`${locations.length} ${locations.length === 1 ? "sede" : "sedes"}`, `${locations.length} ${locations.length === 1 ? "site" : "sites"}`)} />
+                        <BigNumber value={kpis.totalPhysicalUnits} unit={tx("unidades", "units")} />
+                        <div className="flex flex-col gap-3">
+                          {siteStock.slice(0, 4).map((site) => (
+                            <Link key={site.id} to={`/inventario?location=${site.id}`} className="flex flex-col gap-[7px] rounded-md text-sm hover:text-landing-soft">
+                              <span className="flex justify-between gap-3"><span className="truncate">{site.name}</span><span className="tabular-nums">{site.units}</span></span>
+                              <Bar value={(site.units / maxSiteStock) * 100} className="h-1.5" />
+                            </Link>
+                          ))}
+                        </div>
+                      </>
+                    )}
                   </div>
                 </section>
               </Rise>
             )}
 
-            {visibleTasks.length > 0 && (
+            {loadingTasks ? (
+              <LoadingRows rows={5} />
+            ) : visibleTasks.length > 0 && (
               <Rise delay={0.16}>
                 <SectionTitle
                   action={!isNew && tasks.length > 7 && (
@@ -495,7 +521,9 @@ export default function Dashboard() {
 
                 <section className="min-w-0">
                   <SectionTitle action={<Button variant="ghost" size="sm" onClick={() => navigate("/inventario?view=movements")}>{tx("Ver todo", "View all")}</Button>}>{tx("Actividad", "Activity")}</SectionTitle>
-                  {movements.length === 0 ? (
+                  {loadingMovements ? (
+                    <LoadingRows rows={5} />
+                  ) : movements.length === 0 ? (
                     <p className="border-t border-landing-line py-5 text-landing-soft">{tx("Todavía no hay movimientos.", "No movements yet.")}</p>
                   ) : (
                     <ul className="border-t border-landing-line">

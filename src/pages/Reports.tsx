@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import { Download } from "lucide-react";
 import { toast } from "sonner";
 import { Blocks, EmptyState, LoadingRows, Page, PageHeader, Rise, Stage, useShortDate, useTx } from "@/components/app/kit";
@@ -167,6 +165,7 @@ const Reports = () => {
   const handleExport = async () => {
     try {
       setIsExporting(true);
+      const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
       const doc = new jsPDF();
       const isEn = language === 'en';
       

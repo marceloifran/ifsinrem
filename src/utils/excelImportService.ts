@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import type { Employee, EPPItem } from '@/services/eppService';
 
 export interface ParsedEmployeeRow {
@@ -29,6 +28,9 @@ export interface ParsedEPPRow {
 
 // ─── HELPER TO NORMALIZE HEADERS ─────────────────────────────────────────────
 
+// La librería de Excel es pesada: se baja recién al importar o descargar una plantilla.
+const loadXLSX = () => import('xlsx');
+
 function normalizeHeader(header: string): string {
   return String(header || '')
     .trim()
@@ -41,6 +43,7 @@ function normalizeHeader(header: string): string {
 // ─── PARSE EMPLOYEES ─────────────────────────────────────────────────────────
 
 export async function parseEmployeesExcel(file: File): Promise<{ rows: ParsedEmployeeRow[]; validCount: number; invalidCount: number }> {
+  const XLSX = await loadXLSX();
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
 
@@ -124,6 +127,7 @@ export async function parseEmployeesExcel(file: File): Promise<{ rows: ParsedEmp
 // ─── PARSE EPP ITEMS ─────────────────────────────────────────────────────────
 
 export async function parseEPPItemsExcel(file: File): Promise<{ rows: ParsedEPPRow[]; validCount: number; invalidCount: number }> {
+  const XLSX = await loadXLSX();
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
 
@@ -218,7 +222,8 @@ export async function parseEPPItemsExcel(file: File): Promise<{ rows: ParsedEPPR
 
 // ─── DOWNLOAD TEMPLATES ──────────────────────────────────────────────────────
 
-export function downloadEmployeeTemplate() {
+export async function downloadEmployeeTemplate(): Promise<void> {
+  const XLSX = await loadXLSX();
   const templateData = [
     {
       'Legajo': 'LEG-001',
@@ -255,7 +260,8 @@ export function downloadEmployeeTemplate() {
   XLSX.writeFile(workbook, 'Plantilla_Importacion_Personal.xlsx');
 }
 
-export function downloadEPPTemplate() {
+export async function downloadEPPTemplate(): Promise<void> {
+  const XLSX = await loadXLSX();
   const templateData = [
     {
       'Nombre del EPP': 'Casco de Seguridad Dieléctrico',

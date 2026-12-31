@@ -95,13 +95,18 @@ export function ExcelImportModal({
     }
   };
 
-  const handleDownloadTemplate = () => {
-    if (type === "employees") {
-      downloadEmployeeTemplate();
-      toast.success("Plantilla de Personal descargada");
-    } else {
-      downloadEPPTemplate();
-      toast.success("Plantilla de Inventario EPP descargada");
+  const handleDownloadTemplate = async () => {
+    try {
+      if (type === "employees") {
+        await downloadEmployeeTemplate();
+        toast.success("Plantilla de Personal descargada");
+      } else {
+        await downloadEPPTemplate();
+        toast.success("Plantilla de Inventario EPP descargada");
+      }
+    } catch (error) {
+      console.error("Error al descargar la plantilla:", error);
+      toast.error("No se pudo descargar la plantilla. Revisá la conexión e intentá de nuevo.");
     }
   };
 
