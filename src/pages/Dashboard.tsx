@@ -68,11 +68,13 @@ import {
   useOperationalMovements,
   useInvalidateOperationalData,
 } from "@/hooks/useOperationalData";
+import { localDate } from "@/lib/localDate";
 import { cn } from "@/lib/utils";
 import {
   addEPPDelivery,
   signEPPDelivery,
   type EPPDelivery,
+  type SignatureDetails,
 } from "@/services/eppService";
 import { checkRolePermission } from "@/services/permissionService";
 import type { Transfer } from "@/types/inventory";
@@ -170,6 +172,7 @@ export default function Dashboard() {
   const [deliveryToSign, setDeliveryToSign] = useState<EPPDelivery | null>(null);
   const [showAffidavitDialog, setShowAffidavitDialog] = useState(false);
   const [pendingDeliveryToSign, setPendingDeliveryToSign] = useState<EPPDelivery | null>(null);
+  const [acceptedStatement, setAcceptedStatement] = useState("");
   const [savingDelivery, setSavingDelivery] = useState(false);
   const [signedDelivery, setSignedDelivery] = useState<SignedDelivery | null>(null);
   const [showAllTasks, setShowAllTasks] = useState(false);
@@ -207,7 +210,7 @@ export default function Dashboard() {
       const created = await addEPPDelivery(companyId, {
         employee_id: selectedEmployeeId,
         epp_item_id: selectedEppId,
-        delivery_date: new Date().toISOString().split("T")[0],
+        delivery_date: localDate(),
         quantity,
         supervisor_id: user?.id,
         notes: notes.trim() || undefined,
@@ -230,6 +233,7 @@ export default function Dashboard() {
   };
 
   const openSignature = (del: EPPDelivery, hasSignedBefore: boolean) => {
+    setAcceptedStatement("");
     if (!hasSignedBefore) {
       setPendingDeliveryToSign(del);
       setShowAffidavitDialog(true);
@@ -241,7 +245,8 @@ export default function Dashboard() {
 
   const handleSignClick = async (del: EPPDelivery) => openSignature(del, await hasWorkerSignedBefore(del.company_id, del.employee_id));
 
-  const handleAffidavitAccepted = () => {
+  const handleAffidavitAccepted = (statement: string) => {
+    setAcceptedStatement(statement);
     setShowAffidavitDialog(false);
     if (pendingDeliveryToSign) {
       setDeliveryToSign(pendingDeliveryToSign);
@@ -250,10 +255,10 @@ export default function Dashboard() {
     }
   };
 
-  const handleSaveSignature = async (signatureDataUrl: string) => {
+  const handleSaveSignature = async (signatureDataUrl: string, details: SignatureDetails) => {
     if (!deliveryToSign) return;
     try {
-      const signed = await signEPPDelivery(deliveryToSign.id, signatureDataUrl, signatureAudit.current);
+      const signed = await signEPPDelivery(deliveryToSign.id, signatureDataUrl, signatureAudit.current, { ...details, statement: [acceptedStatement, details.statement].filter(Boolean).join(" ") });
       setShowSignatureDialog(false);
       setSignedDelivery({ id: deliveryToSign.id, employeeName: employeeOf(deliveryToSign), detail: detailOf(deliveryToSign) });
       setDeliveryToSign(null);
@@ -261,7 +266,7 @@ export default function Dashboard() {
       void refreshOperationalData();
     } catch (err) {
       console.error("Error al guardar firma:", err);
-      toast.error("Error al procesar la firma.");
+      toast.error(`${tx("No se guardó la firma. Probá de nuevo.", "The signature was not saved. Try again.")} ${err instanceof Error ? err.message : ""}`);
     }
   };
 

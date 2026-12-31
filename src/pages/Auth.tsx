@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useReducedMotion } from "framer-motion";
 import { Check, Eye, EyeOff, Mail } from "lucide-react";
 import { toast } from "sonner";
@@ -11,12 +11,14 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
+import { getInvitation } from "@/services/userService";
 
 const isRecoveryLink = () =>
   window.location.hash.includes("type=recovery") || new URLSearchParams(window.location.search).get("type") === "recovery";
 
 const Auth = () => {
   const navigate = useNavigate();
+  const destination: string = useLocation().state?.from ?? '/dashboard';
   const { signIn, signUp, signOut, user } = useAuth();
   const { t } = useLanguage();
   const tx = useTx();
@@ -28,18 +30,18 @@ const Auth = () => {
   const [name, setName] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [plan, setPlan] = useState<'starter' | 'professional' | 'enterprise'>('starter');
-  const [isInvitedSignup, setIsInvitedSignup] = useState(false);
+  const [inviteToken] = useState(() => new URLSearchParams(window.location.search).get('invite'));
+  const [invitation, setInvitation] = useState<{ email: string; company_name: string } | null>(null);
+  const [inviteState, setInviteState] = useState<'none' | 'checking' | 'invalid' | 'error'>(inviteToken ? 'checking' : 'none');
+  const isInvitedSignup = !!invitation;
   const [viewMode, setViewMode] = useState<'login' | 'signup' | 'forgot' | 'reset'>('login');
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const hasInvite = params.get('invited_email');
     // El enlace de recuperación ya trae la sesión iniciada: primero se cambia la contraseña.
-    if (user && !hasInvite && !isRecoveryLink()) {
-      navigate('/dashboard');
+    if (user && !inviteToken && !isRecoveryLink()) {
+      navigate(destination);
     }
-  }, [user, navigate]);
+  }, [user, navigate, inviteToken, destination]);
 
   useEffect(() => {
     if (isRecoveryLink()) {
@@ -48,20 +50,23 @@ const Auth = () => {
     }
 
     const params = new URLSearchParams(window.location.search);
-    const invitedEmail = params.get('invited_email');
-    const selectedPlan = params.get('plan') as 'starter' | 'professional' | 'enterprise';
-    const mode = params.get('mode');
-
-    if (invitedEmail) {
+    if (inviteToken) {
       setViewMode('signup');
-      setIsInvitedSignup(true);
-      setEmail(invitedEmail);
-    } else if (selectedPlan || mode === 'signup') {
-      // Direct self-registration is disabled. Set viewMode to signup to show the restriction notice.
+      getInvitation(inviteToken)
+        .then((found) => {
+          setInvitation(found);
+          if (found) setEmail(found.email);
+          setInviteState(found ? 'none' : 'invalid');
+        })
+        .catch((error) => {
+          console.error('Error al buscar la invitación:', error);
+          setInviteState('error');
+        });
+    } else if (params.get('plan') || params.get('invited_email') || params.get('mode') === 'signup') {
+      // El registro es solo por invitación: se muestra el aviso.
       setViewMode('signup');
-      setIsInvitedSignup(false);
     }
-  }, []);
+  }, [inviteToken]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,7 +110,7 @@ const Auth = () => {
         const { error } = await supabase.auth.updateUser({ password });
         if (error) throw error;
         toast.success(t('auth.toastPassUpdated'));
-        navigate('/dashboard');
+        navigate(destination);
       } catch (err: any) {
         toast.error(`Error: ${err.message || err}`);
       } finally {
@@ -143,15 +148,18 @@ const Auth = () => {
           return;
         }
         toast.success(t('auth.toastWelcomeBack'));
-        navigate('/dashboard');
+        navigate(destination);
       } else {
-        const { data, error } = await signUp(email, password, name, "", plan, undefined);
+        const { data, error } = await signUp(email, password, name, inviteToken!);
         if (error) {
           console.error("Signup error returned:", error);
           if (error.message.includes('already registered')) {
             toast.error(t('auth.toastEmailRegistered'));
           } else if (error.message.includes('rate limit')) {
             toast.error(t('auth.toastRateLimit'));
+          } else if (/database error|pending invitation/i.test(error.message)) {
+            // La base rechaza el alta cuando la invitación se canceló o ya se usó
+            toast.error(tx("La invitación ya no sirve. Pedile una nueva al administrador de tu empresa.", "The invitation is no longer valid. Ask your company administrator for a new one."));
           } else {
             toast.error(`${t('auth.toastSignupError')}: ${error.message}`);
           }
@@ -167,7 +175,7 @@ const Auth = () => {
           return;
         }
         toast.success(t('auth.toastAccountCreated'));
-        navigate('/dashboard');
+        navigate(destination);
       }
     } catch (err: any) {
       console.error("Signup exception caught:", err);
@@ -177,8 +185,7 @@ const Auth = () => {
     }
   };
 
-  const hasInviteUrlParam = new URLSearchParams(window.location.search).get('invited_email');
-  if (user && !hasInviteUrlParam && !isRecoveryLink()) return null;
+  if (user && !inviteToken && !isRecoveryLink()) return null;
 
   const goToLogin = () => {
     setResetSent(false);
@@ -188,9 +195,15 @@ const Auth = () => {
   const restricted = viewMode === "signup" && !isInvitedSignup;
   const copy = {
     login: [tx("Hola de nuevo", "Welcome back"), tx("Ingresá con la cuenta de tu empresa.", "Sign in with your company account."), tx("Ingresar", "Sign in")],
-    signup: restricted
+    signup: inviteState === "checking"
+      ? [tx("Buscando tu invitación", "Looking up your invitation"), tx("Un momento.", "One moment."), ""]
+      : inviteState === "error"
+      ? [tx("No pudimos abrir la invitación", "We could not open the invitation"), tx("Revisá la conexión y volvé a cargar la página.", "Check your connection and reload the page."), ""]
+      : inviteState === "invalid"
+      ? [tx("Esta invitación ya no sirve", "This invitation is no longer valid"), tx("Se usó o se canceló. Pedile una nueva al administrador de tu empresa.", "It was used or cancelled. Ask your company administrator for a new one."), ""]
+      : restricted
       ? [tx("Tu cuenta la crea tu empresa", "Your company creates your account"), tx("El registro no es público. Pedile una invitación al administrador de tu empresa.", "Sign-up is not public. Ask your company administrator for an invitation."), ""]
-      : [tx("Completá tu cuenta", "Complete your account"), tx("Te invitaron a ifsinrem. Faltan estos datos para entrar.", "You were invited to ifsinrem. Fill in these details to get in."), tx("Crear mi cuenta", "Create my account")],
+      : [tx("Completá tu cuenta", "Complete your account"), tx(`Te invitaron a ${invitation?.company_name}. Faltan estos datos para entrar.`, `You were invited to ${invitation?.company_name}. Fill in these details to get in.`), tx("Crear mi cuenta", "Create my account")],
     forgot: [tx("Recuperá tu contraseña", "Recover your password"), tx("Te mandamos un email con un enlace para elegir una nueva.", "We will email you a link to choose a new one."), tx("Enviar enlace", "Send link")],
     reset: [tx("Elegí una contraseña nueva", "Choose a new password"), tx("Usá al menos 6 caracteres.", "Use at least 6 characters."), tx("Guardar e ingresar", "Save and sign in")],
   }[viewMode];
@@ -231,7 +244,7 @@ const Auth = () => {
                   <p className="text-[17px] text-landing-soft">{copy[1]}</p>
                 </div>
 
-                {user && (isInvitedSignup || hasInviteUrlParam) && (
+                {user && isInvitedSignup && (
                   <div className="flex flex-col gap-3 rounded-2xl bg-landing-stage p-5">
                     <Status kind="warn" className="whitespace-normal">{tx("Ya hay una sesión abierta", "There is already an open session")}</Status>
                     <p className="break-words text-[15px] text-landing-soft">
@@ -330,7 +343,7 @@ const Auth = () => {
                     onClick={() => {
                       goToLogin();
                       setName("");
-                      setIsInvitedSignup(false);
+                      setInvitation(null);
                     }}
                   >
                     {tx("Ya tengo cuenta", "I already have an account")}

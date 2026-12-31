@@ -19,6 +19,7 @@ import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { eppKeys } from "@/hooks/useEPPData";
 import { queryClaudeAssistant } from "@/services/claudeService";
+import { localDate } from "@/lib/localDate";
 import { addEPPItem, addEPPDelivery, adjustEPPStock } from "@/services/eppService";
 import { createAndDispatchTransfer, getTransferByTrackingCode, processTransferReception } from "@/services/transferService";
 import { checkRolePermission } from "@/services/permissionService";
@@ -1162,17 +1163,13 @@ export function AIAssistant({ open, onOpenChange }: AIAssistantProps) {
               employee_id,
               epp_item_id: eppId,
               quantity: qty,
-              delivery_date: new Date().toISOString().split("T")[0],
+              delivery_date: localDate(),
               supervisor_id: user.id,
               status: "pendiente",
               notes: notes || "Entregado por comando de voz/IA",
             });
 
-            if (epp) {
-              await adjustEPPStock(companyId, eppId, -qty);
-            }
-
-            results.push(`✅ **${qty}x ${epp?.name || "EPP"}** entregado a **${emp?.name || "operario"}** (pendiente de firma).`);
+            results.push(`✅ **${qty}x ${epp?.name || "EPP"}** entregado a **${emp?.name || "operario"}** (pendiente de firma). El stock baja cuando firme.`);
           } catch (err: any) {
             results.push(`❌ Error al registrar ${epp?.name || "EPP"}: ${err?.message || "Error"}`);
           }
@@ -1316,14 +1313,16 @@ export function AIAssistant({ open, onOpenChange }: AIAssistantProps) {
           .eq("type", "epp")
           .maybeSingle();
         if (epp) {
-          await adjustEPPStock(companyId, item_id, Number(quantity));
+          await adjustEPPStock(item_id, Number(quantity), "Ingreso de mercadería por el asistente");
+        } else {
+          throw new Error("No encontré ese elemento en el inventario.");
         }
 
         setMessages((prev) => [
           ...prev,
           {
             role: "assistant",
-            content: `📥 **Ingreso de mercadería registrado**\n\nSe sumaron **${quantity} unidades** de **${epp?.name || "ítem"}** al inventario.`
+            content: `📥 **Ingreso de mercadería registrado**\n\nSe sumaron **${quantity} unidades** de **${epp.name}** al inventario.`
           }
         ]);
       }

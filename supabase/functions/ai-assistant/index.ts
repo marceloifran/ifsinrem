@@ -182,9 +182,11 @@ serve(async (req: Request) => {
         .eq("company_id", companyId)
         .eq("status", "activo"),
       supabaseClient
-        .from("epp_items")
-        .select("id, name, category, stock, brand, type_model")
-        .eq("company_id", companyId),
+        .from("inventory_items")
+        .select("id, name, category, metadata, location_stock(quantity)")
+        .eq("company_id", companyId)
+        .eq("type", "epp")
+        .eq("status", "activo"),
       supabaseClient
         .from("transfers")
         .select("id, tracking_code, status, origin_location_id, destination_location_id, created_at")
@@ -195,7 +197,14 @@ serve(async (req: Request) => {
 
     const activeLocations = locations || [];
     const activeEmployees = employees || [];
-    const activeEpps = eppItems || [];
+    const activeEpps = (eppItems || []).map((item: any) => ({
+      id: item.id,
+      name: item.name,
+      category: item.category,
+      brand: item.metadata?.brand ?? null,
+      type_model: item.metadata?.type_model ?? null,
+      stock: (item.location_stock || []).reduce((sum: number, row: any) => sum + (row.quantity || 0), 0),
+    }));
     const recentTransfers = transfers || [];
 
     if (isEppCreationRequest(userPromptNorm)) {
@@ -205,7 +214,7 @@ serve(async (req: Request) => {
     const CLAUDE_PROJECT_ID = Deno.env.get("CLAUDE_PROJECT_ID") || "35ded1b375ec566fb2c4f57894b8a9b280291bf858972c8c1632fcca64169dc7";
     const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY") || Deno.env.get("CLAUDE_API_KEY");
 
-    // Primary Engine: Claude 3.5 Anthropic API
+    // Primary Engine: Claude
     if (ANTHROPIC_API_KEY) {
       try {
         const claudeRes = await fetch("https://api.anthropic.com/v1/messages", {
@@ -217,8 +226,9 @@ serve(async (req: Request) => {
             "anthropic-project": CLAUDE_PROJECT_ID,
           },
           body: JSON.stringify({
-            model: "claude-3-5-sonnet-20241022",
-            max_tokens: 1024,
+            model: "claude-opus-5-6",
+            max_tokens: 8000, // incluye lo que usa para pensar
+            output_config: { effort: "low" },
             system: `Sos el Asistente Inteligente de IfsinRem.
 Responde en español de forma concisa y natural para voz.
 Sedes (${activeLocations.length}): ${activeLocations.map((l: any) => l.name).join(", ")}.
@@ -236,7 +246,8 @@ Si el usuario pide otra acción operativa, incluye al final un bloque JSON \`\`\
 
         if (claudeRes.ok) {
           const claudeData = await claudeRes.json();
-          const claudeText = claudeData.content?.[0]?.text || "";
+          const claudeText = (claudeData.content || []).filter((block: any) => block.type === "text").map((block: any) => block.text).join("");
+          if (!claudeText || claudeData.stop_reason === "refusal") throw new Error(`Claude no respondió: ${claudeData.stop_reason}`);
           const jsonMatch = claudeText.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
           let pendingAction = null;
           let cleanText = claudeText;
@@ -252,6 +263,7 @@ Si el usuario pide otra acción operativa, incluye al final un bloque JSON \`\`\
             { headers: { ...corsHeaders, "Content-Type": "application/json" } }
           );
         }
+        console.warn("Claude API error:", claudeRes.status, await claudeRes.text());
       } catch (err) {
         console.warn("Claude API call error in edge function:", err);
       }

@@ -5,7 +5,7 @@ import AppLayout from "@/components/AppLayout";
 import { EmptyState, LoadingRows, Page, PageHeader, Rise, RouteLine, SearchField, Segments, useShortDate, useTx } from "@/components/app/kit";
 import { NewTransferDialog } from "@/components/transfers/NewTransferDialog";
 import { TransferDetailDialog } from "@/components/transfers/TransferDetailDialog";
-import { exceptionItemName, isInTransit, needsReview, routeState, TransferStatusLabel } from "@/components/transfers/transferStatus";
+import { isDraft, exceptionItemName, isInTransit, needsReview, routeState, TransferStatusLabel } from "@/components/transfers/transferStatus";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Transfer } from "@/types/inventory";
@@ -150,12 +150,13 @@ export default function Transfers() {
                         {[
                           trf.dispatched_at ? tx(`Despachado el ${shortDate(trf.dispatched_at)}`, `Dispatched ${shortDate(trf.dispatched_at)}`) : tx(`Creado el ${shortDate(trf.created_at)}`, `Created ${shortDate(trf.created_at)}`),
                           trf.transport_carrier,
-                          tx(`${trf.items?.length || 0} ${trf.items?.length === 1 ? "ítem" : "ítems"}, ${trf.total_units_dispatched || 0} unidades`, `${trf.items?.length || 0} ${trf.items?.length === 1 ? "item" : "items"}, ${trf.total_units_dispatched || 0} units`),
+                          tx(`${trf.items?.length || 0} ${trf.items?.length === 1 ? "ítem" : "ítems"}, ${isDraft(trf) ? trf.items?.reduce((sum, item) => sum + item.requested_qty, 0) || 0 : trf.total_units_dispatched || 0} unidades`, `${trf.items?.length || 0} ${trf.items?.length === 1 ? "item" : "items"}, ${isDraft(trf) ? trf.items?.reduce((sum, item) => sum + item.requested_qty, 0) || 0 : trf.total_units_dispatched || 0} units`),
                         ].filter(Boolean).join(". ")}.
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <Button variant="outline" size="sm" onClick={() => handleOpenDetail(trf)}>{tx("Detalle y QR", "Details and QR")}</Button>
+                      {isDraft(trf) && canManageTransfers && <Button size="sm" onClick={() => handleOpenDetail(trf)}>{tx("Despachar", "Dispatch")}</Button>}
                       {isInTransit(trf) && <Button size="sm" onClick={() => navigate(`/recepcion/${trf.tracking_code}`)}>{tx("Recibir", "Receive")}</Button>}
                       {needsReview(trf) && <Button size="sm" onClick={() => handleOpenDetail(trf)}>{tx("Revisar", "Review")}</Button>}
                     </div>

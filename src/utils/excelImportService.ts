@@ -40,6 +40,27 @@ function normalizeHeader(header: string): string {
     .replace(/[^a-z0-9]/g, '');
 }
 
+/** El CUIL trae el DNI adentro (20-12345678-9): los dos se comparan por el DNI. */
+export function dniKey(value: string): string {
+  const digits = value.replace(/\D/g, '');
+  return (digits.length === 11 ? digits.slice(2, 10) : digits).replace(/^0+/, '');
+}
+
+/** Marca como inválidas las filas cuyo DNI se repite en el archivo o ya está cargado. */
+export function flagDuplicateEmployees(rows: ParsedEmployeeRow[], existing: Iterable<string> = []): void {
+  const loaded = new Set([...existing].map(dniKey));
+  const seen = new Set<string>();
+  rows.forEach((row) => {
+    const key = dniKey(row.dni_cuil);
+    if (!row.isValid || !key) return;
+    if (loaded.has(key) || seen.has(key)) {
+      row.isValid = false;
+      row.error = loaded.has(key) ? 'Ya está cargado' : 'DNI repetido en el archivo';
+    }
+    seen.add(key);
+  });
+}
+
 // ─── PARSE EMPLOYEES ─────────────────────────────────────────────────────────
 
 export async function parseEmployeesExcel(file: File): Promise<{ rows: ParsedEmployeeRow[]; validCount: number; invalidCount: number }> {
@@ -95,6 +116,9 @@ export async function parseEmployeesExcel(file: File): Promise<{ rows: ParsedEmp
           if (!name) {
             isValid = false;
             error = 'El nombre es obligatorio';
+          } else if (!dni_cuil) {
+            isValid = false;
+            error = 'Falta el DNI o CUIL';
           }
 
           return {
@@ -109,6 +133,8 @@ export async function parseEmployeesExcel(file: File): Promise<{ rows: ParsedEmp
             error,
           };
         });
+
+        flagDuplicateEmployees(rows);
 
         const validCount = rows.filter((r) => r.isValid).length;
         const invalidCount = rows.length - validCount;
@@ -152,7 +178,7 @@ export async function parseEPPItemsExcel(file: File): Promise<{ rows: ParsedEPPR
           let stock = 0;
           let brand = '';
           let type_model = '';
-          let certified = 'NO';
+          let certified = '';
           let certification_body = '';
           let certification_number = '';
 
@@ -175,7 +201,7 @@ export async function parseEPPItemsExcel(file: File): Promise<{ rows: ParsedEPPR
               type_model = val;
             } else if (['certificado', 'certificacion', 'certificadosino'].includes(normKey)) {
               const lower = val.toLowerCase();
-              certified = (lower === 'si' || lower === 'sí' || lower === 'yes' || lower === 'true' || lower === '1') ? 'SI' : 'NO';
+              certified = !lower ? '' : (lower === 'si' || lower === 'sí' || lower === 'yes' || lower === 'true' || lower === '1') ? 'SI' : 'NO';
             } else if (['organismo', 'organismocertificador', 'ente', 'norma'].includes(normKey)) {
               certification_body = val;
             } else if (['ncertificado', 'numerocertificado', 'certificadon'].includes(normKey)) {

@@ -58,7 +58,7 @@ const es = {
     text: "Tres personas hacen la misma pregunta de tres maneras. Hoy cada una la responde con su propia planilla.",
     roles: [
       { role: "Seguridad e Higiene", question: "¿Qué recibió esta persona y cuándo?", answer: "El historial de cada trabajador, con su firma y la constancia." },
-      { role: "Depósito y pañol", question: "¿Cuánto queda en cada obra?", answer: "El stock por sede, que baja solo con cada entrega." },
+      { role: "Depósito y pañol", question: "¿Cuánto queda en cada obra?", answer: "El stock por sede, que baja solo cuando el trabajador firma la entrega." },
       { role: "Operaciones", question: "¿Llegó lo que despachamos?", answer: "Cada envío con su QR, y las diferencias anotadas al recibir." },
     ],
     industries: ["Minería", "Construcción", "Petróleo, gas y energía", "Agroindustria", "Manufactura"],
@@ -192,7 +192,7 @@ const en: LandingCopy = {
     text: "Three people ask the same question in three ways. Today each one answers it with their own spreadsheet.",
     roles: [
       { role: "Health and safety", question: "What did this person receive, and when?", answer: "Each worker's history, with their signature and the record." },
-      { role: "Warehouse and tool room", question: "How much is left at each site?", answer: "Stock by site, which drops on its own with every delivery." },
+      { role: "Warehouse and tool room", question: "How much is left at each site?", answer: "Stock by site, which drops on its own when the worker signs for a delivery." },
       { role: "Operations", question: "Did what we shipped arrive?", answer: "Every shipment with its QR, and differences noted on receipt." },
     ],
     industries: ["Mining", "Construction", "Oil, gas and energy", "Agribusiness", "Manufacturing"],

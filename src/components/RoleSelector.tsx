@@ -37,7 +37,7 @@ const RoleSelector = ({ userId, userName, currentRole, onRoleChanged }: RoleSele
 
         setIsUpdating(true);
         try {
-            await updateUserRole(userId, selectedRole, user.id);
+            await updateUserRole(userId, selectedRole);
             toast.success(`Rol actualizado a ${roleLabels[selectedRole]}`);
             onRoleChanged();
             setIsOpen(false);

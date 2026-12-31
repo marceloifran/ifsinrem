@@ -73,6 +73,9 @@ import type { LocationStock, MovementLog } from "@/types/inventory";
 
 const LOW_STOCK = 5;
 
+// La importación guarda SI/NO y el formulario Si/No
+const normalizeCertified = (value?: string | null) => (/^s[ií]$/i.test(value ?? "") ? "Si" : /^no$/i.test(value ?? "") ? "No" : "");
+
 const CATEGORIES_ES = [
   { value: "cabeza", label: "Cabeza" },
   { value: "manos", label: "Manos" },
@@ -174,8 +177,8 @@ export default function EPPInventory() {
   const [stock, setStock] = useState(0);
   const [typeModel, setTypeModel] = useState("");
   const [brand, setBrand] = useState("");
-  const [certified, setCertified] = useState("Si");
-  const [certificationBody, setCertificationBody] = useState("IRAM 3620");
+  const [certified, setCertified] = useState("");
+  const [certificationBody, setCertificationBody] = useState("");
   const [certificationNumber, setCertificationNumber] = useState("");
 
   useEffect(() => {
@@ -204,8 +207,8 @@ export default function EPPInventory() {
     setStock(0);
     setTypeModel("");
     setBrand("");
-    setCertified("Si");
-    setCertificationBody("IRAM 3620");
+    setCertified("");
+    setCertificationBody("");
     setCertificationNumber("");
     setIsOpenAdd(true);
   };
@@ -223,20 +226,21 @@ export default function EPPInventory() {
     try {
       await addEPPItem(companyId!, {
         name,
+        stock,
         description: description || null,
         category,
-        stock,
         type_model: typeModel || null,
         brand: brand || null,
-        certified,
-        certification_body: certificationBody || null,
-        certification_number: certificationNumber || null,
+        certified: certified || null,
+        certification_body: (certified === "Si" && certificationBody) || null,
+        certification_number: (certified === "Si" && certificationNumber) || null,
       });
       toast.success("Elemento catalogado con éxito");
       setIsOpenAdd(false);
       loadItems();
     } catch (err: any) {
       toast.error("Error al catalogar: " + err.message);
+      loadItems();
     }
   };
 
@@ -252,8 +256,8 @@ export default function EPPInventory() {
     setStock(item.stock);
     setTypeModel(item.type_model || "");
     setBrand(item.brand || "");
-    setCertified(item.certified || "Si");
-    setCertificationBody(item.certification_body || "IRAM 3620");
+    setCertified(normalizeCertified(item.certified));
+    setCertificationBody(item.certification_body || "");
     setCertificationNumber(item.certification_number || "");
     setIsOpenEdit(true);
   };
@@ -274,12 +278,11 @@ export default function EPPInventory() {
         name,
         description: description || null,
         category,
-        stock,
         type_model: typeModel || null,
         brand: brand || null,
-        certified,
-        certification_body: certificationBody || null,
-        certification_number: certificationNumber || null,
+        certified: certified || null,
+        certification_body: (certified === "Si" && certificationBody) || null,
+        certification_number: (certified === "Si" && certificationNumber) || null,
       });
       toast.success("Elemento actualizado con éxito");
       setIsOpenEdit(false);
@@ -418,13 +421,23 @@ export default function EPPInventory() {
           )}
           <Field label={tx("Homologado", "Certified")} htmlFor="item-certified">
             <Select value={certified} onValueChange={setCertified}>
-              <SelectTrigger id="item-certified"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="item-certified"><SelectValue placeholder={tx("Sin especificar", "Not specified")} /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="Si">{tx("Sí", "Yes")}</SelectItem>
                 <SelectItem value="No">No</SelectItem>
               </SelectContent>
             </Select>
           </Field>
+          {certified === "Si" && (
+            <>
+              <Field label={tx("Norma u organismo", "Standard or body")} htmlFor="item-cert-body">
+                <Input id="item-cert-body" placeholder={tx("Ej: IRAM 3620", "E.g. IRAM 3620")} value={certificationBody} onChange={(e) => setCertificationBody(e.target.value)} />
+              </Field>
+              <Field label={tx("Número de certificado", "Certificate number")} htmlFor="item-cert-number">
+                <Input id="item-cert-number" value={certificationNumber} onChange={(e) => setCertificationNumber(e.target.value)} />
+              </Field>
+            </>
+          )}
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={close}>{tx("Cancelar", "Cancel")}</Button>

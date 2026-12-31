@@ -35,6 +35,7 @@ import {
   getAllCompaniesOverview,
   updateCompanyPlanAndLimits,
   updateCompanyStatus,
+  createCompany,
   deleteCompany,
   getPlanMaxUsers,
   type CompanyPlanOverview,
@@ -171,25 +172,29 @@ export function SuperAdminPlanManager({ accessKey }: { accessKey: string }) {
         }
       });
 
+      const adminEmail = newAdminEmail.trim().toLowerCase();
+      const created = await createCompany(accessKey, {
+        name: newCompanyName.trim(),
+        cuit: newCompanyCuit.trim(),
+        plan: newCompanyPlan,
+        adminEmail,
+      });
+
       const { data: authData, error: authError } = await tempClient.auth.signUp({
-        email: newAdminEmail.trim().toLowerCase(),
+        email: adminEmail,
         password: newAdminPassword.trim(),
         options: {
           data: {
             name: newAdminName.trim() || newCompanyName.trim() + " Admin",
-            plan: newCompanyPlan,
-            company_name: newCompanyName.trim(),
+            invite_token: created.invite_token,
           }
         }
       });
 
-      if (authError) {
-        if (authError.message.includes('already registered')) {
-          toast.error("Este email ya está registrado en la plataforma.");
-          setIsCreating(false);
-          return;
-        }
-        throw authError;
+      if (authError || !authData.user) {
+        // Sin su administrador la empresa no sirve: se borra para poder reintentar
+        await deleteCompany(accessKey, created.company_id);
+        throw authError ?? new Error("No se pudo crear la cuenta del administrador.");
       }
 
       toast.success(`Empresa "${newCompanyName}" y cuenta de Administrador (${newAdminEmail}) creadas exitosamente.`);

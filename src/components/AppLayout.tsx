@@ -65,6 +65,12 @@ export function AppLayout({ children }: { children: ReactNode }) {
           </div>
         </header>
 
+        {profile?.is_frozen && pathname !== "/superadmin" && (
+          <p role="status" className="border-b border-landing-line bg-landing-stage px-4 py-3 text-center text-[15px]">
+            <strong className="font-semibold">{tx("La cuenta de tu empresa está suspendida.", "Your company's account is suspended.")}</strong>{" "}
+            {tx("Podés consultar todo, pero no cargar ni modificar datos.", "You can view everything, but not add or change data.")}
+          </p>
+        )}
         <div className="min-w-0 flex-1 pb-20 md:pb-0">{children}</div>
       </div>
 

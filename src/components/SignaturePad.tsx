@@ -8,12 +8,16 @@ import {
 } from "@/components/ui/dialog";
 import { inkButton, useTx } from "@/components/app/kit";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
+import type { SignatureDetails } from "@/services/eppService";
 
 interface SignaturePadProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   employeeName?: string;
-  onSave: (signatureDataUrl: string) => void;
+  /** Si falla, la firma dibujada queda en pantalla para reintentar. */
+  onSave: (signatureDataUrl: string, details: SignatureDetails) => void | Promise<unknown>;
   onCancel?: () => void;
   title?: string;
   item?: string;
@@ -38,6 +42,13 @@ export function SignaturePad({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [hasDrawn, setHasDrawn] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [observing, setObserving] = useState(false);
+  const [observations, setObservations] = useState("");
+  const statement = tx(
+    "Firmo como constancia de que recibí estos elementos de protección personal.",
+    "I sign as proof that I received this personal protective equipment.",
+  );
 
   // Setup canvas resolution and styling
   const initCanvas = () => {
@@ -65,6 +76,9 @@ export function SignaturePad({
 
   useEffect(() => {
     if (open !== false) {
+      setHasDrawn(false);
+      setObserving(false);
+      setObservations("");
       const timer = setTimeout(initCanvas, 150);
       return () => clearTimeout(timer);
     }
@@ -132,13 +146,16 @@ export function SignaturePad({
     setHasDrawn(false);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const canvas = canvasRef.current;
-    if (!canvas || !hasDrawn) return;
+    if (!canvas || !hasDrawn || saving) return;
 
-    const dataUrl = canvas.toDataURL("image/png");
-    onSave(dataUrl);
-    clearCanvas();
+    setSaving(true);
+    try {
+      await onSave(canvas.toDataURL("image/png"), { observations, statement });
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleClose = () => {
@@ -164,8 +181,8 @@ export function SignaturePad({
         </div>
       )}
 
-      <div className="mt-auto rounded-[22px] bg-white p-[18px] pb-2 text-[#101312]">
-        <div className="h-[min(38dvh,280px)] border-b border-dashed border-[#C6CBC8]">
+      <div className={cn("mt-auto rounded-[22px] bg-white p-[18px] pb-2 text-[#101312]", saving && "pointer-events-none opacity-70")}>
+        <div className="h-[min(34dvh,280px)] border-b border-dashed border-[#C6CBC8]">
           <canvas
             ref={canvasRef}
             aria-label={tx("Espacio para firmar", "Signature area")}
@@ -181,17 +198,36 @@ export function SignaturePad({
         </div>
         <div className="flex min-h-11 items-center justify-between pt-1.5">
           <span className="text-sm text-[#5E6562]">{tx("Firmá con el dedo", "Sign with your finger")}</span>
-          <button type="button" onClick={clearCanvas} disabled={!hasDrawn} className="min-h-11 px-1 text-[15px] font-medium disabled:opacity-40">
+          <button type="button" onClick={clearCanvas} disabled={!hasDrawn || saving} className="min-h-11 px-1 text-[15px] font-medium disabled:opacity-40">
             {tx("Borrar", "Clear")}
           </button>
         </div>
       </div>
 
+      <p className="text-[15px] text-[#B4BAB7]">{statement}</p>
+      {observing ? (
+        <Textarea
+          autoFocus
+          rows={2}
+          maxLength={500}
+          disabled={saving}
+          aria-label={tx("Observaciones del trabajador", "Worker's remarks")}
+          placeholder={tx("Ej: faltó el protector auditivo", "e.g. the hearing protection was missing")}
+          value={observations}
+          onChange={(e) => setObservations(e.target.value)}
+          className="bg-[#1D221F] text-[#F0F3F1] placeholder:text-[#B4BAB7]"
+        />
+      ) : (
+        <button type="button" onClick={() => setObserving(true)} className="min-h-11 self-start text-[15px] underline underline-offset-4">
+          {tx("Firmar con observaciones", "Sign with remarks")}
+        </button>
+      )}
+
       <div className="flex flex-col gap-1">
-        <Button type="button" size="lg" onClick={handleSave} disabled={!hasDrawn} className={inkButton}>
-          {tx("Confirmar entrega", "Confirm delivery")}
+        <Button type="button" size="lg" onClick={handleSave} disabled={!hasDrawn || saving} className={inkButton}>
+          {saving ? tx("Guardando la firma...", "Saving the signature...") : tx("Confirmar entrega", "Confirm delivery")}
         </Button>
-        <Button type="button" variant="ghost" onClick={handleClose} className="hover:bg-[#1D221F] hover:text-[#F0F3F1]">
+        <Button type="button" variant="ghost" onClick={handleClose} disabled={saving} className="hover:bg-[#1D221F] hover:text-[#F0F3F1]">
           {tx("Cancelar", "Cancel")}
         </Button>
       </div>
@@ -200,7 +236,7 @@ export function SignaturePad({
 
   if (open !== undefined) {
     return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog open={open} onOpenChange={(next) => !saving && onOpenChange?.(next)}>
         <DialogContent className={signatureDialog}>{padContent}</DialogContent>
       </Dialog>
     );

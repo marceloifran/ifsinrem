@@ -66,17 +66,21 @@ import {
   useSignatureAudit,
 } from "@/hooks/useEPPData";
 import { supabase } from "@/integrations/supabase/client";
+import { localDate } from "@/lib/localDate";
+import { useInvalidateOperationalData } from "@/hooks/useOperationalData";
 import { cn } from "@/lib/utils";
 import {
   addEmployee,
   updateEmployee,
   addEPPDelivery,
   signEPPDelivery,
+  deletePendingDelivery,
   getEmployeeEPPDeliveries,
   getAllEmployeeEPPDeliveries,
   generateForm299PDF,
   type Employee,
   type EPPDelivery,
+  type SignatureDetails,
 } from "@/services/eppService";
 import { checkRolePermission } from "@/services/permissionService";
 
@@ -154,6 +158,9 @@ export default function Employees() {
   // Affidavit modal states for first-time signers
   const [showAffidavitDialog, setShowAffidavitDialog] = useState(false);
   const [pendingDeliveryToSign, setPendingDeliveryToSign] = useState<EPPDelivery | null>(null);
+  const [acceptedStatement, setAcceptedStatement] = useState("");
+  const [deliveryToVoid, setDeliveryToVoid] = useState<EPPDelivery | null>(null);
+  const refreshOperationalData = useInvalidateOperationalData(companyId);
 
   // General Form states
   const [name, setName] = useState("");
@@ -163,6 +170,7 @@ export default function Employees() {
   const [phone, setPhone] = useState("");
   const [status, setStatus] = useState("activo");
   const [jobDescription, setJobDescription] = useState("");
+  const [requiredEpps, setRequiredEpps] = useState("");
 
   useEffect(() => {
     if (!companyId) return;
@@ -199,6 +207,7 @@ export default function Employees() {
     setPhone("");
     setStatus("activo");
     setJobDescription("");
+    setRequiredEpps("");
     setIsOpenAdd(true);
   };
 
@@ -221,6 +230,7 @@ export default function Employees() {
         phone: phone || null,
         status,
         job_description: jobDescription || null,
+        required_epps: requiredEpps || null,
       });
       toast.success("Trabajador registrado con éxito");
       setIsOpenAdd(false);
@@ -243,6 +253,7 @@ export default function Employees() {
     setPhone(emp.phone || "");
     setStatus(emp.status);
     setJobDescription(emp.job_description || "");
+    setRequiredEpps(emp.required_epps || "");
     setIsOpenEdit(true);
   };
 
@@ -266,6 +277,7 @@ export default function Employees() {
         phone: phone || null,
         status,
         job_description: jobDescription || null,
+        required_epps: requiredEpps || null,
       });
       toast.success("Trabajador actualizado");
       setIsOpenEdit(false);
@@ -340,7 +352,7 @@ export default function Employees() {
         employee_id: selectedEmployeeForDetail.id,
         epp_item_id: quickEppId,
         quantity: quickQty,
-        delivery_date: new Date().toISOString().split("T")[0],
+        delivery_date: localDate(),
         supervisor_id: user!.id,
         status: "pendiente",
         notes: quickNotes || "Entrega directa desde ficha de operario",
@@ -360,6 +372,7 @@ export default function Employees() {
   };
 
   const openSignature = (del: EPPDelivery, hasSignedBefore: boolean) => {
+    setAcceptedStatement("");
     if (!hasSignedBefore) {
       setPendingDeliveryToSign(del);
       setShowAffidavitDialog(true);
@@ -371,7 +384,8 @@ export default function Employees() {
 
   const handleOpenSignature = async (del: EPPDelivery) => openSignature(del, await hasWorkerSignedBefore(del.company_id, del.employee_id));
 
-  const handleAcceptAffidavit = () => {
+  const handleAcceptAffidavit = (statement: string) => {
+    setAcceptedStatement(statement);
     if (pendingDeliveryToSign) {
       setDeliveryToSign(pendingDeliveryToSign);
       setPendingDeliveryToSign(null);
@@ -380,13 +394,10 @@ export default function Employees() {
     setShowSignatureDialog(true);
   };
 
-  const handleSaveSignature = async (sigBase64: string) => {
+  const handleSaveSignature = async (sigBase64: string, details: SignatureDetails) => {
     if (!deliveryToSign) return;
     try {
-      toast.loading("Guardando firma...");
-      const signed = await signEPPDelivery(deliveryToSign.id, sigBase64, signatureAudit.current);
-      toast.dismiss();
-      toast.success("Entrega firmada correctamente.");
+      const signed = await signEPPDelivery(deliveryToSign.id, sigBase64, signatureAudit.current, { ...details, statement: [acceptedStatement, details.statement].filter(Boolean).join(" ") });
       setShowSignatureDialog(false);
       setSignedDelivery({
         id: deliveryToSign.id,
@@ -395,9 +406,22 @@ export default function Employees() {
       });
       setDeliveryToSign(null);
       void syncDelivery(signed);
+      void refreshOperationalData();
     } catch (err: any) {
-      toast.dismiss();
-      toast.error("Error al guardar firma: " + err.message);
+      toast.error("No se guardó la firma. Probá de nuevo. " + err.message);
+    }
+  };
+
+  const handleVoidDelivery = async () => {
+    if (!deliveryToVoid) return;
+    try {
+      await deletePendingDelivery(deliveryToVoid.id);
+      toast.success(tx("Entrega anulada.", "Delivery voided."));
+      await queryClient.invalidateQueries({ queryKey: eppKeys.all });
+    } catch (err: any) {
+      toast.error(err.message);
+    } finally {
+      setDeliveryToVoid(null);
     }
   };
 
@@ -647,7 +671,7 @@ export default function Employees() {
                       <TwoLines
                         className="text-[15px]"
                         title={`${del.epp_item?.name || "EPP"}, ${del.quantity}`}
-                        sub={[shortDate(del.delivery_date), del.notes].filter(Boolean).join(". ")}
+                        sub={[shortDate(del.delivery_date), del.notes, del.worker_observations && tx(`Observación del trabajador: ${del.worker_observations}`, `Worker's remark: ${del.worker_observations}`)].filter(Boolean).join(". ")}
                       />
                       {signed ? (
                         <div className="flex shrink-0 items-center gap-1">
@@ -662,7 +686,10 @@ export default function Employees() {
                           )}
                         </div>
                       ) : (
-                        <Button size="sm" onClick={() => handleOpenSignature(del)}>{tx("Firmar", "Sign")}</Button>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <IconButton label={tx("Anular entrega", "Void delivery")} icon={Trash2} onClick={() => setDeliveryToVoid(del)} />
+                          <Button size="sm" onClick={() => handleOpenSignature(del)}>{tx("Firmar", "Sign")}</Button>
+                        </div>
                       )}
                     </div>
                     {visible && (
@@ -727,6 +754,14 @@ export default function Employees() {
           onChange={(e) => setJobDescription(e.target.value)}
         />
       </Field>
+      <Field label={tx("EPP que necesita para el puesto", "PPE required for the job")} htmlFor="emp-epps">
+        <Textarea
+          id="emp-epps"
+          placeholder={tx("Ej: casco, botines con puntera, protector auditivo", "e.g. hard hat, safety boots, hearing protection")}
+          value={requiredEpps}
+          onChange={(e) => setRequiredEpps(e.target.value)}
+        />
+      </Field>
       {isOpenEdit && (
         <Field label={tx("Estado", "Status")} htmlFor="emp-status">
           <Select value={status} onValueChange={setStatus}>
@@ -748,6 +783,7 @@ export default function Employees() {
     [tx("Trabajador", "Worker"), previewEmployee?.name],
     ["DNI", previewEmployee?.dni_cuil],
     [tx("Puesto", "Job"), previewEmployee?.job_description || previewEmployee?.job_title],
+    [tx("EPP necesario", "Required PPE"), previewEmployee?.required_epps],
   ];
   const paperCell = "border border-[#101312] px-2 py-1.5";
 
@@ -928,7 +964,7 @@ export default function Employees() {
                     {previewDeliveries.map((del, index) => (
                       <tr key={del.id}>
                         <td className={cn(paperCell, "text-center")}>{index + 1}</td>
-                        <td className={paperCell}>{del.epp_item?.name || "-"}</td>
+                        <td className={paperCell}>{del.epp_item?.name || "-"}{del.worker_observations && <span className="block text-[#4B524F]">Observación del trabajador: {del.worker_observations}</span>}</td>
                         <td className={paperCell}>{del.epp_item?.type_model || "-"}</td>
                         <td className={paperCell}>{del.epp_item?.brand || "-"}</td>
                         <td className={cn(paperCell, "text-center")}>{del.epp_item?.certified || "-"}</td>
@@ -1000,6 +1036,24 @@ export default function Employees() {
           <AlertDialogFooter>
             <AlertDialogCancel>{tx("Cancelar", "Cancel")}</AlertDialogCancel>
             <AlertDialogAction className="bg-landing-warn text-landing-paper hover:bg-landing-warn/85" onClick={confirmDeleteEmp}>{tx("Dar de baja", "Deactivate")}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={!!deliveryToVoid} onOpenChange={(open) => !open && setDeliveryToVoid(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{tx("¿Anular esta entrega?", "Void this delivery?")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deliveryToVoid && tx(
+                `${itemOf(deliveryToVoid) || "EPP"}, ${deliveryToVoid.quantity}. Todavía no se firmó, así que se borra y el stock no cambia.`,
+                `${itemOf(deliveryToVoid) || "PPE"}, ${deliveryToVoid.quantity}. It is not signed yet, so it is deleted and stock does not change.`,
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{tx("Volver", "Go back")}</AlertDialogCancel>
+            <AlertDialogAction className="bg-landing-warn text-landing-paper hover:bg-landing-warn/85" onClick={handleVoidDelivery}>{tx("Anular entrega", "Void delivery")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

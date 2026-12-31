@@ -1,8 +1,8 @@
 import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, Minus, SlidersHorizontal } from "lucide-react";
+import { Check, Copy, Minus, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
-import { EmptyState, LoadingRows, Page, PageHeader, Rise, SearchField, SectionTitle, Stage, useRoleLabel, useTx } from "@/components/app/kit";
+import { EmptyState, LoadingRows, Page, PageHeader, Rise, SearchField, SectionTitle, Stage, TwoLines, useRoleLabel, useTx } from "@/components/app/kit";
 import AppLayout from "@/components/AppLayout";
 import InviteUserDialog from "@/components/InviteUserDialog";
 import { RolePermissionsManager } from "@/components/RolePermissionsManager";
@@ -30,7 +30,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { usePermissionLabel } from "@/hooks/usePermissionLabel";
 import { useUsers, usePendingInvitations, useInvalidateUserCache } from "@/hooks/useUsersData";
 import { checkRolePermission, getCompanyPermissions, PERMISSION_DEFINITIONS } from "@/services/permissionService";
-import { deleteInvitation } from "@/services/userService";
+import { copyInvitation } from "@/lib/copyInvitation";
+import { deleteInvitation, invitationLink, type PendingInvitation } from "@/services/userService";
 
 const UserManagement = () => {
     const navigate = useNavigate();
@@ -74,12 +75,12 @@ const UserManagement = () => {
         });
     }, [users, searchTerm, roleFilter]);
 
-    const [invToCancel, setInvToCancel] = useState<string | null>(null);
+    const [invToCancel, setInvToCancel] = useState<PendingInvitation | null>(null);
 
     const handleConfirmCancelInv = async () => {
         if (!invToCancel) return;
         try {
-            await deleteInvitation(invToCancel);
+            await deleteInvitation(invToCancel.token);
             toast.success("Invitación cancelada con éxito");
             invalidateUserCache();
         } catch (error) {
@@ -163,9 +164,12 @@ const UserManagement = () => {
             <SectionTitle>{tx("Invitaciones pendientes", "Pending invitations")}</SectionTitle>
             <ul className="border-t border-landing-line">
               {pendingInvitations.map((inv) => (
-                <li key={inv.email} className="flex items-center justify-between gap-4 border-b border-landing-line py-3">
-                  <span className="min-w-0 break-words">{inv.email}</span>
-                  <Button size="sm" variant="outline" onClick={() => setInvToCancel(inv.email)}>{tx("Cancelar invitación", "Cancel invitation")}</Button>
+                <li key={inv.token} className="flex flex-wrap items-center justify-between gap-4 border-b border-landing-line py-3">
+                  <TwoLines className="break-words" title={inv.email} sub={roleLabel(inv.role)} />
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" onClick={() => copyInvitation(invitationLink(inv.token))}><Copy aria-hidden="true" />{tx("Copiar enlace", "Copy link")}</Button>
+                    <Button size="sm" variant="outline" onClick={() => setInvToCancel(inv)}>{tx("Cancelar invitación", "Cancel invitation")}</Button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -211,7 +215,7 @@ const UserManagement = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>{tx("¿Cancelar esta invitación?", "Cancel this invitation?")}</AlertDialogTitle>
             <AlertDialogDescription className="break-words">
-              {tx(`${invToCancel} ya no va a poder crear su cuenta con ella.`, `${invToCancel} will no longer be able to create an account with it.`)}
+              {tx(`${invToCancel?.email} ya no va a poder crear su cuenta con ella.`, `${invToCancel?.email} will no longer be able to create an account with it.`)}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

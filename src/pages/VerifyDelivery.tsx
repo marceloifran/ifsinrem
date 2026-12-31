@@ -8,7 +8,7 @@ import { PublicFrame } from "@/components/app/PublicFrame";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { cn } from "@/lib/utils";
-import { getDeliveryVerification, generateForm299PDF, type EPPDelivery } from "@/services/eppService";
+import { getDeliveryVerification, generateForm299PDF, sha256Hex, type DeliveryIntegrity, type EPPDelivery } from "@/services/eppService";
 
 export default function VerifyDelivery() {
   const { id } = useParams<{ id: string }>();
@@ -23,6 +23,7 @@ export default function VerifyDelivery() {
   const [qr, setQr] = useState("");
   const [data, setData] = useState<any>(null);
   const [sigUrl, setSigUrl] = useState<string | null>(null);
+  const [signatureChanged, setSignatureChanged] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -35,6 +36,14 @@ export default function VerifyDelivery() {
           setData(res);
           if (res.signature_url) {
             setSigUrl(res.signature_url);
+            // La huella de la base cubre los datos; la imagen se compara acá, con el archivo que se muestra.
+            const expected = res.delivery.signature_sha256;
+            if (expected) {
+              fetch(res.signature_url)
+                .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(`HTTP ${response.status}`))))
+                .then(async (bytes) => setSignatureChanged((await sha256Hex(bytes)) !== expected))
+                .catch((error) => console.error("No se pudo comparar la imagen de la firma:", error));
+            }
           }
         }
       } catch (err) {
@@ -94,7 +103,8 @@ export default function VerifyDelivery() {
           updated_at: '',
           job_description: employee.job_description,
         },
-        allDeliveries
+        allDeliveries,
+        sigUrl ? { [signedDelivery.id]: sigUrl } : undefined
       );
     } catch (err) {
       console.error("Error downloading PDF:", err);
@@ -103,6 +113,8 @@ export default function VerifyDelivery() {
   };
 
   const signed = signedDelivery.status === "firmado";
+  const integrity: DeliveryIntegrity | undefined = signatureChanged ? "alterada" : data.delivery.integrity;
+  const tampered = signed && integrity === "alterada";
   const signedAt = signedDelivery.signed_at
     ? new Date(signedDelivery.signed_at).toLocaleString(language === "en" ? "en-US" : "es-AR", { dateStyle: "medium", timeStyle: "short" })
     : shortDate(signedDelivery.delivery_date, true);
@@ -112,7 +124,9 @@ export default function VerifyDelivery() {
       <Rise>
         <header className="flex flex-wrap items-end justify-between gap-8">
           <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-4">
-            {signed ? (
+            {tampered ? (
+              <Status kind="warn" className="text-[17px]">{tx("No coincide con lo firmado", "Does not match what was signed")}</Status>
+            ) : signed ? (
               <Status kind="ok" className="text-[17px]">{tx("Entrega firmada", "Signed delivery")}</Status>
             ) : (
               <Status kind="wait" className="text-[17px]">{tx("Falta la firma del trabajador", "The worker has not signed yet")}</Status>
@@ -123,11 +137,22 @@ export default function VerifyDelivery() {
         </header>
       </Rise>
 
+      {signed && integrity && (
+        <p role="status" className={cn("max-w-[68ch] text-[17px]", tampered ? "font-medium text-landing-warn" : "text-landing-soft")}>
+          {integrity === "valida"
+            ? tx("Comprobamos la huella: los datos y la firma son los mismos que se registraron al firmar.", "We checked the fingerprint: the data and the signature are the same as when it was signed.")
+            : tampered
+              ? tx("Los datos o la imagen de la firma cambiaron después de firmar. No uses esta constancia como prueba.", "The data or the signature image changed after signing. Do not use this record as proof.")
+              : tx("Esta entrega es anterior a la comprobación automática. No podemos confirmar si cambió después de la firma.", "This delivery predates automatic checking. We cannot confirm whether it changed after signing.")}
+        </p>
+      )}
+
       <Stage className="grid gap-7 md:grid-cols-2">
         <dl className="flex flex-col justify-between gap-6">
           <Detail label={tx("Trabajador", "Worker")}>{employee.name}, DNI {employee.dni_cuil}</Detail>
           {employee.job_title && <Detail label={tx("Puesto", "Job title")}>{employee.job_title}</Detail>}
           <Detail label={tx("Empleador", "Employer")}>{company.name}{company.cuit ? `, CUIT ${company.cuit}` : ""}</Detail>
+          {signedDelivery.worker_observations && <Detail label={tx("Observaciones del trabajador", "Worker's remarks")}>{signedDelivery.worker_observations}</Detail>}
           <Detail label={signed ? tx("Firmada el", "Signed on") : tx("Entregada el", "Delivered on")}>{signedAt}</Detail>
         </dl>
         <div className="flex flex-col justify-between gap-4 rounded-2xl bg-landing-card p-6">
@@ -173,8 +198,6 @@ export default function VerifyDelivery() {
               </span>
             )}
           </Detail>
-          {signedDelivery.ip_address && <Detail label={tx("IP al firmar", "IP at signing")}>{signedDelivery.ip_address}</Detail>}
-          {signedDelivery.geolocation && <Detail label={tx("Ubicación al firmar", "Location at signing")}>{signedDelivery.geolocation}</Detail>}
         </dl>
         <p className="max-w-[68ch] text-[15px] text-landing-soft">
           {tx(
