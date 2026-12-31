@@ -43,7 +43,7 @@ import {
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || "https://rrxdlswuqwhoeojcksvs.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || "";
 
-export function SuperAdminPlanManager() {
+export function SuperAdminPlanManager({ accessKey }: { accessKey: string }) {
   const tx = useTx();
   const { refreshProfile } = useAuth();
   const [companyToDelete, setCompanyToDelete] = useState<CompanyPlanOverview | null>(null);
@@ -74,7 +74,7 @@ export function SuperAdminPlanManager() {
   const loadCompanies = async () => {
     try {
       setLoading(true);
-      const data = await getAllCompaniesOverview();
+      const data = await getAllCompaniesOverview(accessKey);
       setCompanies(data);
 
       const initialPlans: Record<string, 'starter' | 'professional' | 'enterprise'> = {};
@@ -97,7 +97,7 @@ export function SuperAdminPlanManager() {
 
     setSavingId(companyId);
     try {
-      await updateCompanyPlanAndLimits(companyId, selectedPlan);
+      await updateCompanyPlanAndLimits(accessKey, companyId, selectedPlan);
       setCompanies((prev) =>
         prev.map((c) =>
           c.id === companyId ? { ...c, plan: selectedPlan, max_users: newMaxUsers } : c
@@ -118,7 +118,7 @@ export function SuperAdminPlanManager() {
     const newStatus = company.status === 'frozen' ? 'active' : 'frozen';
     setFreezingId(company.id);
     try {
-      await updateCompanyStatus(company.id, newStatus);
+      await updateCompanyStatus(accessKey, company.id, newStatus);
       toast.success(newStatus === 'frozen' ? `Empresa "${company.name}" congelada` : `Empresa "${company.name}" reactivada`);
       await refreshProfile();
       await loadCompanies();
@@ -133,7 +133,7 @@ export function SuperAdminPlanManager() {
   const handleDeleteCompany = async (company: CompanyPlanOverview) => {
     setDeletingId(company.id);
     try {
-      await deleteCompany(company.id);
+      await deleteCompany(accessKey, company.id);
       toast.success(`Empresa "${company.name}" eliminada correctamente`);
       await refreshProfile();
       await loadCompanies();
