@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, Copy, Mail, Minus, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
-import { EmptyState, LoadingRows, Page, PageHeader, Rise, SearchField, SectionTitle, Stage, TwoLines, useRoleLabel, useTx } from "@/components/app/kit";
+import { EmptyState, Page, PageHeader, Rise, SearchField, SectionTitle, Stage, TwoLines, useRoleLabel, useTx } from "@/components/app/kit";
 import AppLayout from "@/components/AppLayout";
 import InviteUserDialog from "@/components/InviteUserDialog";
 import { RolePermissionsManager } from "@/components/RolePermissionsManager";
@@ -125,10 +125,10 @@ const UserManagement = () => {
 
   return (
     <AppLayout>
-      <Page>
+      <Page loading={authLoading || isLoading}>
         <PageHeader
           title={
-            authLoading || isLoading || users.length === 0
+            users.length === 0
               ? tx("Usuarios y permisos", "Users and permissions")
               : users.length === 1
                 ? tx("1 persona con acceso", "1 person with access")
@@ -159,9 +159,7 @@ const UserManagement = () => {
               </SelectContent>
             </Select>
           </div>
-          {authLoading || isLoading ? (
-            <LoadingRows />
-          ) : filteredUsers.length === 0 ? (
+          {filteredUsers.length === 0 ? (
             <EmptyState
               title={tx("Nadie coincide con la búsqueda", "No one matches the search")}
               action={<Button variant="outline" onClick={() => { setSearchTerm(""); setRoleFilter("all"); }}>{tx("Ver todos", "Show everyone")}</Button>}

@@ -2,7 +2,7 @@ import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Plus, QrCode } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
-import { EmptyState, LoadingRows, Page, PageHeader, Rise, RouteLine, SearchField, Segments, useShortDate, useTx } from "@/components/app/kit";
+import { EmptyState, Page, PageHeader, Rise, RouteLine, SearchField, Segments, useShortDate, useTx } from "@/components/app/kit";
 import { NewTransferDialog } from "@/components/transfers/NewTransferDialog";
 import { TransferDetailDialog } from "@/components/transfers/TransferDetailDialog";
 import { isDraft, exceptionItemName, isInTransit, needsReview, routeState, TransferStatusLabel } from "@/components/transfers/transferStatus";
@@ -66,15 +66,13 @@ export default function Transfers() {
   };
 
   const drafts = transfers.filter((trf) => trf.status === "borrador").length;
-  const title = isLoading
-    ? tx("Transferencias", "Transfers")
-    : stats.inTransit === 0
+  const title = stats.inTransit === 0
       ? tx("No hay envíos en camino", "Nothing on the way")
       : tx(`${stats.inTransit} ${stats.inTransit === 1 ? "envío" : "envíos"} en camino`, `${stats.inTransit} ${stats.inTransit === 1 ? "shipment" : "shipments"} on the way`);
 
   return (
     <AppLayout>
-      <Page>
+      <Page loading={isLoading}>
         <PageHeader
           title={title}
           description={tx("Cada despacho entre sedes, con su QR y las diferencias anotadas al recibir.", "Every dispatch between sites, with its QR code and any difference noted on arrival.")}
@@ -92,9 +90,7 @@ export default function Transfers() {
           }
         />
 
-        {isLoading ? (
-          <LoadingRows />
-        ) : transfers.length === 0 ? (
+        {transfers.length === 0 ? (
           <EmptyState
             title={tx("Armá tu primer despacho", "Create your first dispatch")}
             description={tx("Elegís de dónde sale, a dónde llega y qué va. El sistema genera el remito con su QR.", "Pick where it leaves from, where it goes and what it carries. The system creates the waybill with its QR code.")}

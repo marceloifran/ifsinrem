@@ -1,6 +1,7 @@
-import { useEffect, type ComponentType, type ReactNode } from "react";
+import { createContext, useContext, useEffect, type ComponentType, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { Check, Clock, Minus, Plus, Search, TriangleAlert, Truck, type LucideProps } from "lucide-react";
+import { Loading } from "@/components/app/Loading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,7 +34,12 @@ export function useShortDate() {
   };
 }
 
+/** Dentro de una página la entrada es una sola, para todo junto. */
+const InsidePage = createContext(false);
+
 export function Rise({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+  const insidePage = useContext(InsidePage);
+  if (insidePage) return <div className={className}>{children}</div>;
   return (
     <motion.div
       className={className}
@@ -46,16 +52,26 @@ export function Rise({ children, className, delay = 0 }: { children: ReactNode; 
   );
 }
 
-export function Page({ children, className }: { children: ReactNode; className?: string }) {
+/**
+ * Regla para toda pantalla del sistema: se muestra completa, de una sola vez, cuando están todos sus datos.
+ * `loading` tiene que cubrir cada consulta que la pantalla pinta, también títulos, contadores y pestañas.
+ */
+export function Page({ children, className, loading = false }: { children: ReactNode; className?: string; loading?: boolean }) {
+  if (loading) return <Loading className="min-h-[60vh]" />;
   return (
-    <main
-      className={cn(
-        "mx-auto flex w-full max-w-[1360px] flex-col gap-9 px-4 pb-16 pt-7 sm:px-6 md:gap-11 md:px-10 md:pt-12",
-        className,
-      )}
-    >
-      {children}
-    </main>
+    <InsidePage.Provider value>
+      <motion.main
+        className={cn(
+          "mx-auto flex w-full max-w-[1360px] flex-col gap-9 px-4 pb-16 pt-7 sm:px-6 md:gap-11 md:px-10 md:pt-12",
+          className,
+        )}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.25 }}
+      >
+        {children}
+      </motion.main>
+    </InsidePage.Provider>
   );
 }
 
@@ -136,18 +152,15 @@ export function Blocks({ total, on, columns = 12, tone = "ink", offTone, max = 4
   if (on > 0 && filled === 0) filled = 1;
   if (on < total && filled === count) filled = count - 1;
   return (
-    <motion.div
+    <div
       aria-hidden="true"
-      className="grid origin-left gap-1"
+      className="grid gap-1"
       style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
-      initial={{ scaleX: 0 }}
-      animate={{ scaleX: 1 }}
-      transition={{ duration: 1, ease: EASE_OUT, delay: 0.1 }}
     >
       {Array.from({ length: count }, (_, i) => (
         <span key={i} className={cn("rounded-[3px]", className, i < filled ? toneBg[tone] : offTone ? toneBg[offTone] : "bg-landing-line")} />
       ))}
-    </motion.div>
+    </div>
   );
 }
 
@@ -155,12 +168,9 @@ export function Bar({ value, tone = "ink", className = "h-2" }: { value: number;
   const width = Math.min(100, Math.max(0, value || 0));
   return (
     <div aria-hidden="true" className={cn("rounded bg-landing-line", className)}>
-      <motion.div
-        className={cn("h-full origin-left rounded", toneBg[tone])}
+      <div
+        className={cn("h-full rounded", toneBg[tone])}
         style={{ width: `${width}%` }}
-        initial={{ scaleX: 0 }}
-        animate={{ scaleX: 1 }}
-        transition={{ duration: 1, ease: EASE_OUT, delay: 0.1 }}
       />
     </div>
   );
@@ -290,22 +300,17 @@ export function RouteLine({ from, to, state }: { from: string; to: string; state
       <span aria-hidden="true" className="order-last flex min-w-[140px] flex-[1_1_100%] items-center gap-3.5 sm:order-none sm:flex-[1_1_60px]">
         <span className={cn("h-3.5 w-3.5 shrink-0 rounded-full", tone)} />
         <span className="relative h-0.5 flex-1 bg-landing-edge">
-          <motion.span
-            className={cn("absolute left-0 top-0 h-0.5 origin-left", tone)}
+          <span
+            className={cn("absolute left-0 top-0 h-0.5", tone)}
             style={{ width: `${progress}%` }}
-            initial={{ scaleX: 0 }}
-            animate={{ scaleX: 1 }}
-            transition={{ duration: 1.1, ease: EASE_OUT }}
           />
           {state === "moving" && (
-            <motion.span
+            <span
               className="absolute -top-4 grid h-[34px] w-[34px] place-items-center rounded-[11px] bg-landing-ink text-landing-paper"
-              initial={{ left: "0%" }}
-              animate={{ left: `calc(${progress}% - 17px)` }}
-              transition={{ duration: 1.1, ease: EASE_OUT }}
+              style={{ left: `calc(${progress}% - 17px)` }}
             >
               <Truck className="h-[17px] w-[17px]" />
-            </motion.span>
+            </span>
           )}
         </span>
         <span className={cn("h-3.5 w-3.5 shrink-0 rounded-full", progress === 100 ? tone : "border-2 border-landing-edge")} />
@@ -321,21 +326,6 @@ export function EmptyState({ title, description, action, className }: { title: R
       <p className="text-balance text-[28px] font-semibold leading-tight tracking-[-0.04em]">{title}</p>
       {description && <p className="max-w-[52ch] text-base text-landing-soft">{description}</p>}
       {action && <div className="mt-2 flex flex-wrap gap-2.5">{action}</div>}
-    </div>
-  );
-}
-
-export function LoadingRows({ rows = 4 }: { rows?: number }) {
-  const tx = useTx();
-  return (
-    <div role="status" aria-label={tx("Cargando", "Loading")} className="flex animate-pulse flex-col">
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex justify-between gap-8 border-t border-landing-line py-5">
-          <span className="h-[18px] w-[34%] rounded-lg bg-landing-line" />
-          <span className="h-[18px] w-[22%] rounded-lg bg-landing-line" />
-          <span className="h-[18px] w-24 rounded-lg bg-landing-line" />
-        </div>
-      ))}
     </div>
   );
 }

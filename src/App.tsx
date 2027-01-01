@@ -2,42 +2,50 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { BrowserRouter, Navigate, Routes, Route, useLocation } from "react-router-dom";
+import { Loading } from "@/components/app/Loading";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { LanguageProvider } from "@/contexts/LanguageContext";
-import { lazy, Suspense, useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ComponentType } from "react";
 import { MotionConfig } from "framer-motion";
+
+const lazyPage = (load: () => Promise<{ default: ComponentType }>) => Object.assign(lazy(load), { preload: load });
 
 // Code-splitting de páginas para carga ultrarrápida en conexiones lentas
 const Index = lazy(() => import("./pages/Index"));
 const Auth = lazy(() => import("./pages/Auth"));
-const Dashboard = lazy(() => import("./pages/Dashboard"));
-const UserSettings = lazy(() => import("./pages/UserSettings"));
-const Reports = lazy(() => import("./pages/Reports"));
-const Welcome = lazy(() => import("./pages/Welcome"));
-const Employees = lazy(() => import("./pages/Employees"));
-const EPPInventory = lazy(() => import("./pages/EPPInventory"));
-const Locations = lazy(() => import("./pages/Locations"));
-const Transfers = lazy(() => import("./pages/Transfers"));
-const MobileReception = lazy(() => import("./pages/MobileReception"));
+const Dashboard = lazyPage(() => import("./pages/Dashboard"));
+const UserSettings = lazyPage(() => import("./pages/UserSettings"));
+const Reports = lazyPage(() => import("./pages/Reports"));
+const Welcome = lazyPage(() => import("./pages/Welcome"));
+const Employees = lazyPage(() => import("./pages/Employees"));
+const EPPInventory = lazyPage(() => import("./pages/EPPInventory"));
+const Locations = lazyPage(() => import("./pages/Locations"));
+const Transfers = lazyPage(() => import("./pages/Transfers"));
+const MobileReception = lazyPage(() => import("./pages/MobileReception"));
 const VerifyDelivery = lazy(() => import("./pages/VerifyDelivery"));
-const UserManagement = lazy(() => import("./pages/UserManagement"));
+const UserManagement = lazyPage(() => import("./pages/UserManagement"));
 const SuperAdmin = lazy(() => import("./pages/SuperAdmin"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const AboutUs = lazy(() => import("./pages/AboutUs"));
 const Security = lazy(() => import("./pages/Security"));
 
-const PageLoader = () => (
-  <div role="status" aria-label="Cargando / Loading" className="grid min-h-screen w-full place-items-center bg-landing-paper">
-    <img src="/logo.png" alt="" width={48} height={48} className="h-12 w-12 animate-pulse rounded-[14px] object-cover" />
-  </div>
-);
+type Page = ReturnType<typeof lazyPage>;
 
-/** Sin sesión manda a ingresar y después vuelve a la página pedida. */
-const RequireAuth = ({ children }: { children: ReactNode }) => {
+const PageLoader = () => <Loading className="min-h-screen bg-landing-paper" />;
+
+/**
+ * Sin sesión manda a ingresar y después vuelve a la página pedida.
+ * La página se muestra recién con el usuario y sus permisos; mientras tanto se va bajando su código.
+ */
+const Private = ({ page: PageComponent }: { page: Page }) => {
   const { user, isLoading } = useAuth();
   const { pathname, search } = useLocation();
-  if (!isLoading && !user) return <Navigate to="/auth" replace state={{ from: pathname + search }} />;
-  return <>{children}</>;
+  useEffect(() => {
+    PageComponent.preload().catch(() => undefined);
+  }, [PageComponent]);
+  if (isLoading) return <PageLoader />;
+  if (!user) return <Navigate to="/auth" replace state={{ from: pathname + search }} />;
+  return <PageComponent />;
 };
 
 const App = () => {
@@ -62,18 +70,18 @@ const App = () => {
               <Routes>
                 <Route path="/" element={<Index />} />
                 <Route path="/auth" element={<Auth />} />
-                <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
-                <Route path="/ubicaciones" element={<RequireAuth><Locations /></RequireAuth>} />
-                <Route path="/inventario" element={<RequireAuth><EPPInventory /></RequireAuth>} />
-                <Route path="/transferencias" element={<RequireAuth><Transfers /></RequireAuth>} />
-                <Route path="/recepcion" element={<RequireAuth><MobileReception /></RequireAuth>} />
-                <Route path="/recepcion/:trackingCode" element={<RequireAuth><MobileReception /></RequireAuth>} />
-                <Route path="/operarios" element={<RequireAuth><Employees /></RequireAuth>} />
-                <Route path="/configuracion" element={<RequireAuth><UserSettings /></RequireAuth>} />
-                <Route path="/usuarios" element={<RequireAuth><UserManagement /></RequireAuth>} />
+                <Route path="/dashboard" element={<Private page={Dashboard} />} />
+                <Route path="/ubicaciones" element={<Private page={Locations} />} />
+                <Route path="/inventario" element={<Private page={EPPInventory} />} />
+                <Route path="/transferencias" element={<Private page={Transfers} />} />
+                <Route path="/recepcion" element={<Private page={MobileReception} />} />
+                <Route path="/recepcion/:trackingCode" element={<Private page={MobileReception} />} />
+                <Route path="/operarios" element={<Private page={Employees} />} />
+                <Route path="/configuracion" element={<Private page={UserSettings} />} />
+                <Route path="/usuarios" element={<Private page={UserManagement} />} />
                 <Route path="/superadmin" element={<SuperAdmin />} />
-                <Route path="/reportes" element={<RequireAuth><Reports /></RequireAuth>} />
-                <Route path="/bienvenida" element={<RequireAuth><Welcome /></RequireAuth>} />
+                <Route path="/reportes" element={<Private page={Reports} />} />
+                <Route path="/bienvenida" element={<Private page={Welcome} />} />
                 <Route path="/verificar-constancia/:id" element={<VerifyDelivery />} />
                 <Route path="/nosotros" element={<AboutUs />} />
                 <Route path="/seguridad" element={<Security />} />
