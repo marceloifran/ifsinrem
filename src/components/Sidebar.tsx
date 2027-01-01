@@ -114,7 +114,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, onOpenAssistant }: {
   return (
     <aside
       className={cn(
-        "fixed inset-y-0 left-0 z-40 hidden flex-col gap-6 border-r border-landing-line bg-landing-paper py-5 transition-[width] duration-300 md:flex",
+        "fixed inset-y-0 left-0 z-40 hidden flex-col gap-6 border-r border-landing-line bg-landing-paper py-5 [@media(max-height:820px)]:gap-4 [@media(max-height:820px)]:py-3 transition-[width] duration-300 md:flex",
         collapsed ? "w-[76px] items-center px-3" : "w-[252px] px-4",
       )}
     >
@@ -127,7 +127,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, onOpenAssistant }: {
         </Button>
       </div>
 
-      <nav aria-label={tx("Módulos", "Modules")} className="-mx-1 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-1">
+      <nav aria-label={tx("Módulos", "Modules")} className="-mx-1 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-1 [@media(max-height:820px)]:gap-3">
         {groups.map((group) => (
           <div key={group.title} className="flex flex-col gap-0.5">
             {!collapsed && <span className="px-3 pb-1.5 text-[13px] text-landing-muted">{group.title}</span>}
@@ -140,7 +140,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, onOpenAssistant }: {
                     aria-current={active ? "page" : undefined}
                     aria-label={collapsed ? label : undefined}
                     className={cn(
-                      "flex min-h-11 items-center gap-3 whitespace-nowrap rounded-xl text-[15px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-landing-ink",
+                      "flex min-h-11 items-center gap-3 whitespace-nowrap rounded-xl text-[15px] transition-colors [@media(max-height:820px)]:min-h-9 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-landing-ink",
                       collapsed ? "w-11 justify-center" : "px-3",
                       active ? "bg-landing-stage font-semibold text-landing-ink" : "text-landing-soft hover:bg-landing-mist hover:text-landing-ink",
                     )}
