@@ -128,10 +128,7 @@ export default function Ask() {
 
         <div aria-live="polite" className="contents">
           {view.step === "asking" && (
-            <div className="flex flex-col items-center gap-2 pb-10">
-              <Loading className="min-h-[34vh] w-full" />
-              <p className="text-landing-soft">{tx("Buscando en tus datos", "Searching your data")}</p>
-            </div>
+            <Loading className="min-h-[40vh]" label={tx("Buscando en tus datos", "Searching your data")} />
           )}
 
           {view.step === "failed" && (
