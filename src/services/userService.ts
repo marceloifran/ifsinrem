@@ -145,11 +145,29 @@ export function getPlanMaxUsers(plan: string | null | undefined): number {
     return PLAN_USER_LIMITS[plan] ?? 3;
 }
 
-/** Crea la invitación y devuelve el enlace. La base valida permisos, límite del plan y repetidos. */
+/** Crea la invitación y devuelve su token. La base valida permisos, límite del plan y repetidos. */
 export async function inviteUser(email: string, role: AppRole): Promise<string> {
     const { data: token, error } = await (supabase as any).rpc('create_invitation', { p_email: email, p_role: role });
     if (error) throw new Error(error.message);
-    return invitationLink(token);
+    return token;
+}
+
+/** Manda por correo el enlace de una invitación pendiente. Devuelve el motivo si no salió, o null. */
+export async function sendInvitationEmail(token: string): Promise<string | null> {
+    try {
+        const response = await fetch('/api/send-invitation', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token }),
+        });
+        const body = await response.json().catch(() => null);
+        if (response.ok && body?.sent) return null;
+        if (body?.error === 'not_configured') return 'El envío de correos todavía no está configurado.';
+        if (body?.error === 'invitation') return 'La invitación ya se usó o se canceló.';
+    } catch (error) {
+        console.error('Error al mandar la invitación:', error);
+    }
+    return 'No pudimos mandar el correo.';
 }
 
 export async function deleteInvitation(token: string): Promise<void> {
@@ -174,6 +192,9 @@ export interface CompanyPlanOverview {
     user_count: number;
     status: 'active' | 'frozen';
     created_at: string;
+    /** Sin dato si la base todavía no tiene 20270101000000_superadmin_invitations.sql */
+    has_admin?: boolean;
+    pending_admin?: { email: string; token: string } | null;
 }
 
 // La clave la valida la base en cada llamada (20261215000000_superadmin_key.sql).
@@ -191,10 +212,12 @@ export async function getAllCompaniesOverview(key: string): Promise<CompanyPlanO
         name: c.name,
         cuit: c.cuit,
         plan: c.plan || 'starter',
-        max_users: c.max_users,
+        max_users: c.max_users ?? getPlanMaxUsers(c.plan),
         user_count: Number(c.user_count || 0),
         status: c.status || 'active',
         created_at: c.created_at,
+        has_admin: c.has_admin,
+        pending_admin: c.pending_admin,
     }));
 }
 
@@ -223,7 +246,12 @@ export async function deleteCompany(key: string, companyId: string): Promise<voi
     await callSuperAdmin('superadmin_delete_company', { p_key: key, p_company_id: companyId });
 }
 
-/** Crea la empresa y la invitación de su dueño, que se usa enseguida para registrar la cuenta. */
+/** Invita al administrador de una empresa que no tiene. La invitación anterior deja de servir. */
+export async function inviteCompanyAdmin(key: string, companyId: string, email: string): Promise<string> {
+    return callSuperAdmin('superadmin_invite_admin', { p_key: key, p_company_id: companyId, p_email: email });
+}
+
+/** Crea la empresa y la invitación de su dueño. */
 export async function createCompany(
     key: string,
     company: { name: string; plan: CompanyPlanOverview['plan']; adminEmail: string; cuit?: string }

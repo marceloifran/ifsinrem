@@ -1,8 +1,7 @@
 import { useState, useEffect } from "react";
-import { createClient } from "@supabase/supabase-js";
-import { Eye, EyeOff, Plus, Snowflake, Trash2 } from "lucide-react";
+import { Mail, Plus, Snowflake, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { Bar, EmptyState, Field, IconButton, LoadingRows, PageHeader, Rise, useTx } from "@/components/app/kit";
+import { Bar, EmptyState, Field, IconButton, LoadingRows, PageHeader, Rise, Status, useTx } from "@/components/app/kit";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,19 +29,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { InvitationResult, type CreatedInvitation } from "@/components/InvitationResult";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   getAllCompaniesOverview,
   updateCompanyPlanAndLimits,
   updateCompanyStatus,
   createCompany,
+  inviteCompanyAdmin,
+  sendInvitationEmail,
   deleteCompany,
   getPlanMaxUsers,
   type CompanyPlanOverview,
 } from "@/services/userService";
-
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || "https://rrxdlswuqwhoeojcksvs.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || "";
 
 export function SuperAdminPlanManager({ accessKey }: { accessKey: string }) {
   const tx = useTx();
@@ -57,16 +56,18 @@ export function SuperAdminPlanManager({ accessKey }: { accessKey: string }) {
   // Editable local state per company
   const [plans, setPlans] = useState<Record<string, 'starter' | 'professional' | 'enterprise'>>({});
 
-  // New Company & Admin Registration state
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [newCompanyName, setNewCompanyName] = useState("");
   const [newCompanyCuit, setNewCompanyCuit] = useState("");
   const [newCompanyPlan, setNewCompanyPlan] = useState<'starter' | 'professional' | 'enterprise'>('starter');
-  const [newAdminName, setNewAdminName] = useState("");
   const [newAdminEmail, setNewAdminEmail] = useState("");
-  const [newAdminPassword, setNewAdminPassword] = useState("");
-  const [showAdminPassword, setShowAdminPassword] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
+  const [created, setCreated] = useState<CreatedInvitation | null>(null);
+
+  const [companyToInvite, setCompanyToInvite] = useState<CompanyPlanOverview | null>(null);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [isInviting, setIsInviting] = useState(false);
+  const [reinvited, setReinvited] = useState<CreatedInvitation | null>(null);
 
   useEffect(() => {
     loadCompanies();
@@ -146,75 +147,63 @@ export function SuperAdminPlanManager({ accessKey }: { accessKey: string }) {
     }
   };
 
+  const closeCreateDialog = () => {
+    setCreateDialogOpen(false);
+    setCreated(null);
+    setNewCompanyName("");
+    setNewCompanyCuit("");
+    setNewCompanyPlan("starter");
+    setNewAdminEmail("");
+  };
+
   const handleCreateCompanySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newCompanyName.trim()) {
-      toast.error("Por favor ingresá el nombre de la empresa");
-      return;
-    }
-    if (!newAdminEmail.trim() || !newAdminPassword.trim()) {
-      toast.error("Por favor ingresá el email y clave para la cuenta Administradora");
-      return;
-    }
-    if (newAdminPassword.trim().length < 6) {
-      toast.error("La contraseña debe tener al menos 6 caracteres");
-      return;
-    }
-
     setIsCreating(true);
     try {
-      // Create isolated Supabase auth client so SuperAdmin session is untouched
-      const tempClient = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-        auth: {
-          persistSession: false,
-          autoRefreshToken: false,
-          detectSessionInUrl: false
-        }
-      });
-
-      const adminEmail = newAdminEmail.trim().toLowerCase();
-      const created = await createCompany(accessKey, {
+      const email = newAdminEmail.trim().toLowerCase();
+      const { invite_token } = await createCompany(accessKey, {
         name: newCompanyName.trim(),
         cuit: newCompanyCuit.trim(),
         plan: newCompanyPlan,
-        adminEmail,
+        adminEmail: email,
       });
-
-      const { data: authData, error: authError } = await tempClient.auth.signUp({
-        email: adminEmail,
-        password: newAdminPassword.trim(),
-        options: {
-          data: {
-            name: newAdminName.trim() || newCompanyName.trim() + " Admin",
-            invite_token: created.invite_token,
-          }
-        }
-      });
-
-      if (authError || !authData.user) {
-        // Sin su administrador la empresa no sirve: se borra para poder reintentar
-        await deleteCompany(accessKey, created.company_id);
-        throw authError ?? new Error("No se pudo crear la cuenta del administrador.");
-      }
-
-      toast.success(`Empresa "${newCompanyName}" y cuenta de Administrador (${newAdminEmail}) creadas exitosamente.`);
-
-      setCreateDialogOpen(false);
-      setNewCompanyName("");
-      setNewCompanyCuit("");
-      setNewCompanyPlan("starter");
-      setNewAdminName("");
-      setNewAdminEmail("");
-      setNewAdminPassword("");
+      setCreated({ email, token: invite_token, emailError: await sendInvitationEmail(invite_token) });
       await loadCompanies();
     } catch (err: any) {
-      console.error("Error creating company with admin:", err);
-      toast.error(err.message || "Error al registrar la empresa y cuenta de administrador");
+      console.error("Error creating company:", err);
+      toast.error(err.message || "Error al crear la empresa");
     } finally {
       setIsCreating(false);
     }
   };
 
+  const openInviteDialog = (company: CompanyPlanOverview) => {
+    setInviteEmail(company.pending_admin?.email ?? "");
+    setCompanyToInvite(company);
+  };
+
+  const closeInviteDialog = () => {
+    setCompanyToInvite(null);
+    setReinvited(null);
+  };
+
+  const handleInviteAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsInviting(true);
+    try {
+      const email = inviteEmail.trim().toLowerCase();
+      const pending = companyToInvite!.pending_admin;
+      // Mismo correo: se reenvía el enlace que ya tiene, sin anularlo
+      const token = pending?.email.toLowerCase() === email ? pending.token : await inviteCompanyAdmin(accessKey, companyToInvite!.id, email);
+      setReinvited({ email, token, emailError: await sendInvitationEmail(token) });
+      await loadCompanies();
+    } catch (err: any) {
+      console.error("Error inviting company admin:", err);
+      toast.error(err.message || "Error al crear la invitación");
+    } finally {
+      setIsInviting(false);
+    }
+  };
 
   const planName = { starter: "Starter", professional: "Professional", enterprise: "Enterprise" };
   const planOptions = (Object.keys(planName) as (keyof typeof planName)[]).map((plan) => {
@@ -261,6 +250,19 @@ export function SuperAdminPlanManager({ accessKey }: { accessKey: string }) {
                         <Snowflake className="h-3.5 w-3.5" aria-hidden="true" />
                         {tx("Congelada", "Frozen")}
                       </span>
+                    )}
+                    {company.has_admin === false && (
+                      <div className="mt-1 flex flex-col items-start gap-2">
+                        <Status kind="wait" className="whitespace-normal break-words">
+                          {company.pending_admin
+                            ? tx(`Falta que ${company.pending_admin.email} cree su cuenta`, `Waiting for ${company.pending_admin.email} to sign up`)
+                            : tx("Sin administrador", "No administrator")}
+                        </Status>
+                        <Button type="button" size="sm" variant="outline" onClick={() => openInviteDialog(company)}>
+                          <Mail aria-hidden="true" />
+                          {company.pending_admin ? tx("Reenviar o corregir", "Resend or correct") : tx("Invitar administrador", "Invite administrator")}
+                        </Button>
+                      </div>
                     )}
                   </div>
                   <div className="flex max-w-[220px] flex-col gap-2 text-[15px]">
@@ -314,12 +316,41 @@ export function SuperAdminPlanManager({ accessKey }: { accessKey: string }) {
         </AlertDialogContent>
       </AlertDialog>
 
-      <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
+      <Dialog open={!!companyToInvite} onOpenChange={(open) => !open && closeInviteDialog()}>
+        <DialogContent className="max-w-[580px]">
+          {reinvited ? (
+            <InvitationResult invitation={reinvited} onClose={closeInviteDialog} />
+          ) : (
+          <form onSubmit={handleInviteAdmin} className="flex flex-col gap-6">
+            <DialogHeader>
+              <DialogTitle className="break-words">{tx(`Administrador de ${companyToInvite?.name}`, `Administrator of ${companyToInvite?.name}`)}</DialogTitle>
+              <DialogDescription>
+                {companyToInvite?.pending_admin
+                  ? tx("Con el mismo correo se reenvía la invitación. Si lo cambiás, el enlace anterior deja de servir.", "The same email resends the invitation. If you change it, the previous link stops working.")
+                  : tx("Le mandamos un correo para que cree su cuenta.", "We email them a link to create their account.")}
+              </DialogDescription>
+            </DialogHeader>
+            <Field label="Email" htmlFor="i-email">
+              <Input id="i-email" type="email" required autoComplete="off" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} />
+            </Field>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={closeInviteDialog}>{tx("Cancelar", "Cancel")}</Button>
+              <Button type="submit" disabled={isInviting}>{isInviting ? tx("Enviando...", "Sending...") : tx("Enviar invitación", "Send invitation")}</Button>
+            </DialogFooter>
+          </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={createDialogOpen} onOpenChange={(open) => (open ? setCreateDialogOpen(true) : closeCreateDialog())}>
         <DialogContent className="max-w-[660px]">
+          {created ? (
+            <InvitationResult invitation={created} onClose={closeCreateDialog} />
+          ) : (
           <form onSubmit={handleCreateCompanySubmit} className="flex flex-col gap-6">
             <DialogHeader>
               <DialogTitle>{tx("Nueva empresa", "New company")}</DialogTitle>
-              <DialogDescription>{tx("Crea la cuenta y su primer administrador.", "Creates the account and its first administrator.")}</DialogDescription>
+              <DialogDescription>{tx("El administrador recibe un correo, elige su contraseña y después invita a su equipo.", "The administrator gets an email, chooses a password and then invites the team.")}</DialogDescription>
             </DialogHeader>
             <div className="grid gap-5 sm:grid-cols-2">
               <Field className="sm:col-span-2" label={tx("Razón social", "Company name")} htmlFor="c-name">
@@ -334,38 +365,16 @@ export function SuperAdminPlanManager({ accessKey }: { accessKey: string }) {
                   <SelectContent>{planOptions}</SelectContent>
                 </Select>
               </Field>
-              <Field className="sm:col-span-2" label={tx("Nombre del administrador", "Administrator name")} htmlFor="c-admin-name">
-                <Input id="c-admin-name" placeholder={tx("Ej: Juan Pérez", "e.g. John Doe")} value={newAdminName} onChange={(e) => setNewAdminName(e.target.value)} />
-              </Field>
-              <Field label={tx("Email del administrador", "Administrator email")} htmlFor="c-email">
+              <Field className="sm:col-span-2" label={tx("Email del administrador", "Administrator email")} htmlFor="c-email">
                 <Input id="c-email" type="email" required autoComplete="off" placeholder={tx("admin@empresa.com", "admin@company.com")} value={newAdminEmail} onChange={(e) => setNewAdminEmail(e.target.value)} />
-              </Field>
-              <Field label={tx("Contraseña inicial", "Initial password")} htmlFor="c-password">
-                <div className="relative">
-                  <Input
-                    id="c-password"
-                    type={showAdminPassword ? "text" : "password"}
-                    required
-                    autoComplete="new-password"
-                    placeholder={tx("Mínimo 6 caracteres", "At least 6 characters")}
-                    value={newAdminPassword}
-                    onChange={(e) => setNewAdminPassword(e.target.value)}
-                    className="pr-12"
-                  />
-                  <IconButton
-                    className="absolute right-0.5 top-1/2 -translate-y-1/2"
-                    label={showAdminPassword ? tx("Ocultar contraseña", "Hide password") : tx("Mostrar contraseña", "Show password")}
-                    icon={showAdminPassword ? EyeOff : Eye}
-                    onClick={() => setShowAdminPassword(!showAdminPassword)}
-                  />
-                </div>
               </Field>
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setCreateDialogOpen(false)}>{tx("Cancelar", "Cancel")}</Button>
-              <Button type="submit" disabled={isCreating}>{isCreating ? tx("Creando...", "Creating...") : tx("Crear empresa", "Create company")}</Button>
+              <Button type="button" variant="outline" onClick={closeCreateDialog}>{tx("Cancelar", "Cancel")}</Button>
+              <Button type="submit" disabled={isCreating}>{isCreating ? tx("Creando...", "Creating...") : tx("Crear e invitar", "Create and invite")}</Button>
             </DialogFooter>
           </form>
+          )}
         </DialogContent>
       </Dialog>
     </>
