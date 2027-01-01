@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, QrCode, Truck } from "lucide-react";
 import { toast } from "sonner";
+import { AskBar } from "@/components/ask/AskBar";
 import AppLayout from "@/components/AppLayout";
 import {
   Bar,
@@ -367,6 +368,12 @@ export default function Dashboard() {
         />
 
         <>
+          {!isNew && (
+            <AskBar
+              onAsk={(pregunta) => navigate("/preguntar", { state: { pregunta } })}
+              placeholder={eppItems[0] ? tx(`Preguntá, por ejemplo, quién no recibió ${eppItems[0].name}`, `Ask, for example, who has not received ${eppItems[0].name}`) : tx("Preguntá lo que necesites", "Ask anything")}
+            />
+          )}
           {!isNew && (
             <Rise delay={0.08} className="lg:mt-12">
               <section className="grid items-center gap-5 rounded-[28px] bg-landing-stage p-4 sm:p-7 lg:grid-cols-3 lg:gap-7 lg:p-9">
