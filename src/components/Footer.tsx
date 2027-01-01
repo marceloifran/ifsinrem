@@ -1,4 +1,4 @@
-import { Linkedin, Mail, Instagram, Phone, MapPin, ExternalLink } from 'lucide-react';
+import { Linkedin, Mail, Phone, MapPin, ExternalLink } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -113,7 +113,6 @@ const Footer = () => {
           <div className="md:col-span-3 flex md:justify-end items-start">
             <div className="flex items-center gap-5 pt-2 md:pt-0">
               {[
-                { icon: Instagram, href: 'https://www.instagram.com/ifsinrem/', label: 'Instagram' },
                 { icon: Linkedin, href: 'https://www.linkedin.com/company/ifsint/', label: 'LinkedIn' },
                 { icon: Mail, href: 'mailto:contacto@ifsinrem.site', label: 'Email' },
               ].map((s) => (
