@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Copy, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Field, useTx } from "@/components/app/kit";
+import { InvitationResult, type CreatedInvitation } from "@/components/InvitationResult";
 import { RoleChoice } from "@/components/RoleChoice";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,8 +14,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { inviteUser, type AppRole } from "@/services/userService";
-import { copyInvitation } from "@/lib/copyInvitation";
+import { inviteUser, sendInvitationEmail, type AppRole } from "@/services/userService";
 
 interface InviteUserDialogProps {
     onUserInvited: () => void;
@@ -24,13 +24,13 @@ const InviteUserDialog = ({ onUserInvited }: InviteUserDialogProps) => {
     const tx = useTx();
     const [isOpen, setIsOpen] = useState(false);
     const [email, setEmail] = useState("");
-    const [link, setLink] = useState("");
+    const [created, setCreated] = useState<CreatedInvitation | null>(null);
     const [role, setRole] = useState<AppRole | "operativo">("operativo");
     const [isSending, setIsSending] = useState(false);
 
     const resetForm = () => {
         setEmail("");
-        setLink("");
+        setCreated(null);
         setRole("operativo" as AppRole);
     };
 
@@ -43,14 +43,16 @@ const InviteUserDialog = ({ onUserInvited }: InviteUserDialogProps) => {
         }
 
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(email)) {
+        if (!emailRegex.test(email.trim())) {
             toast.error("Por favor ingresa un email válido");
             return;
         }
 
         setIsSending(true);
         try {
-            setLink(await inviteUser(email.trim().toLowerCase(), role as AppRole));
+            const invited = email.trim().toLowerCase();
+            const token = await inviteUser(invited, role as AppRole);
+            setCreated({ email: invited, token, emailError: await sendInvitationEmail(token) });
             onUserInvited();
         } catch (error: any) {
             console.error("Error inviting user:", error);
@@ -69,29 +71,14 @@ const InviteUserDialog = ({ onUserInvited }: InviteUserDialogProps) => {
 
       <Dialog open={isOpen} onOpenChange={(open) => { setIsOpen(open); if (!open) resetForm(); }}>
         <DialogContent className="max-w-[580px]">
-          {link ? (
-            <div className="flex flex-col gap-6">
-              <DialogHeader>
-                <DialogTitle>{tx("Pasale este enlace", "Share this link")}</DialogTitle>
-                <DialogDescription className="break-words">
-                  {tx(
-                    `${email} crea su cuenta desde acá. No le mandamos ningún correo: enviáselo vos. Sirve una sola vez.`,
-                    `${email} creates their account from here. We do not send any email: share it yourself. It works once.`,
-                  )}
-                </DialogDescription>
-              </DialogHeader>
-              <Input readOnly aria-label={tx("Enlace de la invitación", "Invitation link")} value={link} onFocus={(e) => e.currentTarget.select()} />
-              <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => { setIsOpen(false); resetForm(); }}>{tx("Listo", "Done")}</Button>
-                <Button type="button" onClick={() => copyInvitation(link)}><Copy aria-hidden="true" />{tx("Copiar enlace", "Copy link")}</Button>
-              </DialogFooter>
-            </div>
+          {created ? (
+            <InvitationResult invitation={created} onClose={() => { setIsOpen(false); resetForm(); }} />
           ) : (
           <form onSubmit={handleInvite} className="flex flex-col gap-6">
             <DialogHeader>
               <DialogTitle>{tx("Invitar usuario", "Invite user")}</DialogTitle>
               <DialogDescription>
-                {tx("Te damos un enlace para que cree su cuenta con ese email.", "You get a link so they can create their account with that email.")}
+                {tx("Le mandamos un correo para que cree su cuenta.", "We email them a link to create their account.")}
               </DialogDescription>
             </DialogHeader>
             <Field label="Email" htmlFor="invite-email">
@@ -100,7 +87,7 @@ const InviteUserDialog = ({ onUserInvited }: InviteUserDialogProps) => {
             <RoleChoice value={role as AppRole} onChange={setRole} label={tx("Rol", "Role")} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => { setIsOpen(false); resetForm(); }} disabled={isSending}>{tx("Cancelar", "Cancel")}</Button>
-              <Button type="submit" disabled={isSending}>{isSending ? tx("Creando...", "Creating...") : tx("Crear invitación", "Create invitation")}</Button>
+              <Button type="submit" disabled={isSending}>{isSending ? tx("Enviando...", "Sending...") : tx("Enviar invitación", "Send invitation")}</Button>
             </DialogFooter>
           </form>
           )}

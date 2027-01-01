@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, Copy, Minus, SlidersHorizontal } from "lucide-react";
+import { Check, Copy, Mail, Minus, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState, LoadingRows, Page, PageHeader, Rise, SearchField, SectionTitle, Stage, TwoLines, useRoleLabel, useTx } from "@/components/app/kit";
 import AppLayout from "@/components/AppLayout";
@@ -31,7 +31,7 @@ import { usePermissionLabel } from "@/hooks/usePermissionLabel";
 import { useUsers, usePendingInvitations, useInvalidateUserCache } from "@/hooks/useUsersData";
 import { checkRolePermission, getCompanyPermissions, PERMISSION_DEFINITIONS } from "@/services/permissionService";
 import { copyInvitation } from "@/lib/copyInvitation";
-import { deleteInvitation, invitationLink, type PendingInvitation } from "@/services/userService";
+import { deleteInvitation, invitationLink, sendInvitationEmail, type PendingInvitation } from "@/services/userService";
 
 const UserManagement = () => {
     const navigate = useNavigate();
@@ -77,6 +77,16 @@ const UserManagement = () => {
 
     const [invToCancel, setInvToCancel] = useState<PendingInvitation | null>(null);
 
+    const [resending, setResending] = useState<string | null>(null);
+
+    const handleResend = async (inv: PendingInvitation) => {
+        setResending(inv.token);
+        const emailError = await sendInvitationEmail(inv.token);
+        setResending(null);
+        if (emailError) toast.error(emailError);
+        else toast.success(`Le mandamos el correo a ${inv.email}.`);
+    };
+
     const handleConfirmCancelInv = async () => {
         if (!invToCancel) return;
         try {
@@ -104,7 +114,7 @@ const UserManagement = () => {
     [profile?.company_id, permissionsVersion],
   );
 
-  if (!authLoading && (!user || !isAdmin)) return null;
+  if (!authLoading && (!user || !canAccessUsers)) return null;
 
   const roleColumns = [
     { key: "owner", label: roleLabel("owner") },
@@ -127,10 +137,12 @@ const UserManagement = () => {
           description={tx("Quién entra al sistema y qué puede hacer cada rol.", "Who gets into the system and what each role can do.")}
           actions={
             <>
-              <Button variant="outline" onClick={() => setIsPermissionsOpen(true)}>
-                <SlidersHorizontal aria-hidden="true" />
-                {tx("Editar permisos", "Edit permissions")}
-              </Button>
+              {isAdmin && (
+                <Button variant="outline" onClick={() => setIsPermissionsOpen(true)}>
+                  <SlidersHorizontal aria-hidden="true" />
+                  {tx("Editar permisos", "Edit permissions")}
+                </Button>
+              )}
               <InviteUserDialog onUserInvited={invalidateUserCache} />
             </>
           }
@@ -167,7 +179,8 @@ const UserManagement = () => {
                 <li key={inv.token} className="flex flex-wrap items-center justify-between gap-4 border-b border-landing-line py-3">
                   <TwoLines className="break-words" title={inv.email} sub={roleLabel(inv.role)} />
                   <div className="flex flex-wrap gap-2">
-                    <Button size="sm" onClick={() => copyInvitation(invitationLink(inv.token))}><Copy aria-hidden="true" />{tx("Copiar enlace", "Copy link")}</Button>
+                    <Button size="sm" disabled={resending === inv.token} onClick={() => handleResend(inv)}><Mail aria-hidden="true" />{resending === inv.token ? tx("Enviando...", "Sending...") : tx("Reenviar correo", "Resend email")}</Button>
+                    <Button size="sm" variant="outline" onClick={() => copyInvitation(invitationLink(inv.token))}><Copy aria-hidden="true" />{tx("Copiar enlace", "Copy link")}</Button>
                     <Button size="sm" variant="outline" onClick={() => setInvToCancel(inv)}>{tx("Cancelar invitación", "Cancel invitation")}</Button>
                   </div>
                 </li>
