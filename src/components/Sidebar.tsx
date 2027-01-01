@@ -6,7 +6,7 @@ import {
   Building2,
   LayoutDashboard,
   LogOut,
-  Mic,
+  MessageSquareText,
   PanelLeftClose,
   PanelLeftOpen,
   QrCode,
@@ -44,6 +44,7 @@ function useNavigation() {
       title: tx("Operaciones", "Operations"),
       items: [
         ...when(can("view_dashboard"), { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard }),
+        ...when(Boolean(profile?.company_id), { path: "/preguntar", label: tx("Preguntar", "Ask"), icon: MessageSquareText }),
         ...when(can("view_locations"), { path: "/ubicaciones", label: tx("Ubicaciones", "Locations"), icon: Building2 }),
         ...when(can("view_inventario"), { path: "/inventario", label: tx("Inventario", "Inventory"), icon: Boxes }),
         ...when(can("view_transfers"), { path: "/transferencias", label: tx("Transferencias", "Transfers"), icon: Truck }),
@@ -97,10 +98,9 @@ function CollapsedTip({ show, label, children }: { show: boolean; label: string;
   );
 }
 
-export function Sidebar({ collapsed, onToggleCollapsed, onOpenAssistant }: {
+export function Sidebar({ collapsed, onToggleCollapsed }: {
   collapsed: boolean;
   onToggleCollapsed: () => void;
-  onOpenAssistant?: () => void;
 }) {
   const { pathname } = useLocation();
   const groups = useNavigation();
@@ -108,7 +108,6 @@ export function Sidebar({ collapsed, onToggleCollapsed, onOpenAssistant }: {
   const tx = useTx();
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
   const toggleLabel = collapsed ? tx("Agrandar el menú", "Expand menu") : tx("Achicar el menú", "Collapse menu");
-  const assistantLabel = tx("Asistente por voz", "Voice assistant");
   const logoutLabel = tx("Cerrar sesión", "Sign out");
 
   return (
@@ -156,14 +155,6 @@ export function Sidebar({ collapsed, onToggleCollapsed, onOpenAssistant }: {
       </nav>
 
       <div className={cn("flex flex-col gap-3.5", collapsed && "items-center")}>
-        {onOpenAssistant && (
-          <CollapsedTip show={collapsed} label={assistantLabel}>
-            <Button variant="outline" size={collapsed ? "icon" : "default"} aria-label={collapsed ? assistantLabel : undefined} onClick={onOpenAssistant} className={collapsed ? "h-11 w-11" : "w-full"}>
-              <Mic aria-hidden="true" />
-              {!collapsed && assistantLabel}
-            </Button>
-          </CollapsedTip>
-        )}
         {!collapsed && (
           <Link to="/configuracion" className="flex min-w-0 flex-col gap-0.5 border-t border-landing-line px-3 pt-3.5 text-[15px]">
             <span className="truncate font-medium">{account.name}</span>
@@ -183,10 +174,9 @@ export function Sidebar({ collapsed, onToggleCollapsed, onOpenAssistant }: {
 }
 
 /** Menú del celular: ocupa toda la pantalla, con las secciones en grande. */
-export function MobileMenu({ open, onOpenChange, onOpenAssistant }: {
+export function MobileMenu({ open, onOpenChange }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onOpenAssistant?: () => void;
 }) {
   const { pathname } = useLocation();
   const groups = useNavigation();
@@ -230,12 +220,6 @@ export function MobileMenu({ open, onOpenChange, onOpenAssistant }: {
             ))}
           </nav>
           <div className="mt-auto flex flex-col gap-3.5 px-5 pb-6 pt-4">
-            {onOpenAssistant && (
-              <Button variant="outline" className="w-full" onClick={onOpenAssistant}>
-                <Mic aria-hidden="true" />
-                {tx("Asistente por voz", "Voice assistant")}
-              </Button>
-            )}
             <div className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 flex-col">
                 <span className="truncate font-medium">{account.name}</span>

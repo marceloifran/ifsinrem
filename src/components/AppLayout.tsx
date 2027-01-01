@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Boxes, LayoutDashboard, Menu, QrCode, Users } from "lucide-react";
 import { AppThemeToggle, Brand, useTx } from "@/components/app/kit";
@@ -7,8 +7,6 @@ import { checkRolePermission } from "@/services/permissionService";
 import { cn } from "@/lib/utils";
 import { MobileMenu, Sidebar } from "./Sidebar";
 
-const AIAssistant = lazy(() => import("@/components/ai/AIAssistantButton").then((m) => ({ default: m.AIAssistant })));
-
 const COLLAPSED_KEY = "ifsinrem_sidebar_collapsed";
 
 export function AppLayout({ children }: { children: ReactNode }) {
@@ -16,8 +14,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const { user, profile, isAdmin } = useAuth();
   const tx = useTx();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [assistantOpen, setAssistantOpen] = useState(false);
-  const [assistantLoaded, setAssistantLoaded] = useState(false);
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === "true");
 
   useEffect(() => setMenuOpen(false), [pathname]);
@@ -26,13 +22,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
     localStorage.setItem(COLLAPSED_KEY, String(!collapsed));
     setCollapsed(!collapsed);
   };
-
-  const openAssistant = () => {
-    setMenuOpen(false);
-    setAssistantLoaded(true);
-    setAssistantOpen(true);
-  };
-  const assistant = profile?.company_id ? openAssistant : undefined;
 
   const role = profile?.role || user?.user_metadata?.role || (isAdmin ? "admin" : "owner");
   const can = (permission: Parameters<typeof checkRolePermission>[1]) => checkRolePermission(role, permission, profile?.company_id);
@@ -45,7 +34,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-landing-paper text-landing-ink">
-      <Sidebar collapsed={collapsed} onToggleCollapsed={toggleCollapsed} onOpenAssistant={assistant} />
+      <Sidebar collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
 
       <div className={cn("flex min-h-screen min-w-0 flex-col transition-[padding] duration-300", collapsed ? "md:pl-[76px]" : "md:pl-[252px]")}>
         <header className="sticky top-0 z-30 flex items-center justify-between bg-landing-paper py-2 pl-4 pr-2 md:hidden">
@@ -99,13 +88,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </nav>
       )}
 
-      <MobileMenu open={menuOpen} onOpenChange={setMenuOpen} onOpenAssistant={assistant} />
-
-      {assistantLoaded && (
-        <Suspense fallback={null}>
-          <AIAssistant open={assistantOpen} onOpenChange={setAssistantOpen} />
-        </Suspense>
-      )}
+      <MobileMenu open={menuOpen} onOpenChange={setMenuOpen} />
     </div>
   );
 }

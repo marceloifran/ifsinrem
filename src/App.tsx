@@ -15,6 +15,7 @@ const lazyPage = (load: () => Promise<{ default: ComponentType }>) => Object.ass
 const Index = lazy(() => import("./pages/Index"));
 const Auth = lazy(() => import("./pages/Auth"));
 const Dashboard = lazyPage(() => import("./pages/Dashboard"));
+const Ask = lazyPage(() => import("./pages/Ask"));
 const UserSettings = lazyPage(() => import("./pages/UserSettings"));
 const Reports = lazyPage(() => import("./pages/Reports"));
 const Welcome = lazyPage(() => import("./pages/Welcome"));
@@ -72,6 +73,7 @@ const App = () => {
                 <Route path="/" element={<Index />} />
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/dashboard" element={<Private page={Dashboard} />} />
+                <Route path="/preguntar" element={<Private page={Ask} />} />
                 <Route path="/ubicaciones" element={<Private page={Locations} />} />
                 <Route path="/inventario" element={<Private page={EPPInventory} />} />
                 <Route path="/transferencias" element={<Private page={Transfers} />} />
