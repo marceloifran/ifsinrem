@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useReducedMotion } from "framer-motion";
 import { Check, Eye, EyeOff, Mail } from "lucide-react";
 import { toast } from "sonner";
+import { setWelcome } from "@/components/app/entry";
 import { AppThemeToggle, Blocks, Brand, Field, IconButton, InkCard, InkRow, Rise, Status, useDocumentTitle, useTx } from "@/components/app/kit";
 import { Signature } from "@/components/landing/shared";
 import LanguageSelector from "@/components/LanguageSelector";
@@ -138,8 +139,10 @@ const Auth = () => {
 
     try {
       if (viewMode === 'login') {
+        setWelcome("back");
         const { error } = await signIn(email, password);
         if (error) {
+          setWelcome(null);
           if (error.message.includes('Invalid login credentials')) {
             toast.error(t('auth.toastInvalidCreds'));
           } else {
@@ -147,10 +150,11 @@ const Auth = () => {
           }
           return;
         }
-        toast.success(t('auth.toastWelcomeBack'));
         navigate(destination);
       } else {
+        setWelcome("new");
         const { data, error } = await signUp(email, password, name, inviteToken!);
+        if (!data?.session) setWelcome(null);
         if (error) {
           console.error("Signup error returned:", error);
           if (error.message.includes('already registered')) {
@@ -174,10 +178,10 @@ const Auth = () => {
           setViewMode('login');
           return;
         }
-        toast.success(t('auth.toastAccountCreated'));
         navigate(destination);
       }
     } catch (err: any) {
+      setWelcome(null);
       console.error("Signup exception caught:", err);
       toast.error(`Error: ${err?.message || err}`);
     } finally {
