@@ -424,30 +424,30 @@ body,
   }
 }
 
-/* Custom Scrollbars — green tones */
-html {
-  scrollbar-color: #2e8f68 #04100b;
-  scrollbar-width: thin;
-}
+/* Barras de desplazamiento: finas, neutras y sin flechas, en claro y oscuro */
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
-::-webkit-scrollbar-track {
-  background: #04100b;
-  border-radius: 9999px;
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
 }
-.dark ::-webkit-scrollbar-track {
-  background: rgba(4, 16, 11, 0.6);
+::-webkit-scrollbar-button {
+  display: none;
 }
 ::-webkit-scrollbar-thumb {
-  background: #2e8f68;
+  background: rgb(var(--landing-edge)) content-box;
+  border: 3px solid transparent;
   border-radius: 9999px;
-  border: 2px solid #04100b;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #7cc7a1;
+  background-color: rgb(var(--landing-fog));
 }
-::-webkit-scrollbar-corner {
-  background: #04100b;
+/* Firefox no usa las reglas de arriba; en Chrome, scrollbar-color las anularía */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-color: rgb(var(--landing-edge)) transparent;
+    scrollbar-width: thin;
+  }
 }
