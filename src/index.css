@@ -424,6 +424,23 @@ body,
   }
 }
 
+/* Firma de la espera: se traza, queda un momento y vuelve a empezar */
+@keyframes signing {
+  0% { stroke-dashoffset: 1; opacity: 1; }
+  58%, 80% { stroke-dashoffset: 0; opacity: 1; }
+  94% { stroke-dashoffset: 0; opacity: 0; }
+  100% { stroke-dashoffset: 1; opacity: 0; }
+}
+.signing-stroke {
+  stroke-dasharray: 1;
+  animation: signing 2.6s cubic-bezier(0.45, 0, 0.3, 1) 200ms infinite backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .signing-stroke {
+    animation: none;
+  }
+}
+
 /* Barras de desplazamiento: finas, neutras y sin flechas, en claro y oscuro */
 ::-webkit-scrollbar {
   width: 10px;
