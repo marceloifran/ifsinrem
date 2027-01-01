@@ -1,8 +1,9 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Eye, EyeOff, FileDown, FileSpreadsheet, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { Loading, preloadImage } from "@/components/app/Loading";
 import { AffidavitModal } from "@/components/AffidavitModal";
 import {
   Blocks,
@@ -10,7 +11,6 @@ import {
   Field,
   IconButton,
   InkCard,
-  LoadingRows,
   Page,
   PageHeader,
   Rise,
@@ -116,10 +116,10 @@ export default function Employees() {
   // React Query queries
   const { data: employees = [], isLoading: loadingEmployees } = useEmployees(companyId);
   const { data: eppItems = [], isLoading: loadingItems } = useEPPItems(companyId);
-  const { data: deliveries = [] } = useEPPDeliveries(companyId);
+  const { data: deliveries = [], isLoading: loadingDeliveries } = useEPPDeliveries(companyId);
   const queryClient = useQueryClient();
 
-  const loading = authLoading || !companyId || loadingEmployees || loadingItems;
+  const loading = authLoading || loadingEmployees || loadingItems || loadingDeliveries;
   const [searchQuery, setSearchQuery] = useState("");
 
   // Dialog states
@@ -441,6 +441,7 @@ export default function Employees() {
         .eq('id', emp.company_id)
         .single();
 
+      await preloadImage((companyData as { logo_url?: string } | null)?.logo_url);
       setPreviewCompany(companyData || {
         name: profile?.company_name || "",
         cuit: profile?.company_cuit || null,
@@ -552,6 +553,13 @@ export default function Employees() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isWide, loading, showDetailDialog, employees]);
 
+  // La primera ficha llega junto con la lista. Después, cada ficha se muestra recién con su historial.
+  const firstFileShown = useRef(false);
+  const waitingFirstFile = !firstFileShown.current && isWide && employees.length > 0 && (!selected || employeeDeliveriesQuery.isLoading);
+  useEffect(() => {
+    if (!loading && !waitingFirstFile) firstFileShown.current = true;
+  }, [loading, waitingFirstFile]);
+
   const signaturesText = (counts?: { total: number; pending: number }) => {
     if (!counts?.total) return tx("Sin entregas todavía", "No deliveries yet");
     const total = counts.total === 1 ? tx("1 entrega", "1 delivery") : tx(`${counts.total} entregas`, `${counts.total} deliveries`);
@@ -578,7 +586,7 @@ export default function Employees() {
   const lastSigned = activeEmployeeDeliveries.find((delivery) => delivery.status === "firmado");
   const quickItem = eppItems.find((item) => item.id === quickEppId);
 
-  const detail = selected && (
+  const detail = selected && employeeDeliveriesQuery.isLoading ? <Loading className="min-h-[420px]" /> : selected && (
     <div className="flex flex-col gap-5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1.5">
@@ -650,9 +658,7 @@ export default function Employees() {
           <h3 className="font-semibold">{tx("Historial", "History")}</h3>
           <span className="text-sm text-landing-muted">{signaturesText(pendingByEmployee[selected.id])}</span>
         </div>
-        {employeeDeliveriesQuery.isLoading ? (
-          <LoadingRows rows={3} />
-        ) : employeeDeliveriesQuery.isError ? (
+        {employeeDeliveriesQuery.isError ? (
           <div className="flex flex-col items-start gap-3 border-t border-landing-line py-5">
             <Status kind="warn">{tx("No pudimos cargar el historial", "We could not load the history")}</Status>
             <Button size="sm" variant="outline" onClick={() => employeeDeliveriesQuery.refetch()}>{tx("Reintentar", "Try again")}</Button>
@@ -789,7 +795,7 @@ export default function Employees() {
 
   return (
     <AppLayout>
-      <Page>
+      <Page loading={loading || waitingFirstFile}>
         <PageHeader
           title={tx("Operarios", "Workers")}
           description={tx("A quién le entregaste, qué recibió y qué falta firmar.", "Who received PPE, what they got and what is still unsigned.")}
@@ -809,9 +815,7 @@ export default function Employees() {
           }
         />
 
-        {loading ? (
-          <LoadingRows rows={6} />
-        ) : employees.length === 0 ? (
+        {employees.length === 0 ? (
           <Rise delay={0.08} className="flex flex-col gap-6">
             <div className="w-[220px]"><Blocks total={24} on={0} /></div>
             <EmptyState
@@ -910,96 +914,102 @@ export default function Employees() {
 
       <Dialog open={showPreviewDialog} onOpenChange={handlePreviewDialogChange}>
         <DialogContent className="max-w-[980px]">
-          <DialogHeader>
-            <DialogTitle>{tx(`Planilla 299 de ${previewEmployee?.name || ""}`, `Form 299 for ${previewEmployee?.name || ""}`)}</DialogTitle>
-            <DialogDescription>
-              {previewLoading
-                ? tx("Preparando la planilla.", "Preparing the form.")
-                : previewDeliveries.length === 1
-                  ? tx("1 entrega firmada.", "1 signed delivery.")
-                  : tx(`${previewDeliveries.length} entregas firmadas.`, `${previewDeliveries.length} signed deliveries.`)}
-            </DialogDescription>
-          </DialogHeader>
           {previewLoading || !previewEmployee ? (
-            <LoadingRows rows={4} />
-          ) : previewDeliveries.length === 0 ? (
-            <EmptyState
-              className="py-6"
-              title={tx("Todavía no hay entregas firmadas", "No signed deliveries yet")}
-              description={tx("La planilla se arma con las entregas que el trabajador ya firmó.", "The form is built from the deliveries the worker has already signed.")}
-            />
+            <>
+              <DialogTitle className="sr-only">{tx("Planilla 299", "Form 299")}</DialogTitle>
+              <DialogDescription className="sr-only">{tx("Preparando la planilla.", "Preparing the form.")}</DialogDescription>
+              <Loading />
+            </>
           ) : (
-            <div className="overflow-x-auto rounded-md ring-1 ring-inset ring-landing-line">
-              <div className="min-w-[760px] bg-white p-8 text-[13px] text-[#101312]">
-                <div className="flex border border-[#101312]">
-                  <p className="flex-1 p-3.5 text-[15px] font-semibold leading-snug">
-                    Constancia de entrega de ropa de trabajo y elementos de protección personal
-                    <span className="block text-[13px] font-normal">Resolución SRT 299/2011</span>
-                  </p>
-                  <div className="flex w-[170px] items-center justify-center border-l border-[#101312] p-2 text-center font-semibold">
-                    {previewCompany?.logo_url ? (
-                      <img src={previewCompany.logo_url} alt="" className="h-12 w-full object-contain" />
-                    ) : (
-                      previewCompany?.name || profile?.company_name
-                    )}
+            <>
+              <DialogHeader>
+                <DialogTitle>{tx(`Planilla 299 de ${previewEmployee?.name || ""}`, `Form 299 for ${previewEmployee?.name || ""}`)}</DialogTitle>
+                <DialogDescription>
+                  {previewDeliveries.length === 1
+                      ? tx("1 entrega firmada.", "1 signed delivery.")
+                      : tx(`${previewDeliveries.length} entregas firmadas.`, `${previewDeliveries.length} signed deliveries.`)}
+                </DialogDescription>
+              </DialogHeader>
+              {previewDeliveries.length === 0 ? (
+                <EmptyState
+                  className="py-6"
+                  title={tx("Todavía no hay entregas firmadas", "No signed deliveries yet")}
+                  description={tx("La planilla se arma con las entregas que el trabajador ya firmó.", "The form is built from the deliveries the worker has already signed.")}
+                />
+              ) : (
+                <div className="overflow-x-auto rounded-md ring-1 ring-inset ring-landing-line">
+                  <div className="min-w-[760px] bg-white p-8 text-[13px] text-[#101312]">
+                    <div className="flex border border-[#101312]">
+                      <p className="flex-1 p-3.5 text-[15px] font-semibold leading-snug">
+                        Constancia de entrega de ropa de trabajo y elementos de protección personal
+                        <span className="block text-[13px] font-normal">Resolución SRT 299/2011</span>
+                      </p>
+                      <div className="flex w-[170px] items-center justify-center border-l border-[#101312] p-2 text-center font-semibold">
+                        {previewCompany?.logo_url ? (
+                          <img src={previewCompany.logo_url} alt="" className="h-12 w-full object-contain" />
+                        ) : (
+                          previewCompany?.name || profile?.company_name
+                        )}
+                      </div>
+                    </div>
+                    <dl className="grid grid-cols-2 border-l border-[#101312]">
+                      {previewData.map(([label, value]) => (
+                        <div key={label} className="border-b border-r border-[#101312] px-2.5 py-2">
+                          <dt className="inline text-[#4B524F]">{label}: </dt>
+                          <dd className="inline">{value || "-"}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <table className="mt-4 w-full border-collapse">
+                      <thead>
+                        <tr>
+                          {["N°", "Elemento", "Modelo", "Marca", "Certificado", "Cant.", "Fecha", "Firma"].map((column) => (
+                            <th key={column} scope="col" className={cn(paperCell, "text-left font-semibold")}>{column}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {previewDeliveries.map((del, index) => (
+                          <tr key={del.id}>
+                            <td className={cn(paperCell, "text-center")}>{index + 1}</td>
+                            <td className={paperCell}>{del.epp_item?.name || "-"}{del.worker_observations && <span className="block text-[#4B524F]">Observación del trabajador: {del.worker_observations}</span>}</td>
+                            <td className={paperCell}>{del.epp_item?.type_model || "-"}</td>
+                            <td className={paperCell}>{del.epp_item?.brand || "-"}</td>
+                            <td className={cn(paperCell, "text-center")}>{del.epp_item?.certified || "-"}</td>
+                            <td className={cn(paperCell, "text-center")}>{del.quantity}</td>
+                            <td className={cn(paperCell, "whitespace-nowrap")}>{shortDate(del.delivery_date, true)}</td>
+                            <td className={cn(paperCell, "w-[110px] text-center")}>
+                              {visibleSignatureIds[del.id] && sigUrls[del.id] ? (
+                                <img src={sigUrls[del.id]} loading="lazy" decoding="async" alt="Firma" className="mx-auto h-9 object-contain" />
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={loadingSignatureIds[del.id]}
+                                  onClick={() => handleToggleSignature(del)}
+                                  className="min-h-9 whitespace-nowrap font-medium underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#101312]"
+                                >
+                                  {loadingSignatureIds[del.id] ? tx("Cargando...", "Loading...") : tx("Ver firma", "View")}
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 </div>
-                <dl className="grid grid-cols-2 border-l border-[#101312]">
-                  {previewData.map(([label, value]) => (
-                    <div key={label} className="border-b border-r border-[#101312] px-2.5 py-2">
-                      <dt className="inline text-[#4B524F]">{label}: </dt>
-                      <dd className="inline">{value || "-"}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <table className="mt-4 w-full border-collapse">
-                  <thead>
-                    <tr>
-                      {["N°", "Elemento", "Modelo", "Marca", "Certificado", "Cant.", "Fecha", "Firma"].map((column) => (
-                        <th key={column} scope="col" className={cn(paperCell, "text-left font-semibold")}>{column}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {previewDeliveries.map((del, index) => (
-                      <tr key={del.id}>
-                        <td className={cn(paperCell, "text-center")}>{index + 1}</td>
-                        <td className={paperCell}>{del.epp_item?.name || "-"}{del.worker_observations && <span className="block text-[#4B524F]">Observación del trabajador: {del.worker_observations}</span>}</td>
-                        <td className={paperCell}>{del.epp_item?.type_model || "-"}</td>
-                        <td className={paperCell}>{del.epp_item?.brand || "-"}</td>
-                        <td className={cn(paperCell, "text-center")}>{del.epp_item?.certified || "-"}</td>
-                        <td className={cn(paperCell, "text-center")}>{del.quantity}</td>
-                        <td className={cn(paperCell, "whitespace-nowrap")}>{shortDate(del.delivery_date, true)}</td>
-                        <td className={cn(paperCell, "w-[110px] text-center")}>
-                          {visibleSignatureIds[del.id] && sigUrls[del.id] ? (
-                            <img src={sigUrls[del.id]} loading="lazy" decoding="async" alt="Firma" className="mx-auto h-9 object-contain" />
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={loadingSignatureIds[del.id]}
-                              onClick={() => handleToggleSignature(del)}
-                              className="min-h-9 whitespace-nowrap font-medium underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#101312]"
-                            >
-                              {loadingSignatureIds[del.id] ? tx("Cargando...", "Loading...") : tx("Ver firma", "View")}
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+              )}
+              <DialogFooter>
+                <Button variant="outline" onClick={() => handlePreviewDialogChange(false)}>{tx("Cerrar", "Close")}</Button>
+                {previewDeliveries.length > 0 && (
+                  <Button onClick={handleDownloadFromPreview}>
+                    <Download aria-hidden="true" />
+                    {tx("Descargar PDF", "Download PDF")}
+                  </Button>
+                )}
+              </DialogFooter>
+            </>
           )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => handlePreviewDialogChange(false)}>{tx("Cerrar", "Close")}</Button>
-            {previewDeliveries.length > 0 && (
-              <Button onClick={handleDownloadFromPreview}>
-                <Download aria-hidden="true" />
-                {tx("Descargar PDF", "Download PDF")}
-              </Button>
-            )}
-          </DialogFooter>
         </DialogContent>
       </Dialog>
 

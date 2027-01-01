@@ -3,7 +3,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Download } from "lucide-react";
 import QRCode from "qrcode";
 import { toast } from "sonner";
-import { EmptyState, LoadingRows, Rise, SectionTitle, Stage, Status, TwoLines, useDocumentTitle, useShortDate, useTx } from "@/components/app/kit";
+import { Loading, preloadImage } from "@/components/app/Loading";
+import { EmptyState, Rise, SectionTitle, Stage, Status, TwoLines, useDocumentTitle, useShortDate, useTx } from "@/components/app/kit";
 import { PublicFrame } from "@/components/app/PublicFrame";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -39,11 +40,12 @@ export default function VerifyDelivery() {
             // La huella de la base cubre los datos; la imagen se compara acá, con el archivo que se muestra.
             const expected = res.delivery.signature_sha256;
             if (expected) {
-              fetch(res.signature_url)
+              await fetch(res.signature_url, { signal: AbortSignal.timeout(8000) })
                 .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(`HTTP ${response.status}`))))
                 .then(async (bytes) => setSignatureChanged((await sha256Hex(bytes)) !== expected))
                 .catch((error) => console.error("No se pudo comparar la imagen de la firma:", error));
             }
+            await preloadImage(res.signature_url);
           }
         }
       } catch (err) {
@@ -53,17 +55,16 @@ export default function VerifyDelivery() {
       }
     };
 
-    loadVerification();
     QRCode.toDataURL(window.location.href, { width: 400, margin: 1, color: { dark: "#101312", light: "#ffffff" } })
       .then(setQr)
-      .catch((error) => console.error("Error al generar el QR:", error));
+      .catch((error) => console.error("Error al generar el QR:", error))
+      .then(loadVerification);
   }, [id]);
 
   if (loading) {
     return (
       <PublicFrame className="max-w-[1040px]">
-        <h1 className="text-[42px] font-semibold leading-[1.02] tracking-[-0.05em]">{tx("Buscando la constancia", "Looking up the record")}</h1>
-        <LoadingRows />
+        <Loading className="min-h-[60vh]" />
       </PublicFrame>
     );
   }

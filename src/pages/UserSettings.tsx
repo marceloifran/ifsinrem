@@ -2,7 +2,8 @@ import { useState, useEffect, useRef, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Building2, Upload } from "lucide-react";
 import { toast } from "sonner";
-import { Field, LoadingRows, Page, PageHeader, Rise, useShortDate, useTx } from "@/components/app/kit";
+import { preloadImage } from "@/components/app/Loading";
+import { Field, Page, PageHeader, Rise, useShortDate, useTx } from "@/components/app/kit";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -73,6 +74,7 @@ const UserSettings = () => {
 
             try {
                 const compData = await getCompanyDetails(profile.company_id);
+                await preloadImage(compData?.logo_url || profile.logo_url);
 
                 if (compData) {
                     setCompany(compData);
@@ -246,19 +248,14 @@ const UserSettings = () => {
         companyState !== (company?.state || '') ||
         companyCountry !== (company?.country || 'AR');
 
-    const isInitialLoading = authLoading || (loadingCompany && !company);
-
   return (
     <AppLayout>
-      <Page>
+      <Page loading={authLoading || loadingCompany}>
         <PageHeader
           title={tx("Configuración", "Settings")}
           description={tx("Los datos que aparecen en tus planillas y los de tu cuenta.", "The details shown on your forms and those of your account.")}
         />
 
-        {isInitialLoading ? (
-          <LoadingRows rows={6} />
-        ) : (
           <Rise delay={0.08} className="flex flex-col gap-11">
             <Section title={tx("Empresa", "Company")} description={tx("Van en el encabezado de cada planilla 299.", "Shown in the header of every Form 299.")}>
               <div className="flex flex-wrap items-center gap-[18px]">
@@ -363,7 +360,6 @@ const UserSettings = () => {
               <p className="border-t border-landing-line pt-6 text-sm text-landing-muted">{tx(`Cuenta creada el ${shortDate(user.created_at, true)}.`, `Account created on ${shortDate(user.created_at, true)}.`)}</p>
             )}
           </Rise>
-        )}
       </Page>
     </AppLayout>
   );

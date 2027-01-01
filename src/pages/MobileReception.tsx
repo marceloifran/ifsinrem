@@ -1,10 +1,9 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Camera, ImagePlus, Truck } from "lucide-react";
 import { toast } from "sonner";
+import { Loading } from "@/components/app/Loading";
 import { AppThemeToggle, Field, Rise, Status, Stepper, TwoLines, useTx } from "@/components/app/kit";
-import { EASE_OUT } from "@/components/landing/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,9 +47,11 @@ export default function MobileReception() {
 
   const [inputCode, setInputCode] = useState(paramCode || "");
   const [transfer, setTransfer] = useState<Transfer | null>(null);
-  const { data: pendingTransfers = [] } = useOperationalTransfers(companyId, "en_transito");
+  const { data: pendingTransfers = [], isLoading: loadingPending } = useOperationalTransfers(companyId, "en_transito");
   const refreshOperationalData = useInvalidateOperationalData(companyId);
   const [isSearching, setIsSearching] = useState(false);
+  // Con el código en el enlace se espera el envío, sin mostrar antes la pantalla de búsqueda.
+  const [openingLink, setOpeningLink] = useState(!!paramCode);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
 
   // Reception state
@@ -121,7 +122,8 @@ export default function MobileReception() {
 
   useEffect(() => {
     if (paramCode) {
-      searchTransfer(paramCode);
+      setOpeningLink(true);
+      searchTransfer(paramCode).finally(() => setOpeningLink(false));
     }
   }, [paramCode]);
 
@@ -241,7 +243,9 @@ export default function MobileReception() {
       </header>
 
       <main className="mx-auto flex min-h-[calc(100dvh-60px)] max-w-xl flex-col gap-6 px-5 pb-6 pt-3">
-        {!transfer ? (
+        {openingLink || (!transfer && loadingPending) ? (
+          <Loading />
+        ) : !transfer ? (
           <Rise className="flex flex-1 flex-col gap-7">
             <div className="flex flex-col gap-3">
               <h1 className="text-balance text-[42px] font-semibold leading-[1.02] tracking-[-0.05em]">{tx("Escaneá el remito", "Scan the waybill")}</h1>
@@ -326,7 +330,7 @@ export default function MobileReception() {
             <div className="flex flex-col gap-3.5 rounded-[22px] bg-landing-stage p-5">
               <div aria-hidden="true" className="flex items-center gap-2.5">
                 <span className="h-3 w-3 rounded-full bg-landing-ink" />
-                <motion.span className="h-0.5 flex-1 origin-left bg-landing-ink" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 1, ease: EASE_OUT }} />
+                <span className="h-0.5 flex-1 bg-landing-ink" />
                 <span className="grid h-[34px] w-[34px] place-items-center rounded-[11px] bg-landing-ink text-landing-paper"><Truck className="h-[17px] w-[17px]" /></span>
               </div>
               <div className="flex justify-between gap-4 font-medium">

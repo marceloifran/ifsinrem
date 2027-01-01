@@ -11,7 +11,6 @@ import {
   EmptyState,
   Field,
   IconButton,
-  LoadingRows,
   Page,
   PageHeader,
   Rise,
@@ -128,7 +127,6 @@ export default function EPPInventory() {
   const { data: locationStockData = [], isLoading: loadingStock } = useOperationalStock(companyId);
   const { data: inTransitTransfers = [], isLoading: loadingTransfers } = useOperationalTransfers(companyId, "en_transito");
   const { data: movements = [], isLoading: loadingMovements } = useOperationalMovements(companyId, 50);
-  const isLoadingOperational = loadingLocations || loadingStock || loadingTransfers || loadingMovements;
   const refreshOperationalData = useInvalidateOperationalData(companyId);
 
   // Stock Adjustment Modal
@@ -161,7 +159,7 @@ export default function EPPInventory() {
 
   const [isOpenExcelModal, setIsOpenExcelModal] = useState(false);
   const { data: items = [], isLoading: loadingItems } = useEPPItems(companyId);
-  const loading = authLoading || !companyId || loadingItems;
+  const loading = authLoading || loadingItems || loadingLocations || loadingStock || loadingTransfers || loadingMovements;
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
 
@@ -449,7 +447,7 @@ export default function EPPInventory() {
 
   return (
     <AppLayout>
-      <Page>
+      <Page loading={loading}>
         <PageHeader
           title={tx("Inventario", "Inventory")}
           description={tx("Qué hay, dónde está y cómo llegó hasta ahí.", "What you have, where it is and how it got there.")}
@@ -469,16 +467,16 @@ export default function EPPInventory() {
             value={activeTab}
             onChange={setActiveTab}
             options={[
-              { value: "catalog", label: tx("Catálogo", "Catalog"), count: loading ? undefined : items.length },
-              { value: "locations", label: tx("Stock por sede", "Stock by site"), count: isLoadingOperational ? undefined : locations.length },
-              { value: "in_transit", label: tx("En tránsito", "In transit"), count: isLoadingOperational ? undefined : inTransitTransfers.length },
+              { value: "catalog", label: tx("Catálogo", "Catalog"), count: items.length },
+              { value: "locations", label: tx("Stock por sede", "Stock by site"), count: locations.length },
+              { value: "in_transit", label: tx("En tránsito", "In transit"), count: inTransitTransfers.length },
               { value: "movements", label: tx("Trazabilidad", "Traceability") },
             ]}
           />
 
           {activeTab === "catalog" && (
             <>
-              {(items.length > 0 || loading) && (
+              {items.length > 0 && (
                 <div className="flex flex-wrap gap-3">
                   <SearchField value={searchQuery} onChange={setSearchQuery} placeholder={tx("Buscar por nombre, modelo o marca", "Search by name, model or brand")} />
                   <Select value={categoryFilter} onValueChange={setCategoryFilter}>
@@ -490,9 +488,7 @@ export default function EPPInventory() {
                   </Select>
                 </div>
               )}
-              {loading ? (
-                <LoadingRows rows={5} />
-              ) : items.length === 0 ? (
+              {items.length === 0 ? (
                 <EmptyState
                   title={tx("Cargá tu primer ítem", "Add your first item")}
                   description={tx("Podés sumarlos de a uno o traer toda la lista desde un Excel.", "Add them one by one or bring the whole list from Excel.")}
@@ -593,9 +589,7 @@ export default function EPPInventory() {
                   </SelectContent>
                 </Select>
               </div>
-              {isLoadingOperational ? (
-                <LoadingRows rows={5} />
-              ) : filteredLocationStock.length === 0 ? (
+              {filteredLocationStock.length === 0 ? (
                 <EmptyState
                   title={tx("Todavía no hay stock acá", "No stock here yet")}
                   description={tx("Mandá un despacho a esta sede o agregá ítems con stock inicial.", "Send a dispatch to this site or add items with opening stock.")}
@@ -663,16 +657,14 @@ export default function EPPInventory() {
                   ))}
                 </ul>
               )}
-              {selectedLocationId === "all" && canManageInventario && matrix.length > 0 && !isLoadingOperational && (
+              {selectedLocationId === "all" && canManageInventario && matrix.length > 0 && (
                 <p className="text-sm text-landing-muted">{tx("Tocá un número para corregir el conteo de esa sede.", "Select a number to correct the count at that site.")}</p>
               )}
             </>
           )}
 
           {activeTab === "in_transit" &&
-            (isLoadingOperational ? (
-              <LoadingRows rows={3} />
-            ) : inTransitTransfers.length === 0 ? (
+            (inTransitTransfers.length === 0 ? (
               <EmptyState
                 title={tx("No hay nada en camino", "Nothing on the way")}
                 description={tx("Todo lo que se despachó ya se recibió en destino.", "Everything dispatched has been received.")}
@@ -698,9 +690,7 @@ export default function EPPInventory() {
             ))}
 
           {activeTab === "movements" &&
-            (isLoadingOperational ? (
-              <LoadingRows rows={6} />
-            ) : movements.length === 0 ? (
+            (movements.length === 0 ? (
               <EmptyState
                 title={tx("Todavía no hay movimientos", "No movements yet")}
                 description={tx("Cada despacho, recepción, entrega y ajuste va a quedar anotado acá.", "Every dispatch, reception, delivery and adjustment will be logged here.")}

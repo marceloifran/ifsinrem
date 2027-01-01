@@ -1,12 +1,10 @@
 import { localDate } from "@/lib/localDate";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
 import { Download } from "lucide-react";
 import { toast } from "sonner";
-import { Blocks, EmptyState, LoadingRows, Page, PageHeader, Rise, Stage, useShortDate, useTx } from "@/components/app/kit";
+import { Blocks, EmptyState, Page, PageHeader, Rise, Stage, useShortDate, useTx } from "@/components/app/kit";
 import AppLayout from "@/components/AppLayout";
-import { EASE_OUT } from "@/components/landing/shared";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -66,13 +64,10 @@ function BarRow({ label, value, max, warn }: { label: string; value: number; max
   return (
     <li className="grid grid-cols-[minmax(84px,170px)_minmax(0,1fr)_44px] items-center gap-3.5 text-[15px]">
       <span className="break-words leading-tight">{label}</span>
-      <motion.span
+      <span
         aria-hidden="true"
-        className={cn("h-[18px] origin-left rounded-r", warn ? "bg-landing-warn" : "bg-landing-ink")}
+        className={cn("h-[18px] rounded-r", warn ? "bg-landing-warn" : "bg-landing-ink")}
         style={{ width: `${max > 0 ? Math.max((value / max) * 100, value > 0 ? 1.5 : 0) : 0}%` }}
-        initial={{ scaleX: 0 }}
-        animate={{ scaleX: 1 }}
-        transition={{ duration: 0.9, ease: EASE_OUT }}
       />
       <span className="text-right tabular-nums">{value}</span>
     </li>
@@ -93,7 +88,7 @@ const Reports = () => {
   const { data: eppItems = [], isLoading: loadingItems } = useEPPItems(companyId);
   const { data: deliveries = [], isLoading: loadingDel } = useEPPDeliveries(companyId);
   
-  const loading = authLoading || !companyId || loadingEmp || loadingItems || loadingDel;
+  const loading = authLoading || loadingEmp || loadingItems || loadingDel;
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [isExporting, setIsExporting] = useState(false);
   const [hoveredDay, setHoveredDay] = useState<string | null>(null);
@@ -278,7 +273,7 @@ const Reports = () => {
 
   return (
     <AppLayout>
-      <Page>
+      <Page loading={loading}>
         <PageHeader
           title={tx("Reportes", "Reports")}
           description={tx("Cuánto se entregó, cuánto está firmado y qué falta.", "How much was delivered, how much is signed and what is missing.")}
@@ -293,7 +288,7 @@ const Reports = () => {
                   ))}
                 </SelectContent>
               </Select>
-              <Button onClick={handleExport} disabled={isExporting || loading}>
+              <Button onClick={handleExport} disabled={isExporting}>
                 <Download aria-hidden="true" />
                 {isExporting ? tx("Generando...", "Generating...") : tx("Exportar auditoría", "Export audit")}
               </Button>
@@ -301,9 +296,7 @@ const Reports = () => {
           }
         />
 
-        {loading ? (
-          <LoadingRows rows={6} />
-        ) : metrics.total === 0 ? (
+        {metrics.total === 0 ? (
           <Rise delay={0.08}>
             <EmptyState
               title={categoryFilter === "all" ? tx("Todavía no hay entregas para medir", "No deliveries to measure yet") : tx("No hay entregas en esta categoría", "No deliveries in this category")}
@@ -353,16 +346,10 @@ const Reports = () => {
                         {monthTotals[i]}
                         <span className="sr-only">{tx(`: ${month.signed} firmadas, ${month.pending} sin firma`, `: ${month.signed} signed, ${month.pending} unsigned`)}</span>
                       </span>
-                      <motion.span
-                        aria-hidden="true"
-                        className="flex w-full max-w-16 origin-bottom flex-col gap-0.5 overflow-hidden rounded-t"
-                        initial={{ scaleY: 0 }}
-                        animate={{ scaleY: 1 }}
-                        transition={{ duration: 0.8, ease: EASE_OUT, delay: i * 0.05 }}
-                      >
+                      <span aria-hidden="true" className="flex w-full max-w-16 flex-col gap-0.5 overflow-hidden rounded-t">
                         {month.pending > 0 && <span className="bg-landing-warn" style={{ height: Math.max(3, (month.pending / monthMax) * 196) }} />}
                         <span className={monthTotals[i] ? "bg-landing-green" : "bg-landing-line"} style={{ height: monthTotals[i] ? (month.signed / monthMax) * 196 : 2 }} />
-                      </motion.span>
+                      </span>
                       <span className="text-sm text-landing-muted">{month.short}</span>
                     </li>
                   ))}

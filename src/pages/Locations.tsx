@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Pencil, Plus, Trash2, Truck } from "lucide-react";
 import { toast } from "sonner";
 import AppLayout from "@/components/AppLayout";
-import { Bar, EmptyState, Field, IconButton, LoadingRows, Page, PageHeader, Rise, SearchField, useTx } from "@/components/app/kit";
+import { Bar, EmptyState, Field, IconButton, Page, PageHeader, Rise, SearchField, useTx } from "@/components/app/kit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -200,10 +200,10 @@ export default function Locations() {
 
   return (
     <AppLayout>
-      <Page>
+      <Page loading={isLoading}>
         <PageHeader
           title={
-            isLoading || locations.length === 0
+            locations.length === 0
               ? tx("Ubicaciones", "Locations")
               : tx(
                   `${totalUnits} ${totalUnits === 1 ? "unidad" : "unidades"} en ${locations.length} ${locations.length === 1 ? "sede" : "sedes"}`,
@@ -225,9 +225,7 @@ export default function Locations() {
           }
         />
 
-        {isLoading ? (
-          <LoadingRows />
-        ) : locations.length === 0 ? (
+        {locations.length === 0 ? (
           <EmptyState
             title={tx("Cargá tu primera ubicación", "Add your first location")}
             description={tx("Puede ser un depósito, una planta, una obra o un pañol. Cada una lleva su propio stock.", "A warehouse, plant, job site or toolroom. Each one keeps its own stock.")}

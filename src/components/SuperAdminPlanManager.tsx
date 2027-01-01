@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { Mail, Plus, Snowflake, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { Bar, EmptyState, Field, IconButton, LoadingRows, PageHeader, Rise, Status, useTx } from "@/components/app/kit";
+import { Loading } from "@/components/app/Loading";
+import { Bar, EmptyState, Field, IconButton, PageHeader, Rise, Status, useTx } from "@/components/app/kit";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -75,7 +76,6 @@ export function SuperAdminPlanManager({ accessKey }: { accessKey: string }) {
 
   const loadCompanies = async () => {
     try {
-      setLoading(true);
       const data = await getAllCompaniesOverview(accessKey);
       setCompanies(data);
 
@@ -215,6 +215,8 @@ export function SuperAdminPlanManager({ accessKey }: { accessKey: string }) {
     );
   });
 
+  if (loading) return <Loading className="min-h-[60vh]" />;
+
   return (
     <>
       <PageHeader
@@ -228,9 +230,7 @@ export function SuperAdminPlanManager({ accessKey }: { accessKey: string }) {
         }
       />
 
-      {loading ? (
-        <LoadingRows />
-      ) : companies.length === 0 ? (
+      {companies.length === 0 ? (
         <EmptyState title={tx("Todavía no hay empresas", "No companies yet")} />
       ) : (
         <Rise delay={0.08}>

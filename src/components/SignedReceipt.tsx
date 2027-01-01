@@ -18,19 +18,23 @@ export interface SignedDelivery {
 /** Cierre de la firma: la constancia ya se puede verificar con el QR. */
 export function SignedReceipt({ delivery, onClose }: { delivery: SignedDelivery | null; onClose: () => void }) {
   const tx = useTx();
-  const [qr, setQr] = useState("");
+  // null: todavía se está generando. La ventana se abre con el QR listo.
+  const [qr, setQr] = useState<string | null>(null);
   const path = `/verificar-constancia/${delivery?.id}`;
 
   useEffect(() => {
+    setQr(null);
     if (!delivery) return;
-    setQr("");
     QRCode.toDataURL(`${window.location.origin}/verificar-constancia/${delivery.id}`, { width: 400, margin: 1, color: { dark: "#101312", light: "#ffffff" } })
       .then(setQr)
-      .catch((error) => console.error("Error al generar el QR de la constancia:", error));
+      .catch((error) => {
+        console.error("Error al generar el QR de la constancia:", error);
+        setQr("");
+      });
   }, [delivery]);
 
   return (
-    <Dialog open={!!delivery} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={!!delivery && qr !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className={signatureDialog}>
         <div className="flex h-full flex-col gap-6 p-5 pt-6 text-[#F0F3F1] sm:p-7">
           <div className="flex flex-col gap-2 pr-10">

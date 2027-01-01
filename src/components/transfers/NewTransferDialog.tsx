@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { Plus, Truck, X } from "lucide-react";
 import { toast } from "sonner";
-import { BigNumber, DialogSplit, Field, IconButton, LoadingRows, splitDialog, Stepper, useTx } from "@/components/app/kit";
+import { Loading } from "@/components/app/Loading";
+import { BigNumber, DialogSplit, Field, IconButton, splitDialog, Stepper, useTx } from "@/components/app/kit";
 import {
   Dialog,
   DialogContent,
@@ -48,8 +49,8 @@ export function NewTransferDialog({
   const tx = useTx();
   const [locations, setLocations] = useState<Location[]>([]);
   const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([]);
-  const [originStock, setOriginStock] = useState<LocationStock[]>([]);
-  const [isLoadingData, setIsLoadingData] = useState(false);
+  const [stock, setStock] = useState<LocationStock[]>([]);
+  const [isLoadingData, setIsLoadingData] = useState(true);
 
   // Form Fields
   const [originLocationId, setOriginLocationId] = useState<string>("");
@@ -66,19 +67,22 @@ export function NewTransferDialog({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Load locations and catalog on open
+  // La ventana aparece recién con las sedes, los ítems y el stock de todas las sedes.
   useEffect(() => {
     if (!open || !companyId) return;
+    let active = true;
 
     const loadFormData = async () => {
-      setIsLoadingData(true);
       try {
-        const [locs, cat] = await Promise.all([
+        const [locs, cat, allStock] = await Promise.all([
           getLocations(companyId),
           getInventoryItems(companyId),
+          getLocationStock(companyId),
         ]);
+        if (!active) return;
         setLocations(locs);
         setInventoryItems(cat.filter((item) => item.status !== "inactivo"));
+        setStock(allStock);
 
         if (locs.length > 0) {
           const defaultOrigin = locs.find((l) => l.is_default) || locs[0];
@@ -91,32 +95,20 @@ export function NewTransferDialog({
       } catch (err) {
         console.error("Error al cargar datos del formulario de transferencia:", err);
       } finally {
-        setIsLoadingData(false);
+        if (active) setIsLoadingData(false);
       }
     };
 
     loadFormData();
-  }, [open, companyId]);
-
-  // Load stock for selected origin location
-  useEffect(() => {
-    if (!companyId || !originLocationId) return;
-
-    const loadStock = async () => {
-      try {
-        const stock = await getLocationStock(companyId, originLocationId);
-        setOriginStock(stock);
-      } catch (err) {
-        console.error("Error al cargar stock de origen:", err);
-      }
+    return () => {
+      active = false;
+      setIsLoadingData(true);
     };
-
-    loadStock();
-  }, [companyId, originLocationId]);
+  }, [open, companyId]);
 
   const getAvailableStock = (itemId: string): number => {
     if (!itemId) return 0;
-    const stockRow = originStock.find((s) => s.item_id === itemId);
+    const stockRow = stock.find((s) => s.location_id === originLocationId && s.item_id === itemId);
     return stockRow?.quantity || 0;
   };
 
@@ -205,34 +197,37 @@ export function NewTransferDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={cn(splitDialog, "max-w-[980px]")}>
-        <DialogSplit
-          aside={
-            <>
-              <div className="flex flex-col gap-4 text-xl font-semibold tracking-[-0.03em]">
-                <span>{originName || tx("Origen", "Origin")}</span>
-                <div aria-hidden="true" className="relative ml-4 h-[110px] border-l-2 border-landing-ink">
-                  <span className="absolute -left-[18px] top-[38px] grid h-[34px] w-[34px] place-items-center rounded-[11px] bg-landing-ink text-landing-paper"><Truck className="h-[17px] w-[17px]" /></span>
+        {open && isLoadingData ? (
+          <>
+            <DialogTitle className="sr-only">{tx("Nuevo despacho", "New dispatch")}</DialogTitle>
+            <DialogDescription className="sr-only">{tx("Preparando el formulario.", "Preparing the form.")}</DialogDescription>
+            <Loading className="min-h-[420px]" />
+          </>
+        ) : (
+          <DialogSplit
+            aside={
+              <>
+                <div className="flex flex-col gap-4 text-xl font-semibold tracking-[-0.03em]">
+                  <span>{originName || tx("Origen", "Origin")}</span>
+                  <div aria-hidden="true" className="relative ml-4 h-[110px] border-l-2 border-landing-ink">
+                    <span className="absolute -left-[18px] top-[38px] grid h-[34px] w-[34px] place-items-center rounded-[11px] bg-landing-ink text-landing-paper"><Truck className="h-[17px] w-[17px]" /></span>
+                  </div>
+                  <span>{destinationName || tx("Destino", "Destination")}</span>
                 </div>
-                <span>{destinationName || tx("Destino", "Destination")}</span>
-              </div>
-              <div className="border-t border-landing-edge pt-5">
-                <BigNumber value={totalUnits} unit={totalUnits === 1 ? tx("unidad", "unit") : tx("unidades", "units")} className="text-[64px] sm:text-[72px]" />
-              </div>
-              <p className={cn("text-[15px]", totalUnits ? "text-landing-soft" : "text-landing-warn")}>
-                {totalUnits ? tx(`Al despachar se descuentan de ${originName || "origen"}.`, `Dispatching deducts them from ${originName || "the origin"}.`) : tx("Elegí al menos un ítem.", "Pick at least one item.")}
-              </p>
-            </>
-          }
-        >
-          <DialogHeader>
-            <DialogTitle>{tx("Nuevo despacho", "New dispatch")}</DialogTitle>
-            <DialogDescription>{tx("Elegí el recorrido y lo que viaja. El remito sale con su QR.", "Choose the route and what travels. The waybill comes with its QR code.")}</DialogDescription>
-          </DialogHeader>
+                <div className="border-t border-landing-edge pt-5">
+                  <BigNumber value={totalUnits} unit={totalUnits === 1 ? tx("unidad", "unit") : tx("unidades", "units")} className="text-[64px] sm:text-[72px]" />
+                </div>
+                <p className={cn("text-[15px]", totalUnits ? "text-landing-soft" : "text-landing-warn")}>
+                  {totalUnits ? tx(`Al despachar se descuentan de ${originName || "origen"}.`, `Dispatching deducts them from ${originName || "the origin"}.`) : tx("Elegí al menos un ítem.", "Pick at least one item.")}
+                </p>
+              </>
+            }
+          >
+            <DialogHeader>
+              <DialogTitle>{tx("Nuevo despacho", "New dispatch")}</DialogTitle>
+              <DialogDescription>{tx("Elegí el recorrido y lo que viaja. El remito sale con su QR.", "Choose the route and what travels. The waybill comes with its QR code.")}</DialogDescription>
+            </DialogHeader>
 
-          {isLoadingData ? (
-            <LoadingRows rows={3} />
-          ) : (
-            <>
               <div className="grid gap-5 sm:grid-cols-2">
                 <Field label={tx("Sale de", "Leaves from")} htmlFor="trf-origin">
                   <Select value={originLocationId} onValueChange={setOriginLocationId}>
@@ -302,9 +297,8 @@ export function NewTransferDialog({
                   <Truck aria-hidden="true" /> {isSubmitting ? tx("Despachando", "Dispatching") : tx("Despachar", "Dispatch")}
                 </Button>
               </DialogFooter>
-            </>
-          )}
-        </DialogSplit>
+          </DialogSplit>
+        )}
       </DialogContent>
     </Dialog>
   );
