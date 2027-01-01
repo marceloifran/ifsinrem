@@ -2,6 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { BrowserRouter, Navigate, Routes, Route, useLocation } from "react-router-dom";
+import { EntryScreen } from "@/components/app/EntryScreen";
 import { Loading } from "@/components/app/Loading";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { LanguageProvider } from "@/contexts/LanguageContext";
@@ -90,6 +91,7 @@ const App = () => {
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>
+            <EntryScreen />
           </BrowserRouter>
         </TooltipProvider>
       </AuthProvider>
